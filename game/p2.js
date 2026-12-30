@@ -35,7 +35,6 @@ SLOTS.forEach((s,i)=>{s.cx=s.x+2;s.cy=s.y+2;s.type=SLOT_TYPES[i];
   s.tasks=[{kind:'weed',x:s.cx-1.0,y:s.cy+0.6},{kind:'wood',x:s.cx+0.9,y:s.cy-0.7}];});
 const GLOBALS={
   staff:{icon:'👷',name:'Hire',max:5,cost:l=>Math.round(500*Math.pow(3,l)),x:1.6},
-  speed:{icon:'👟',name:'Speed',max:6,cost:l=>Math.round(300*Math.pow(2.5,l)),x:3.8},
   ticket:{icon:'🎟',name:'Ticket',max:7,cost:l=>Math.round(200*Math.pow(3,l)),x:14.6}
 };
 const xpNeed=l=>5+2*l;
@@ -44,12 +43,12 @@ const xpNeed=l=>5+2*l;
 const KEY='parkTycoon_v3';
 let S=null;
 const rt=SLOTS.map(()=>({queue:[],riders:[],running:false,t:0}));
-let guests=[],floaters=[],staff=[],clock=0,spawnT=1,saveT=0,taskProg={};
-const player={x:10,y:20.4,vx:0,vy:0,face:1,walk:0};
+let guests=[],floaters=[],staff=[],clock=0,spawnT=1,saveT=0;
+const CAM0=[10,20.4];
 function freshState(){
   return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
-    g:{staff:0,speed:0,ticket:0,paid:{staff:0,speed:0,ticket:0}},boostUntil:0,boostReadyAt:0,last:Date.now()};
+    g:{staff:0,ticket:0},boostUntil:0,boostReadyAt:0,last:Date.now()};
 }
 function load(){
   S=freshState();
@@ -64,7 +63,11 @@ function load(){
     S.slots=d.slots.map(s=>({built:!!s.built,level:Math.max(1,Math.min(MAXLVL,s.level|0||1)),paid:+s.paid||0,upPaid:+s.upPaid||0,cl:(s.cl|0)&3}));
     if(Array.isArray(d.piles)&&d.piles.length===S.piles.length)S.piles=d.piles.map(v=>Math.max(0,+v||0));
     if(d.g){
-      ['staff','speed','ticket'].forEach(k=>{S.g[k]=Math.max(0,Math.min(GLOBALS[k].max,d.g[k]|0));S.g.paid[k]=+(d.g.paid&&d.g.paid[k])||0;});
+      ['staff','ticket'].forEach(k=>{S.g[k]=Math.max(0,Math.min(GLOBALS[k].max,d.g[k]|0));});
+      // stara nadgradnja "Speed" je odstranjena: vrni porabljen denar
+      const sp=Math.max(0,Math.min(6,d.g.speed|0));let back=0;
+      for(let l=0;l<sp;l++)back+=Math.round(300*Math.pow(2.5,l));
+      S.money+=back;
     }
     S.chips=Math.max(0,+d.chips||0);S.serv=+d.serv||0;S.claimed=d.claimed&&typeof d.claimed==='object'?d.claimed:{};S.mk=d.mk&&typeof d.mk==='object'?d.mk:{};
     S.boostUntil=+d.boostUntil||0;S.boostReadyAt=+d.boostReadyAt||0;S.last=+d.last||Date.now();
@@ -93,15 +96,15 @@ function fmt(n){
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3200);}
 const Tp=i=>TYPES[SLOTS[i].type];
 const mult=i=>Math.pow(1.4,S.slots[i].level-1);
+const staffBonus=()=>1+0.1*S.g.staff;
 const boostOn=()=>Date.now()<S.boostUntil;
 const restBonus=()=>1+(S.slots[5].built?0.12*S.slots[5].level:0);
-const incRide=i=>Math.pow(1.5,S.world-1)*Tp(i).inc*mult(i)*restBonus()*(boostOn()?2:1);
+const incRide=i=>Math.pow(1.5,S.world-1)*Tp(i).inc*mult(i)*restBonus()*staffBonus()*(boostOn()?2:1);
 const dur=i=>{const t=SLOTS[i].type;return(t==='ferris'||t==='drop'||t==='coaster')?30:Tp(i).time/(1+0.1*(S.slots[i].level-1));};
 const cap=i=>Tp(i).cap+Math.floor((S.slots[i].level-1)/3);
 const upCost=(type,lvl)=>Math.round(TYPES[type].cost*0.7*Math.pow(1.8,lvl-1));
 const builtIdx=()=>{const a=[];for(let i=0;i<SLOTS.length;i++)if(S.slots[i].built)a.push(i);return a;};
 const gateFee=()=>Math.round(2*Math.pow(1.7,S.g.ticket));
-const playerSpeed=()=>3.6*(1+0.18*S.g.speed);
 const clearedCount=i=>((S.slots[i].cl&1)?1:0)+((S.slots[i].cl&2)?1:0);
 const slotOpen=i=>S.level>=Tp(i).star;
 function pilePos(i){
@@ -115,7 +118,7 @@ function addXp(n){
 function useBoost(){
   const n=Date.now();
   if(n<S.boostReadyAt)return;
-  S.boostUntil=n+30000;S.boostReadyAt=n+120000;toast('⚡ Double income for 30 s!');
+  S.boostUntil=Math.max(n,S.boostUntil)+30000;S.boostReadyAt=n+120000;toast('⚡ Double income for 30 s!');
 }
 function ensureStart(){
   if(S.slots[0].built)return;
@@ -169,76 +172,19 @@ function getTasks(){
   });
   return a;
 }
-function updateTasks(dt){
-  const tasks=getTasks(),seen={};
-  for(const t of tasks){
-    const near=Math.hypot(player.x-t.x,player.y-t.y)<0.95;
-    let p=taskProg[t.key]||0;
-    if(near){p+=dt;seen[t.key]=1;}else p=Math.max(0,p-dt*2);
-    if(p>=1.3){
-      S.slots[t.i].cl|=(1<<t.k);delete taskProg[t.key];addXp(1);
-      floaters.push({x:t.x,y:t.y,z:1.2,t:0,txt:'+1 ⭐',big:true});
-      if(clearedCount(t.i)>=2)toast('Cleared! You can build a ride now.');
-      save();
-    }else taskProg[t.key]=p;
-  }
-}
-function inPad(p,x,y){return x>=p.x-0.1&&x<=p.x+p.w+0.1&&y>=p.y-0.1&&y<=p.y+p.d+0.1;}
-function payPad(p,dt){
-  const rem=p.price-p.paid;
-  if(rem<=0||S.money<=0)return;
-  const amt=Math.min(S.money,rem,Math.max(1,Math.ceil(p.price*dt/1.3)));
-  S.money-=amt;p.paid+=amt;p.set(p.paid);
-  if(p.paid>=p.price){p.set(p.paid);p.done();save();}
-}
 function completePad(p){
   const rem=p.price-p.paid;
   if(S.money<rem)return false;
   S.money-=rem;p.set(p.price);p.done();return true;
 }
 
-// ---------- igralec in osebje ----------
-const joy={active:false,ox:0,oy:0,id:-1,vx:0,vy:0};
-const keys={};
-function inputVec(){
-  let vx=joy.vx,vy=joy.vy;
-  const kx=(keys.ArrowRight||keys.d||keys.D?1:0)-(keys.ArrowLeft||keys.a||keys.A?1:0);
-  const ky=(keys.ArrowDown||keys.s||keys.S?1:0)-(keys.ArrowUp||keys.w||keys.W?1:0);
-  if(kx||ky){const l=Math.hypot(kx,ky);vx=kx/l;vy=ky/l;}
-  return [vx,vy];
-}
-function blocked(x,y){
-  for(let i=0;i<SLOTS.length;i++){
-    const s=SLOTS[i];
-    if(S.slots[i].built){
-      if(x>s.cx-1.7&&x<s.cx+1.7&&y>s.cy-1.7&&y<s.cy+1.7)return true;
-    }else if(!slotOpen(i)){
-      if(x>s.x&&x<s.x+4&&y>s.y&&y<s.y+4)return true;
-    }
-  }
-  return false;
-}
-function movePlayer(dt){
-  const v=inputVec(),l=Math.hypot(v[0],v[1]);
-  if(l<0.05){player.vx=0;player.vy=0;player.walk=0;return;}
-  const a=v[0]/32,b=v[1]/16;
-  let wx=(a+b)/2,wy=(b-a)/2;const n=Math.hypot(wx,wy)||1;
-  const sp=playerSpeed()*Math.min(1,l);
-  wx=wx/n*sp;wy=wy/n*sp;
-  let nx=player.x+wx*dt,ny=player.y+wy*dt;
-  nx=clamp(nx,0.4,MAPW-0.4);ny=clamp(ny,0.4,MAPH+1.0);
-  const stuck=blocked(player.x,player.y);
-  if(stuck||!blocked(nx,player.y))player.x=nx;
-  if(stuck||!blocked(player.x,ny))player.y=ny;
-  player.vx=wx;player.vy=wy;player.walk+=dt;
-  if(v[0]>0.1)player.face=1;else if(v[0]<-0.1)player.face=-1;
-}
-function collectPile(i,who){
+// ---------- osebje ----------
+function collectPile(i){
   const v=Math.floor(S.piles[i]);
   if(v<1)return 0;
   S.money+=v;S.piles[i]-=v;
   const p=pilePos(i);
-  floaters.push({x:p[0],y:p[1],z:1.6,t:0,txt:'+'+fmt(v),big:who==='player'});
+  floaters.push({x:p[0],y:p[1],z:1.6,t:0,txt:'+'+fmt(v),big:false});
   return v;
 }
 function addStaff(){
@@ -263,7 +209,7 @@ function updateStaff(dt){
     if(st.path.length){
       const wp=st.path[0],dx=wp[0]-st.x,dy=wp[1]-st.y,d=Math.hypot(dx,dy),step=st.spd*dt;
       if(d<=step){st.x=wp[0];st.y=wp[1];st.path.shift();
-        if(!st.path.length&&st.target>=0){collectPile(st.target,'staff');st.target=-1;}
+        if(!st.path.length&&st.target>=0){collectPile(st.target);st.target=-1;}
       }else{st.x+=dx/d*step;st.y+=dy/d*step;}
     }
   }
@@ -390,7 +336,6 @@ function spawnInterval(){
 }
 
 // ---------- simulacija ----------
-let activePad=null;
 let _ac=0;
 function autoCollect(dt){
   _ac+=dt;if(_ac<1)return;_ac=0;
@@ -404,15 +349,6 @@ function clampCam(){
 }
 function update(dt){
   clock+=dt;ensureStart();autoCollect(dt);
-  movePlayer(dt);
-  const pads=getPads();activePad=null;
-  for(const p of pads){if(inPad(p,player.x,player.y)){activePad=p;break;}}
-  if(activePad)payPad(activePad,dt);
-  updateTasks(dt);
-  for(let i=0;i<S.piles.length;i++){
-    const p=pilePos(i);
-    if(Math.hypot(player.x-p[0],player.y-p[1])<1.15)collectPile(i,'player');
-  }
   updateStaff(dt);
   const bl=builtIdx();
   spawnT-=dt;
@@ -473,12 +409,9 @@ function resize(){
 }
 let _tf=null;
 function P(x,y,z){if(_tf){const q=_tf(x,y);x=q[0];y=q[1];}return [(x-y)*32,(x+y)*16-(z||0)*32];}
-function followCam(dt,snap){
-  if(!snap)return;
-  const p=P(player.x,player.y,0);
-  const tx=W/2-p[0]*cam.z,ty=H*0.56-p[1]*cam.z;
-  const f=snap?1:Math.min(1,dt*5);
-  cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f;
+function centerCam(){
+  const p=P(CAM0[0],CAM0[1],0);
+  cam.x=W/2-p[0]*cam.z;cam.y=H*0.56-p[1]*cam.z;
 }
 const _sc={};
 function shade(hex,f){
@@ -766,7 +699,7 @@ function brackets(x,y,w,d,col){
 }
 function drawPads(pads){
   pads.forEach(p=>{
-    const frac=clamp(p.paid/p.price,0,1),act=activePad===p;
+    const frac=clamp(p.paid/p.price,0,1);
     const x=p.x,y=p.y,cx=x+p.w/2,cy=y+p.d/2,rem=p.price-p.paid,afford=S.money>=rem;
     const q=[P(x,y),P(x+p.w,y),P(x+p.w,y+p.d),P(x,y+p.d)];
     if(afford){ // sij
@@ -774,14 +707,14 @@ function drawPads(pads){
       poly([P(x-.18,y-.18),P(x+p.w+.18,y-.18),P(x+p.w+.18,y+p.d+.18),P(x-.18,y+p.d+.18)],'rgba(255,240,120,'+pu.toFixed(2)+')');
     }
     if(p.kind==='up'){
-      poly(q,act?'rgba(255,255,255,.78)':'rgba(255,255,255,.52)');
+      poly(q,'rgba(255,255,255,.52)');
       if(frac>0)poly([P(x,y),P(x+p.w*frac,y),P(x+p.w*frac,y+p.d),P(x,y+p.d)],'rgba(255,214,0,.7)');
       brackets(x,y,p.w,p.d,'#ffd400');
       groundText('UP ⬆',cx-0.35,cy,20,'#ffffff','#5a4a2a');
       groundText('💵'+fmt(rem),cx+0.45,cy,15,afford?'#0a7a2a':'#33363f',null);
       return;
     }
-    poly(q,act?'rgba(255,255,255,.82)':'rgba(255,255,255,.6)');
+    poly(q,'rgba(255,255,255,.6)');
     if(frac>0)poly([P(x,y),P(x+p.w,y),P(x+p.w,y+p.d*frac),P(x,y+p.d*frac)],'rgba(255,214,0,.55)');
     brackets(x,y,p.w,p.d,'#ffd400');
     if(p.kind==='build'||p.kind==='gate'){
@@ -810,12 +743,6 @@ function drawTaskItem(t){
     box(t.x-0.6,t.y-0.12,1.2,0.14,0,0.1,'#c98a4b');
     box(t.x-0.2,t.y-0.5,0.14,1.1,0.1,0.2,'#b97a3b');
     box(t.x-0.4,t.y+0.15,0.9,0.12,0,0.08,'#d09a5e');
-  }
-  const p=taskProg[t.key]||0;
-  if(p>0.02){
-    const q=P(t.x,t.y,1.5);
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q[0],q[1],17,0,6.3);ctx.fill();
-    ctx.strokeStyle='#2fb0e8';ctx.lineWidth=6;ctx.beginPath();ctx.arc(q[0],q[1],12,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(p/1.3,0,1));ctx.stroke();
   }
 }
 function emojiAt(txt,x,y,z,size){

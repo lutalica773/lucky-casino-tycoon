@@ -141,7 +141,6 @@ function person(x,y,o){
 }
 function drawGuest(g){person(g.x,g.y,{col:g.col,pants:g.pants,skin:g.skin,hair:g.hair,kid:g.kid,ph:g.ph,bob:(g.state==='queue'||g.state==='wait')?0:Math.abs(Math.sin(clock*9+g.ph))*1.2,walk:g.state==='walk'||g.state==='leave'});}
 function drawStaff(s){person(s.x,s.y,{col:'#c4262e',pants:'#1f3560',skin:'#ffd9b3',hat:'#2e7d32',btn:true,ph:s.ph,walk:s.path.length>0,bob:s.path.length?Math.abs(Math.sin(clock*10+s.ph))*1.2:0});}
-function drawPlayer(){person(player.x,player.y,{col:'#c4262e',pants:'#1f3560',skin:'#ffd9b3',hat:'#d0242c',btn:true,big:true,walk:player.walk>0,bob:player.walk>0?Math.abs(Math.sin(clock*12))*1.6:0});}
 function drawPile(i){
   const v=S.piles[i];
   if(v<1)return;
@@ -276,19 +275,9 @@ function drawOverlays(){
   });
 }
 function targetPoint(pads,tasks){
-  if(!S.open){const g=pads[0];return g?[g.x+g.w/2,g.y+g.d/2]:null;}
-  if(tasks.length){
-    let best=null,bd=1e9;
-    tasks.forEach(t=>{const d=Math.hypot(t.x-player.x,t.y-player.y);if(d<bd){bd=d;best=t;}});
-    if(best&&!pads.some(p=>p.kind==='build'&&S.money>=p.price-p.paid))return [best.x,best.y];
-  }
-  for(const p of pads){if(p.kind!=='g'&&p.kind!=='up'&&S.money>=p.price-p.paid&&p.price-p.paid>0)return [p.x+p.w/2,p.y+p.d/2];}
-  let bi=-1,bv=0.99;
-  for(let i=0;i<S.piles.length;i++)if(S.piles[i]>bv){bv=S.piles[i];bi=i;}
-  if(bi>=0)return pilePos(bi);
-  for(const p of pads){if(S.money>=p.price-p.paid&&p.price-p.paid>0)return [p.x+p.w/2,p.y+p.d/2];}
-  if(tasks.length)return [tasks[0].x,tasks[0].y];
-  return null;
+  const p=pads.find(p=>S.money>=p.price-p.paid);
+  if(p)return [p.x+p.w/2,p.y+p.d/2];
+  return tasks.length?[tasks[0].x,tasks[0].y]:null;
 }
 function drawGuide(pads,tasks){
   const t=targetPoint(pads,tasks);if(!t)return;
@@ -296,14 +285,6 @@ function drawGuide(pads,tasks){
   ctx.fillStyle='#ffe500';ctx.strokeStyle='#8a6a00';ctx.lineWidth=3;ctx.lineJoin='round';
   ctx.save();ctx.translate(q[0],q[1]);ctx.scale(.7,.7);
   ctx.beginPath();ctx.moveTo(0,14);ctx.lineTo(-13,-4);ctx.lineTo(-5,-4);ctx.lineTo(-5,-18);ctx.lineTo(5,-18);ctx.lineTo(5,-4);ctx.lineTo(13,-4);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-  if(Math.hypot(t[0]-player.x,t[1]-player.y)<3)return;
-  const a=P(player.x,player.y,0),b=P(t[0],t[1],0);
-  const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),bob=Math.sin(clock*6)*3;
-  const px=a[0]+Math.cos(ang)*(58+bob),py=a[1]-14+Math.sin(ang)*(58+bob)*0.6;
-  ctx.save();ctx.translate(px,py);ctx.rotate(ang);ctx.scale(.75,.75);
-  ctx.fillStyle='#ffe500';ctx.strokeStyle='#8a6a00';ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-9,-11);ctx.lineTo(-3,0);ctx.lineTo(-9,11);ctx.closePath();ctx.stroke();ctx.fill();
-  ctx.restore();
 }
 
 // ----- dodatki in popolnejši videz -----
@@ -462,7 +443,6 @@ function render(){
   staff.forEach(s=>items.push({k:s.x+s.y,f:()=>drawStaff(s)}));
   cars.forEach(c=>{if(c.hide)return;items.push({k:c.x+c.y+.8,f:()=>carDrive(c)});});
   
-  items.push({k:player.x+player.y,f:drawPlayer});
   TREES.forEach(t=>items.push({k:t.x+t.y,f:()=>drawTree(t)}));
   PROPS.forEach(o=>items.push({k:o.x+o.y,f:()=>drawProp(o)}));
   items.push({k:10+21.4,f:drawGate});
@@ -482,16 +462,12 @@ function render(){
   drawSnow();
   drawVignette();
   drawParts();
-  if(false&&joy.active){
-    const g=ctx.createRadialGradient(joy.ox,joy.oy,10,joy.ox,joy.oy,54);g.addColorStop(0,'rgba(255,255,255,.1)');g.addColorStop(1,'rgba(255,255,255,.4)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(joy.ox,joy.oy,52,0,6.3);ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(joy.ox+joy.vx*40,joy.oy+joy.vy*40,24,0,6.3);ctx.fill();
-  }
 }
 
 // ---------- vnos ----------
 let tap=null,panel=null,pkey='';
+const drag={active:false,id:-1,x:0,y:0};
+function endDrag(){drag.active=false;drag.id=-1;tap=null;}
 function screenToWorld(px,py,z){const X=(px-cam.x)/cam.z,Y=(py-cam.y)/cam.z+z*32;return [(Y/16+X/32)/2,(Y/16-X/32)/2];}
 function handleTap(px,py){
   if(panel)return;
@@ -512,7 +488,7 @@ function tapSlot(i){
     if(pd){if(completePad(pd)){fxBurst(SLOTS[i].cx,SLOTS[i].cy,30);save();}else toast('Need 💵 '+fmt(pd.price-pd.paid));}
   }
 }
-function openPanel(p){panel=p;joy.active=false;joy.vx=0;joy.vy=0;joy.id=-1;tap=null;pkey='';refreshPanel();$('panel').classList.add('on');}
+function openPanel(p){panel=p;endDrag();pkey='';refreshPanel();$('panel').classList.add('on');}
 function closePanel(){panel=null;$('panel').classList.remove('on');}
 function btn(cost,on,act,label){return '<button class="btn'+(on?'':' off')+'" data-a="'+act+'">'+(label||'UPGRADE')+'<small>💵 '+fmt(cost)+'</small></button>';}
 function missions(){
@@ -521,6 +497,18 @@ function missions(){
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
   Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12].forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
+}
+// osnovni zaslužek brez pospeška, enaka ocena kot pri zaslužku v odsotnosti
+const cashPack=min=>Math.max(500,Math.floor(incMin()/(boostOn()?2:1)*0.3*min));
+const SHOP=[
+  {ic:'⚡',n:'Double income',d:()=>'x2 room income for 10 minutes.',c:10,f:()=>{S.boostUntil=Math.max(Date.now(),S.boostUntil)+600000;toast('⚡ Double income for 10 minutes!');}},
+  {ic:'💵',n:'Cash pack',d:()=>'Get 💵 '+fmt(cashPack(30))+' now.',c:10,f:()=>{const v=cashPack(30);S.money+=v;toast('💵 +'+fmt(v));}},
+  {ic:'💰',n:'Big cash pack',d:()=>'Get 💵 '+fmt(cashPack(120))+' now.',c:30,f:()=>{const v=cashPack(120);S.money+=v;toast('💵 +'+fmt(v));}}
+];
+function buyShop(k){
+  const o=SHOP[k];if(!o)return;
+  if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Complete missions to earn chips.');return;}
+  S.chips-=o.c;o.f();save();
 }
 function refreshPanel(){
   if(!panel)return;
@@ -566,6 +554,14 @@ function refreshPanel(){
     L.forEach(m=>{const ok=m.v>=m.n;
       h+='<div class="card"><div class="row"><div class="ri" style="color:#f59a1a">❗</div><div class="rt"><b>'+m.t+'</b><span>'+m.d+'</span><b style="color:#c78a10;font-size:16px">Reward: 🪙 '+m.r+'</b></div><button class="btn'+(ok?'':' off')+'" data-a="claim:'+m.id+'">Collect</button></div><div class="prog"><i style="width:'+Math.min(100,m.v/m.n*100)+'%"></i><b>'+Math.min(m.v,m.n)+' / '+m.n+'</b></div></div>';});
     if(!L.length)h+='<div class="card"><b>All missions complete!</b></div>';
+  }else if(panel.t==='shop'){
+    t='CHIP SHOP';
+    h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Earn chips by completing missions 📋 and spend them here.</p></div></div></div><div class="card">';
+    SHOP.forEach((o,k)=>{h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c?'':' off')+'" data-a="shop'+k+'">BUY<small>🪙 '+o.c+'</small></button></div>';});
+    h+='</div>';
+  }else if(panel.t==='set'){
+    t='SETTINGS';
+    h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
     h+='<div class="card"><div class="top"><div class="ic">📣</div><div><p>Launch a marketing campaign to increase the number of visitors to your casino.</p></div></div></div>';
@@ -578,23 +574,23 @@ function refreshPanel(){
     const ICS=['🏔️','🏖️','🍂','🏜️'];
     for(let k=0;k<WORLDS.length;k++){const w=k+1;let st=w<S.world?'SOLD':w===S.world?'CURRENT':w===S.world+1?'BUY':'LOCK';
       h+='<div class="loc"><div class="ic">'+ICS[k%ICS.length]+'</div><div style="flex:1"><h3>'+WORLDS[k].name.toUpperCase()+'</h3><p>Every room earns more here. Snow, sun or sand — pick your view.</p><span class="pill">Income: x'+Math.pow(1.5,k).toFixed(2)+'</span><div style="margin-top:8px">'
-       +(st==='BUY'?btn(worldCost(),S.money>=worldCost(),'buyworld','PURCHASE'):'<button class="btn off" style="background:'+(st==='CURRENT'?'#ff9a14':st==='SOLD'?'#e8301f':'#555')+'">'+(st==='LOCK'?'LOCKED':st)+'</button>')+'</div></div></div>';}
+       +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p>Upgrade every room to level '+MAXLVL+' first.</p>'):'<button class="btn off" style="background:'+(st==='CURRENT'?'#ff9a14':st==='SOLD'?'#e8301f':'#555')+'">'+(st==='LOCK'?'LOCKED':st)+'</button>')+'</div></div></div>';}
   }else if(panel.t==='fl'){
     t='FLOOR PLANNER';
     h+='<div class="card"><div class="top"><div class="ic">🏠</div><div><p>Here you can build more gaming floors so your visitors can play a larger selection of casino games.</p></div></div></div>';
     SLOTS.forEach((sl,i)=>{const T=Tp(i),b=S.slots[i].built;
-      h+='<div class="card"><div class="row"><div class="ri">'+T.icon+'</div><div class="rt"><b>'+T.name+'</b>'+(b?'<span>Level '+S.slots[i].level+'</span>':slotOpen(i)?'<span>Clear the junk and step on the build pad.</span>':'<em>Reach level '+T.star+' first!</em>')+'</div>'+(b?'<div class="ok">✓</div>':'')+'</div></div>';});
+      h+='<div class="card"><div class="row"><div class="ri">'+T.icon+'</div><div class="rt"><b>'+T.name+'</b>'+(b?'<span>Level '+S.slots[i].level+'</span>':slotOpen(i)?'<span>Tap it on the map to clear it and build.</span>':'<em>Reach level '+T.star+' first!</em>')+'</div>'+(b?'<div class="ok">✓</div>':'')+'</div></div>';});
   }else{
     t='STAFF & SERVICES';
     h+='<div class="card">';
     Object.keys(GLOBALS).forEach(k=>{
       const G=GLOBALS[k],l=S.g[k],mx=l>=G.max,c=G.cost(l);
-      const d={staff:'Helpers collect cash piles for you.',speed:'You walk faster.',ticket:'Guests pay more at the entrance.'}[k];
+      const d={staff:'Each helper adds +10% room income.',ticket:'Guests pay more at the entrance.'}[k];
       h+='<div class="row"><div class="ri">'+G.icon+'</div><div class="rt"><b>'+G.name+' ('+l+'/'+G.max+')</b><span>'+d+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'g:'+k))+'</div>';
     });
     h+='</div>';
   }
-  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl');
+  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl'||panel.t==='shop'||panel.t==='set');
   const full='<div class="ph"><h1>'+t+'</h1><button class="x" data-a="close">✕</button></div>'+h;
   if(full!==pkey){pkey=full;$('panel').innerHTML=full;}
 }
@@ -611,13 +607,15 @@ $('panel').addEventListener('click',e=>{
     else if(a==='launch'){const i=S.mkSel|0,c=mkCost(i);if(S.money>=c&&(S.mk[i]||0)<Date.now()){S.money-=c;S.mk[i]=Date.now()+MKT[i].min*60000;toast('📣 '+MKT[i].n+' campaign launched!');save();}}
   }else if(panel.t==='mi'){
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;toast('🪙 +'+m.r+' chips!');save();}}
-  }else if(panel.t==='lo'){if(a==='buyworld'){closePanel();$('nextw').click();}}
+  }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
+  else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
+  else if(panel.t==='set'){if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
 $('mgr').addEventListener('click',()=>openPanel({t:'mgr'}));
 $('rep').addEventListener('click',()=>{
-  joy.active=false;joy.vx=0;joy.vy=0;joy.id=-1;tap=null;
+  endDrag();
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px';
   o.innerHTML='<div style="background:#fff7e0;color:#222;border-radius:18px;padding:16px;width:100%;max-width:380px;font-family:system-ui,sans-serif"><b style="font-size:17px">📨 Report a problem</b><textarea id="repTxt" rows="5" placeholder="What went wrong? What did you tap?" style="width:100%;box-sizing:border-box;margin:10px 0;border-radius:10px;border:2px solid #d9b45a;padding:8px;font-size:15px"></textarea><div style="display:flex;gap:8px"><button id="repNo" style="flex:1;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ddd">Cancel</button><button id="repGo" style="flex:2;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ffd34a">Send</button></div></div>';
@@ -634,68 +632,81 @@ $('rep').addEventListener('click',()=>{
 });
 [['bSt','st'],['bMi','mi'],['bMk','mk'],['bLo','lo'],['bFl','fl']].forEach(x=>$(x[0]).addEventListener('click',()=>openPanel({t:x[1]})));
 cv.addEventListener('pointerdown',e=>{
-  if(joy.active)return;
+  if(drag.active)return;
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  joy.active=true;joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.vx=0;joy.vy=0;
-  tap={x:e.clientX,y:e.clientY,t:Date.now(),m:false};joy.lx=e.clientX;joy.ly=e.clientY;
+  drag.active=true;drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;
+  tap={x:e.clientX,y:e.clientY,t:Date.now(),m:false};
 });
 cv.addEventListener('pointermove',e=>{
-  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12)tap.m=true;
-  if(joy.active&&e.pointerId===joy.id){if(joy.lx!==undefined&&tap&&tap.m){cam.x+=e.clientX-joy.lx;cam.y+=e.clientY-joy.ly;}joy.lx=e.clientX;joy.ly=e.clientY;return;}
-  if(!joy.active||e.pointerId!==joy.id)return;
-  let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const R=52,l=Math.hypot(dx,dy);
-  if(l>R){joy.ox+=dx/l*(l-R);joy.oy+=dy/l*(l-R);dx=e.clientX-joy.ox;dy=e.clientY-joy.oy;}
-  const L=Math.hypot(dx,dy);
-  if(L<8){joy.vx=0;joy.vy=0;}else{joy.vx=dx/R;joy.vy=dy/R;}
+  if(!drag.active||e.pointerId!==drag.id)return;
+  if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12)tap.m=true;
+  if(tap.m){cam.x+=e.clientX-drag.x;cam.y+=e.clientY-drag.y;}
+  drag.x=e.clientX;drag.y=e.clientY;
 });
-function up(e){if(e.pointerId===joy.id){if(tap&&!tap.m&&e.type==='pointerup'&&Date.now()-tap.t<450)handleTap(e.clientX,e.clientY);tap=null;joy.active=false;joy.vx=0;joy.vy=0;joy.id=-1;}}
+function up(e){
+  if(e.pointerId!==drag.id)return;
+  const hit=tap&&!tap.m&&e.type==='pointerup'&&Date.now()-tap.t<450;
+  endDrag();
+  if(hit)handleTap(e.clientX,e.clientY);
+}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.z=clamp(cam.z*(e.deltaY<0?1.08:1/1.08),.5,1.8);},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('keydown',e=>{keys[e.key]=true;});
-window.addEventListener('keyup',e=>{keys[e.key]=false;});
 window.addEventListener('resize',()=>{resize();});
 $('boost').addEventListener('click',useBoost);
 const worldCost=()=>Math.round(2e6*Math.pow(4,S.world-1));
-$('nextw').addEventListener('click',()=>{
-  const c=worldCost();
-  if(S.money<c){toast('Next world costs '+fmt(c));return;}
+const worldReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=MAXLVL);
+function clearRuntime(){
+  guests=[];floaters=[];parts=[];cars.length=0;
+  SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
+}
+function confirmBox(title,text,yes,fn){
+  endDrag();
+  const o=document.createElement('div');o.id='confirm';
+  o.innerHTML='<div class="cbox"><b></b><p></p><div><button type="button" class="no">Cancel</button><button type="button" class="yes"></button></div></div>';
+  o.querySelector('b').textContent=title;o.querySelector('p').textContent=text;o.querySelector('.yes').textContent=yes;
+  o.querySelector('.no').onclick=()=>o.remove();
+  o.querySelector('.yes').onclick=()=>{o.remove();fn();};
+  document.body.appendChild(o);
+}
+function askNextWorld(){
+  if(!worldReady()){toast('Upgrade every room to level '+MAXLVL+' first');return;}
+  if(S.money<worldCost()){toast('Next world costs 💵 '+fmt(worldCost()));return;}
+  confirmBox('Move to '+WORLDS[S.world%WORLDS.length].name+'?',
+    'Your rooms and cash start over. You keep your level, chips, staff and parking, and every room earns 1.5x more.','Move',nextWorld);
+}
+function nextWorld(){
+  if(!worldReady()||S.money<worldCost())return;
   S.money=500;S.world++;
   S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
   S.piles=new Array(SLOTS.length+1).fill(0);
-  guests=[];floaters=[];taskProg={};parts=[];
-  SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
-  player.x=10;player.y=20.4;save();fxBurst(player.x,player.y,60);
+  clearRuntime();closePanel();centerCam();save();fxBurst(CAM0[0],CAM0[1],60);
   toast('🌍 World '+S.world+' · '+wt().name+'! Income x'+Math.pow(1.5,S.world-1).toFixed(2));
-});
+}
+$('nextw').addEventListener('click',askNextWorld);
+function resetGame(){
+  S=freshState();gkey='';staff=[];
+  clearRuntime();closePanel();centerCam();save();toast('Game reset');
+}
 const HELPKEY='parkTycoon_help';
 function helpSeen(){try{return !!localStorage.getItem(HELPKEY);}catch(e){return false;}}
-function openHelp(){joy.active=false;joy.vx=0;joy.vy=0;joy.id=-1;$('hnow').textContent=questInfo()[1];$('help').classList.add('on');}
+function openHelp(){endDrag();$('hnow').textContent=questInfo()[1];$('help').classList.add('on');}
 function closeHelp(){$('help').classList.remove('on');$('qdot').style.display='none';try{localStorage.setItem(HELPKEY,'1');}catch(e){}}
 $('qbtn').addEventListener('click',openHelp);
 $('quest').addEventListener('click',openHelp);
 $('hclose').addEventListener('click',closeHelp);
 $('help').addEventListener('click',e=>{if(e.target===$('help'))closeHelp();});
-let resetArm=0;
-$('gear').addEventListener('click',()=>{
-  if(Date.now()-resetArm<3000){
-    try{localStorage.removeItem(KEY);}catch(_){}
-    S=freshState();gkey='';guests=[];floaters=[];staff=[];taskProg={};parts=[];
-    SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
-    player.x=10;player.y=20.4;toast('Game reset');
-  }else{resetArm=Date.now();toast('Tap ⚙ again to reset the game');}
-});
+$('gear').addEventListener('click',()=>openPanel({t:'set'}));
+$('coinbar').addEventListener('click',()=>openPanel({t:'shop'}));
 
 // ---------- HUD in zanka ----------
 function questInfo(){
-  if(!S.open)return waitingCount()>0?['🧍','Guests are waiting! Walk onto the white OPEN pad (cost 30)']:['🚪','Drag on screen to walk. Step on the white pad at the gate to open the park'];
-  if(!S.slots[0].built)return clearedCount(0)<2?['🌿','Stand in the dashed circles to clear boxes and planks']:['🎰','Step on the build pad to open your first room'];
-  let piles=0;for(let i=0;i<S.piles.length;i++)piles+=S.piles[i];
-  if(piles>=20&&S.money<100)return ['💵','Walk over the cash piles by the rides'];
+  if(!S.open)return ['🚪',(waitingCount()>0?'Guests are waiting! ':'')+'Tap the gate to open the casino (cost '+GATE_PRICE+')'];
+  if(!S.slots[0].built)return clearedCount(0)<2?['🌿','Tap the marked room to clear the junk']:['🎰','Tap the marked room to build slot machines'];
   for(let i=0;i<SLOTS.length;i++){
     if(S.slots[i].built)continue;
     if(!slotOpen(i))continue;
-    return clearedCount(i)<2?['🌿','Clear the junk to open a new room']:[Tp(i).icon,'Build: '+Tp(i).name];
+    return clearedCount(i)<2?['🌿','Tap a junk room to clear it']:[Tp(i).icon,'Build: '+Tp(i).name];
   }
   if(S.g.staff===0)return ['👷','Tap 👥 Staff to hire a helper'];
   for(let i=0;i<SLOTS.length;i++)if(!S.slots[i].built){return ['⭐','Reach level '+Tp(i).star+' for new rooms'];}
@@ -707,7 +718,7 @@ function hud(){
   setTxt('money',fmt(S.money));setTxt('coins',S.chips);setTxt('gems',fmt(incMin())+'/m');
   if(panel&&(hv.pt=(hv.pt||0)+1)%8===0)refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
-  {const all=SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=MAXLVL),e=$('nextw');
+  {const all=worldReady(),e=$('nextw');
   const t=all?'🌍 World '+(S.world+1)+'<br>💵 '+fmt(worldCost()):'';
   if(hv.nw!==t){hv.nw=t;e.innerHTML=t;e.style.display=all?'block':'none';}}
   setTxt('lvnum',String(S.level));
@@ -717,7 +728,7 @@ function hud(){
   setTxt('guestbox',guests.length+' / '+maxGuests()+' ('+Math.round(spawnInterval()*10)+'s)');
   const q=questInfo();setTxt('qi',q[0]);setTxt('qt',q[1]);
   const n=Date.now();let b;
-  if(n<S.boostUntil)b='⚡ '+Math.ceil((S.boostUntil-n)/1000)+' s';
+  if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
   else if(n<S.boostReadyAt)b='⚡ in '+Math.ceil((S.boostReadyAt-n)/1000)+' s';
   else b='⚡ x2';
   if(hv.boost!==b){const e=$('boost');e.textContent=b;e.className=(n<S.boostReadyAt)?'off':'';hv.boost=b;}
@@ -725,7 +736,7 @@ function hud(){
 let lastT=0;
 function frame(t){
   const dt=Math.min(0.05,lastT?(t-lastT)/1000:0.016);lastT=t;
-  update(dt);followCam(dt,false);clampCam();updateParts(dt);render();hud();
+  update(dt);clampCam();updateParts(dt);render();hud();
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
@@ -734,8 +745,8 @@ window.addEventListener('pagehide',save);
 load();resize();
 cam.z=clamp(W/470,0.75,1.4);
 for(let i=0;i<S.g.staff;i++)addStaff();
-followCam(0,true);
-if(helpSeen()){$('qdot').style.display='none';if(!S.open)setTimeout(()=>toast('Drag on screen to move. Step on the pad!'),700);}else openHelp();
-window.__G={followCam,buyRoom,buyGlobal,buyPark,handleTap,openPanel,refreshPanel,S:()=>S,update,render,getPads,getTasks,completePad,collectPile,builtIdx,guests:()=>guests,staff:()=>staff,player,joy,pilePos,SLOTS,MAXLVL,blocked,fmt,playerSpeed,cam,inPad,addXp,questInfo,hud,waitingCount,clearedCount,taskProg:()=>taskProg};
+centerCam();
+if(helpSeen()){$('qdot').style.display='none';if(!S.open)setTimeout(()=>toast('Tap the gate to open the casino!'),700);}else openHelp();
+window.__G={S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,staff:()=>staff,cars,rt,cap,incMin,cam,SLOTS,MAXLVL,fmt,P,questInfo};
 requestAnimationFrame(frame);
 })();
