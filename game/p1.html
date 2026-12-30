@@ -20,10 +20,14 @@ canvas{display:block;width:100%;height:100%}
 #star span{position:absolute;left:0;right:0;top:0;font-size:15px;font-weight:900;color:#2a2a2a;text-shadow:none;line-height:38px}
 #lvl b{padding-right:10px}
 .sm{flex:1;min-width:0}
+.sm b{font-size:13px;white-space:nowrap}
+#incbar{flex:1.4}
+#coinbar{flex:.85}
+@media (max-width:390px){#hud{gap:4px}#hud .bar b{font-size:12px;padding-right:4px}#hud .bar i{font-size:12px;margin-left:3px}}
 #cashwrap{position:relative;flex:1.35;min-width:0}
 #cashwrap .bar{width:100%}
 #guestbox{position:absolute;left:4px;right:0;top:30px;height:22px;background:rgba(29,40,82,.9);border-radius:0 0 8px 8px;color:#f2f2ff;font-weight:800;font-size:12px;text-align:right;padding-right:8px;line-height:24px;box-sizing:border-box}
-#quest{position:fixed;left:50%;top:122px;transform:translateX(-50%);width:min(74%,340px);background:rgba(70,58,44,.78);border-radius:12px;display:flex;align-items:center;gap:8px;padding:5px 10px;box-sizing:border-box;pointer-events:auto;cursor:pointer;color:#fff}
+#quest{position:fixed;left:50%;top:124px;transform:translateX(-50%);width:min(74%,340px);background:rgba(70,58,44,.78);border-radius:12px;display:flex;align-items:center;gap:8px;padding:5px 10px;box-sizing:border-box;pointer-events:auto;cursor:pointer;color:#fff}
 #quest.hide{display:none}
 #quest .qi{font-size:18px;line-height:1;width:24px;text-align:center;flex:none}
 #quest .qt{font-weight:800;font-size:13px;line-height:1.2;text-align:center;flex:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
@@ -86,7 +90,7 @@ canvas{display:block;width:100%;height:100%}
 #panel .nav{display:flex;align-items:center;justify-content:space-between;margin-top:6px;color:#fff;font-weight:900;font-size:22px}
 #panel .nav button{width:64px;height:50px;border:0;border-radius:10px;background:#2f5f94;color:#fff;font-size:26px;box-shadow:0 3px 0 #1c3a60}
 #mgr{position:fixed;left:8px;bottom:96px;z-index:6;border:0;border-radius:14px;padding:8px 12px;font-weight:900;font-size:14px;background:#2f5f94;color:#fff;box-shadow:0 3px 0 #1c3a60;font-family:inherit}
-#side{position:fixed;left:8px;right:8px;top:52px;display:flex;justify-content:space-between;z-index:6;pointer-events:none}
+#side{position:fixed;left:8px;right:8px;top:67px;display:flex;justify-content:space-between;z-index:6;pointer-events:none}
 #side div{display:flex;gap:6px}
 #side button{pointer-events:auto;width:46px;height:46px;border:0;border-radius:10px;background:#2f5f94;color:#fff;font-size:24px;box-shadow:0 3px 0 #1c3a60;position:relative;padding:0}
 #side button em{position:absolute;right:-4px;top:-6px;background:#ff2a2a;border:2px solid #fff;border-radius:50%;min-width:14px;height:14px;font-style:normal;font-size:10px;line-height:14px;color:#fff;display:none}
@@ -103,6 +107,9 @@ canvas{display:block;width:100%;height:100%}
 #panel .loc .ic{font-size:60px;width:96px;text-align:center}
 #panel .loc h3{margin:0 0 4px;font-size:22px;border-bottom:3px solid #8fa0c0;padding-bottom:4px;text-shadow:0 2px 0 #000}
 #panel .loc p{margin:4px 0;font-size:14px;font-weight:700}
+#panel .tag{display:inline-block;border-radius:10px;padding:8px 14px;color:#fff;font-weight:900;font-size:15px}
+#panel .chg{margin:0;padding-left:20px;font-size:15px;font-weight:600;line-height:1.4;color:#36405c}
+#panel .chg li{margin-bottom:5px}
 #panel .pill{display:inline-block;background:#222e4a;border-radius:16px;padding:4px 14px;font-weight:900;font-size:17px;color:#32e83a}
 #panel.dark{background:linear-gradient(#4a6aa8,#2c3468 40%,#2b2f60)}
 </style>
@@ -119,6 +126,7 @@ canvas{display:block;width:100%;height:100%}
 #splash .reel:nth-child(2) .strip{animation-duration:.42s}
 #splash .reel:nth-child(3) .strip{animation-duration:.36s}
 #splash .reel.stop .strip{animation:land .28s ease-out;transform:translateY(-336px)}
+#splash .ver{position:absolute;left:0;right:0;bottom:18px;text-align:center;font-size:13px;font-weight:700;color:#e6b9c4}
 @keyframes reel{to{transform:translateY(-336px)}}
 @keyframes land{0%{transform:translateY(-290px)}60%{transform:translateY(-346px)}100%{transform:translateY(-336px)}}
 #splash .lbar{width:72%;max-width:290px;height:14px;border-radius:9px;background:rgba(0,0,0,.4);overflow:hidden;border:2px solid #e0a93a}
@@ -130,7 +138,7 @@ canvas{display:block;width:100%;height:100%}
 <body>
 <div id="splash"><h1>LUCKY<br>CASINO<span>TYCOON</span></h1>
 <div class="slot"><div class="reel"><div class="strip"><i class="s">7</i><i>🍒</i><i>💎</i><i>🔔</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>🔔</i><i>🍋</i><i>🍒</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>💎</i><i>🍒</i><i>🍋</i><i class="s">7</i></div></div></div>
-<div class="lbar"><b id="splB"></b></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div></div>
+<div class="lbar"><b id="splB"></b></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div class="ver" id="splV"></div></div>
 <script>window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
   var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns bring more visitors.','Complete missions and spend the chips in the chip shop.','Each helper adds 10% to room income.','Upgrade every room to level 12 to move to a new world.'],n=Math.floor(Math.random()*tips.length);
@@ -155,7 +163,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <div id="hud">
   <button id="gear">⚙</button>
   <div class="bar" id="lvl"><div id="xpfill"></div><div id="star">★<span id="lvnum">1</span></div><b id="xptxt">0 / 7</b></div>
-  <div class="bar sm"><i>📈</i><b id="gems">0</b></div>
+  <div class="bar sm" id="incbar"><i>📈</i><b id="gems">0</b></div>
   <div class="bar sm" id="coinbar"><i>🪙</i><b id="coins">0</b></div>
   <div id="cashwrap"><div class="bar"><i>💵</i><b id="money">0</b></div><div id="guestbox">0 / 16 (10s)</div></div>
 </div>

@@ -492,7 +492,7 @@ function refreshPanel(){
     const nsl=Math.min(MAXLVL+1,(Math.floor((st.level-1)/3)+1)*3+1);
     t=T.name.toUpperCase();
     h+='<div class="card"><div class="top"><div class="ic">'+T.icon+'</div><div><h2>Gaming floor</h2><p>Upgrade this room to increase your revenue.</p></div></div>'
-     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>REVENUE</small><b>💵'+fmt(rev)+'/min</b></div>'
+     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>WHEN FULL</small><b>💵'+fmt(rev)+'/min</b></div>'
      +'<div class="ring" style="border-color:#8a4a3a"><small>SEATS</small><b>'+cap(i)+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>QUEUE</small><b>'+rt[i].queue.length+'</b></div>'
      +'<div class="ring" style="border-color:#3a78b0"><small>DURATION</small><b>'+Math.round(dur(i))+'s</b></div></div>'
@@ -513,11 +513,11 @@ function refreshPanel(){
      +'<div class="lb"><i style="width:'+Math.max(8,S.park/PARKMAX*100)+'%"></i><span>Level '+S.park+'</span><span>Level '+PARKMAX+'</span></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>+8 guests. Cars beyond '+SPOT.length+' park in the garage.</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>';
   }else if(panel.t==='st'){
-    t='STATISTICS';const im=incMin(),sr=60/spawnInterval(),inl=guests.filter(g=>g.spot>=0).length;
+    t='STATISTICS';const im=incMin(),inl=guests.filter(g=>g.spot>=0).length;
     h+='<div class="card"><div class="top"><div class="ic">📈</div><div><p>Here you can see the overall statistics of your casino and every gaming floor you acquired.</p></div></div></div>';
-    h+='<div class="st"><span>Rev. Entrance</span><span>💵 '+fmt(gateFee()*sr)+'/min</span></div><div class="st"><span>Rev. Play Areas</span><span>💵 '+fmt(im)+'/min</span></div><div class="st"><span>Parking Space Usage</span><span>'+Math.round(inl/SPOT.length*100)+'%</span></div><div class="st"><span>Customers</span><span>'+guests.length+'</span></div>';
+    h+='<div class="st"><span>Income now</span><span>💵 '+fmt(earnRate())+'/min</span></div><div class="st"><span>From the entrance</span><span>💵 '+fmt(earnRate(0))+'/min</span></div><div class="st"><span>From rooms</span><span>💵 '+fmt(earnRate(1))+'/min</span></div><div class="st"><span>Rooms if always full</span><span>💵 '+fmt(im)+'/min</span></div><div class="st"><span>Parking Space Usage</span><span>'+Math.round(inl/SPOT.length*100)+'%</span></div><div class="st"><span>Customers</span><span>'+guests.length+'</span></div>';
     builtIdx().slice().sort((a,b)=>S.slots[b].level-S.slots[a].level).forEach(i=>{
-      h+='<div class="card"><div class="row"><div class="ri"><span class="badge">'+S.slots[i].level+'</span></div><div class="rt"><b>'+Tp(i).icon+' '+Tp(i).name+'</b><span>Profit: 💵 '+fmt(cap(i)*incRide(i)/dur(i)*60)+'/min<br>Capacity: 👥 '+(cap(i)*60/dur(i)).toFixed(1)+'/min</span></div></div></div>';
+      h+='<div class="card"><div class="row"><div class="ri"><span class="badge">'+S.slots[i].level+'</span></div><div class="rt"><b>'+Tp(i).icon+' '+Tp(i).name+'</b><span>When full: 💵 '+fmt(cap(i)*incRide(i)/dur(i)*60)+'/min<br>Capacity: 👥 '+(cap(i)*60/dur(i)).toFixed(1)+'/min</span></div></div></div>';
     });
   }else if(panel.t==='mi'){
     const L=missions().filter(m=>!S.claimed[m.id]).sort((a,b)=>b.v/b.n-a.v/a.n).slice(0,4);
@@ -531,8 +531,13 @@ function refreshPanel(){
     h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Earn chips by completing missions 📋 and spend them here.</p></div></div></div><div class="card">';
     SHOP.forEach((o,k)=>{h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c?'':' off')+'" data-a="shop'+k+'">BUY<small>🪙 '+o.c+'</small></button></div>';});
     h+='</div>';
+  }else if(panel.t==='news'){
+    t='WHAT\'S NEW';
+    CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Version '+c.v+'</h2><ul class="chg">'+c.t.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';});
   }else if(panel.t==='set'){
     t='SETTINGS';
+    h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERSION+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
+     +'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
@@ -543,10 +548,12 @@ function refreshPanel(){
      +'<div style="text-align:right;margin-top:10px">'+(left>0?'<button class="btn off">ACTIVE</button>':btn(c,S.money>=c,'launch','LAUNCH'))+'</div></div>';
   }else if(panel.t==='lo'){
     t='AVAILABLE LOCATIONS';
-    const ICS=['🏔️','🏖️','🍂','🏜️'];
-    for(let k=0;k<WORLDS.length;k++){const w=k+1;let st=w<S.world?'SOLD':w===S.world?'CURRENT':w===S.world+1?'BUY':'LOCK';
-      h+='<div class="loc"><div class="ic">'+ICS[k%ICS.length]+'</div><div style="flex:1"><h3>'+WORLDS[k].name.toUpperCase()+'</h3><p>Every room earns more here. Snow, sun or sand — pick your view.</p><span class="pill">Income: x'+Math.pow(1.5,k).toFixed(2)+'</span><div style="margin-top:8px">'
-       +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p>Upgrade every room to level '+MAXLVL+' first.</p>'):'<button class="btn off" style="background:'+(st==='CURRENT'?'#ff9a14':st==='SOLD'?'#e8301f':'#555')+'">'+(st==='LOCK'?'LOCKED':st)+'</button>')+'</div></div></div>';}
+    const ICS=['🏔️','🌻','🍂','🏜️'],TXT=['Snowy winter with falling snow.','Green meadows and flowers.','Warm autumn colors.','Hot sand and a green oasis.'];
+    for(let w=Math.max(1,S.world-1);w<=S.world+3;w++){
+      const k=(w-1)%WORLDS.length,st=w<S.world?'DONE':w===S.world?'CURRENT':w===S.world+1?'BUY':'LOCKED';
+      h+='<div class="loc"><div class="ic">'+ICS[k]+'</div><div style="flex:1"><h3>'+w+'. '+WORLDS[k].name.toUpperCase()+'</h3><p>'+TXT[k]+'</p><span class="pill">Income: x'+Math.pow(1.5,w-1).toFixed(2)+'</span><div style="margin-top:8px">'
+       +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p>Upgrade every room to level '+MAXLVL+' first.</p>'):'<span class="tag" style="background:'+(st==='CURRENT'?'#c76a00':st==='DONE'?'#2b8a14':'#555')+'">'+st+'</span>')+'</div></div></div>';
+    }
   }else if(panel.t==='fl'){
     t='FLOOR PLANNER';
     h+='<div class="card"><div class="top"><div class="ic">🏠</div><div><p>Here you can build more gaming floors so your visitors can play a larger selection of casino games.</p></div></div></div>';
@@ -562,7 +569,7 @@ function refreshPanel(){
     });
     h+='</div>';
   }
-  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl'||panel.t==='shop'||panel.t==='set');
+  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl'||panel.t==='shop'||panel.t==='set'||panel.t==='news');
   const full='<div class="ph"><h1>'+t+'</h1><button class="x" data-a="close">✕</button></div>'+h;
   if(full!==pkey){pkey=full;$('panel').innerHTML=full;}
 }
@@ -581,7 +588,7 @@ $('panel').addEventListener('click',e=>{
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -594,7 +601,7 @@ $('rep').addEventListener('click',()=>{
   document.body.appendChild(o);
   $('repNo').onclick=()=>o.remove();
   $('repGo').onclick=()=>{
-    const t='Lucky Casino Tycoon report\n'+($('repTxt').value||'(no description)')+'\n---\nworld: '+S.world+' | level: '+S.level+' | money: '+fmt(S.money)+' | chips: '+S.chips+'\nrooms: '+S.slots.filter(x=>x.built).length+'/8 | parking lv: '+S.park+'\nscreen: '+innerWidth+'x'+innerHeight+' | '+navigator.userAgent;
+    const t='Lucky Casino Tycoon report\n'+($('repTxt').value||'(no description)')+'\n---\nversion: '+VERSION+'\nworld: '+S.world+' | level: '+S.level+' | money: '+fmt(S.money)+' | chips: '+S.chips+'\nrooms: '+S.slots.filter(x=>x.built).length+'/8 | parking lv: '+S.park+'\nscreen: '+innerWidth+'x'+innerHeight+' | '+navigator.userAgent;
     o.remove();
     const url='https://github.com/lutalica773/lucky-casino-tycoon/issues/new?title='+encodeURIComponent('Report: '+(($('repTxt')&&0)||'in-game'))+'&body='+encodeURIComponent(t);
     try{navigator.clipboard.writeText(t);}catch(e){}
@@ -629,7 +636,7 @@ $('boost').addEventListener('click',useBoost);
 const worldCost=()=>Math.round(2e6*Math.pow(4,S.world-1));
 const worldReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=MAXLVL);
 function clearRuntime(){
-  guests=[];floaters=[];parts=[];cars.length=0;hold=null;
+  guests=[];floaters=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
   SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
 }
 function confirmBox(title,text,yes,fn){
@@ -660,7 +667,12 @@ function resetGame(){
   S=freshState();gkey='';staff=[];
   clearRuntime();closePanel();centerCam();save();toast('Game reset');
 }
-const HELPKEY='parkTycoon_help';
+const HELPKEY='parkTycoon_help',VERKEY='parkTycoon_version';
+// po posodobitvi enkrat pokaži novosti (novim igralcem ne)
+function showNews(){
+  let old=null;try{old=localStorage.getItem(VERKEY);localStorage.setItem(VERKEY,VERSION);}catch(e){return;}
+  if(old!==VERSION&&helpSeen())openPanel({t:'news'});
+}
 function helpSeen(){try{return !!localStorage.getItem(HELPKEY);}catch(e){return false;}}
 function openHelp(){endDrag();$('hnow').textContent=questInfo()[1];$('help').classList.add('on');}
 function closeHelp(){$('help').classList.remove('on');$('qdot').style.display='none';try{localStorage.setItem(HELPKEY,'1');}catch(e){}}
@@ -687,7 +699,7 @@ function questInfo(){
 const hv={};
 function setTxt(id,v){if(hv[id]!==v){$(id).textContent=v;hv[id]=v;}}
 function hud(){
-  setTxt('money',fmt(S.money));setTxt('coins',S.chips);setTxt('gems',fmt(incMin())+'/m');
+  setTxt('money',fmt(S.money));setTxt('coins',S.chips);setTxt('gems',fmt(earnRate())+'/m');
   if(panel&&(hv.pt=(hv.pt||0)+1)%8===0)refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
   {const all=worldReady(),e=$('nextw');
@@ -697,7 +709,7 @@ function hud(){
   setTxt('xptxt',Math.floor(S.xp)+' / '+xpNeed(S.level));
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
   if(hv.xpw!==w){$('xpfill').style.width=w;hv.xpw=w;}
-  setTxt('guestbox',guests.length+' / '+maxGuests()+' ('+Math.round(spawnInterval()*10)+'s)');
+  setTxt('guestbox','👥 '+guests.length+' / '+maxGuests());
   const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);
   const n=Date.now();let b;
   if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
@@ -728,7 +740,7 @@ function boot(k){
     return;
   }
   splash.done(()=>{
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame);showNews();
     if(welcome)toast(welcome);else if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   });
 }

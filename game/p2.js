@@ -1,6 +1,15 @@
 
 (()=>{
 'use strict';
+// ---------- različica in seznam sprememb ----------
+// ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
+const VERSION='1.5';
+const CHANGES=[
+  {v:'1.5',t:['New cars that drive in lanes, brake, park and queue','Two-way road and a real garage building','New casino entrance, loading screen and app icon','Chip shop: spend mission chips on boosts and cash','Helpers now add 10% room income each','Moving to a new world and resetting now ask first','Income shows what you really earn','Speed upgrade removed and refunded','Fixed parking spots that stayed blocked after changing world']},
+  {v:'1.4',t:['Loading screen']},
+  {v:'1.3',t:['Guests arrive by car and use the parking lot','Links open in your browser']}
+];
+document.getElementById('splV').textContent='Version '+VERSION;
 // ---------- konstante ----------
 const MAPW=20, MAPH=22, ROAD0=8, ROAD1=12, GATE=8;
 // za ruleto ni emojija, zato je ikona narisana (HTML v oknih, slika na platnu)
@@ -191,7 +200,7 @@ function completePad(p){
 function collectPile(i){
   const v=Math.floor(S.piles[i]);
   if(v<1)return 0;
-  S.money+=v;S.piles[i]-=v;
+  earn(i,v);S.piles[i]-=v;
   const p=pilePos(i);
   floaters.push({x:p[0],y:p[1],z:1.6,t:0,txt:'+'+fmt(v),big:false});
   return v;
@@ -497,10 +506,15 @@ function spawnInterval(){
 }
 
 // ---------- simulacija ----------
+// dejanski zaslužek: pobran denar po sekundah za zadnjo minuto (vhod in sobe posebej)
+let earnLog=[[0,0]],earnT=0;
+function earn(i,v){S.money+=v;earnLog[earnLog.length-1][i===GATE?0:1]+=v;}
+function earnTick(dt){earnT+=dt;if(earnT>=1){earnT-=1;earnLog.push([0,0]);if(earnLog.length>61)earnLog.shift();}}
+function earnRate(k){let s=0;earnLog.forEach(e=>s+=k===undefined?e[0]+e[1]:e[k]);return s*60/Math.max(10,earnLog.length-1);}
 let _ac=0;
 function autoCollect(dt){
   _ac+=dt;if(_ac<1)return;_ac=0;
-  let tot=0;for(let i=0;i<S.piles.length;i++){const v=Math.floor(S.piles[i]);if(v>=1){S.money+=v;S.piles[i]-=v;tot+=v;}}
+  let tot=0;for(let i=0;i<S.piles.length;i++){const v=Math.floor(S.piles[i]);if(v>=1){earn(i,v);S.piles[i]-=v;tot+=v;}}
   if(tot>0){const q=pilePos(GATE);floaters.push({x:10,y:12,z:2.2,t:0,txt:'+'+fmt(tot),big:false});}
 }
 function clampCam(){
@@ -509,7 +523,7 @@ function clampCam(){
   if(cx!==w[0]||cy!==w[1]){const p=P(cx,cy,0);cam.x=W/2-p[0]*cam.z;cam.y=fy-p[1]*cam.z;}
 }
 function update(dt){
-  clock+=dt;ensureStart();autoCollect(dt);
+  clock+=dt;earnTick(dt);ensureStart();autoCollect(dt);
   updateStaff(dt);
   const bl=builtIdx();
   spawnT-=dt;
