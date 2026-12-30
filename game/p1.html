@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b1020">
+<title>Lucky Casino Tycoon</title>
+<meta name="claude:search" content="Arcade idle tycoon game in an isometric style, similar to Theme Park Manager. Walk around a theme park with a joystick, open the gate, clear the junk, open slot machines, poker, roulette and a jackpot wheel, collect cash piles, hire helpers and level up with stars.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#58b238;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:5px;padding:9px 8px 0;pointer-events:none;align-items:flex-start}
+#gear{pointer-events:auto;width:34px;height:34px;flex:none;border:2px solid #7b8497;border-radius:8px;background:#c9cfdb;font-size:18px;line-height:1;padding:0;color:#4a5160;box-shadow:0 2px 0 #7b8497}
+.bar{position:relative;height:32px;box-sizing:border-box;border:2px solid #8a93a8;border-radius:7px;background:#eef0f7;display:flex;align-items:center;overflow:visible;box-shadow:0 2px 0 rgba(60,70,95,.55)}
+.bar b{flex:1;text-align:right;font-size:15px;color:#1d2230;padding-right:6px;position:relative;z-index:2}
+.bar i{font-style:normal;font-size:15px;margin-left:5px;position:relative;z-index:2}
+#lvl{flex:1.6;min-width:0;overflow:hidden}
+#xpfill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(#ffb21a,#ff7a00)}
+#star{position:absolute;left:-4px;top:-8px;width:36px;height:36px;z-index:3;font-size:36px;line-height:36px;text-align:center;color:#ffc61a;text-shadow:0 2px 0 #b57a00;overflow:visible}
+#star span{position:absolute;left:0;right:0;top:0;font-size:15px;font-weight:900;color:#2a2a2a;text-shadow:none;line-height:38px}
+#lvl b{padding-right:10px}
+.sm{flex:1;min-width:0}
+#cashwrap{position:relative;flex:1.35;min-width:0}
+#cashwrap .bar{width:100%}
+#guestbox{position:absolute;left:4px;right:0;top:30px;height:22px;background:rgba(29,40,82,.9);border-radius:0 0 8px 8px;color:#f2f2ff;font-weight:800;font-size:12px;text-align:right;padding-right:8px;line-height:24px;box-sizing:border-box}
+#quest{position:fixed;left:50%;top:122px;transform:translateX(-50%);width:min(74%,340px);background:rgba(70,58,44,.78);border-radius:12px;display:flex;align-items:center;gap:8px;padding:5px 10px;box-sizing:border-box;pointer-events:auto;cursor:pointer;color:#fff}
+#quest.hide{display:none}
+#quest .qi{font-size:18px;line-height:1;width:24px;text-align:center;flex:none}
+#quest .qt{font-weight:800;font-size:13px;line-height:1.2;text-align:center;flex:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#qbtn{position:fixed;right:6px;top:34%;width:44px;padding:4px 0 3px;border:0;font-family:inherit;z-index:5;cursor:pointer;background:rgba(70,58,44,.6);border-radius:8px;text-align:center;color:#fff;font-weight:800;font-size:10px;pointer-events:auto;text-shadow:0 1px 0 #000}
+#qbtn span{display:block;font-size:16px}
+#qbtn em{position:absolute;right:-4px;top:-8px;background:#ff2a2a;border:2px solid #fff;border-radius:50%;width:14px;height:14px;font-style:normal;font-size:11px;line-height:14px;color:#fff}
+#boost{position:fixed;right:6px;top:calc(34% + 58px);border:0;border-radius:16px;padding:5px 9px;font-weight:800;font-size:12px;background:#ffcf33;color:#3a2a00;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#nextw{position:fixed;right:6px;top:calc(34% + 92px);display:none;border:0;border-radius:14px;padding:6px 9px;font-family:inherit;font-weight:800;font-size:12px;background:#5ad06a;color:#07310f;box-shadow:0 2px 6px rgba(0,0,0,.3);text-align:center;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+#boost.off{background:#9aa3b2;color:#fff}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(20,30,50,.92);color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:86%;text-align:center}
+#toast.on{opacity:1}
+#help{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,20,35,.6);z-index:20;padding:16px;box-sizing:border-box}
+#help.on{display:flex}
+#help .card{background:#fff8e8;border:3px solid #8a93a8;border-radius:16px;max-width:360px;width:100%;max-height:88vh;overflow:auto;touch-action:pan-y;padding:14px 18px 16px;box-sizing:border-box;color:#2a2418;box-shadow:0 4px 0 rgba(60,70,95,.55)}
+#help h2{margin:0 0 8px;font-size:20px;color:#2a2418}
+#help .now{background:#ffe9a8;border-radius:10px;padding:8px 10px;font-weight:800;font-size:14px;margin:0 0 10px;color:#4a3300}
+#help ol{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.4;color:#2a2418}
+#help li{margin-bottom:5px}
+#hclose{display:block;width:100%;border:0;border-radius:12px;padding:11px;font-family:inherit;font-weight:800;font-size:16px;background:#ffcf33;color:#3a2a00;box-shadow:0 3px 0 #b88a00;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#panel{position:fixed;inset:0;display:none;z-index:30;background:linear-gradient(#2d3a78e6,#1b2260f2);touch-action:pan-y;overflow:auto;padding:70px 10px 24px;box-sizing:border-box;color:#1d2230}
+#panel.on{display:block}
+#panel .ph{display:flex;align-items:center;justify-content:space-between;margin:0 4px 14px}
+#panel .ph h1{margin:0;font-size:30px;color:#fff;letter-spacing:1px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+#panel .x{width:46px;height:46px;border:0;border-radius:10px;background:#e8301f;color:#fff;font-size:28px;font-weight:900;box-shadow:0 3px 0 #8a1a10}
+#panel .card{background:#fff;border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#panel .top{display:flex;gap:12px;align-items:center}
+#panel .top .ic{font-size:54px;width:84px;text-align:center}
+#panel .top h2{margin:0 0 4px;font-size:20px;border-bottom:2px solid #5a7ab0;display:inline-block;padding-bottom:3px}
+#panel .top p{margin:0;font-size:14px;font-weight:700;color:#5a6786}
+#panel .rings{display:flex;gap:6px;margin:12px 0 8px}
+#panel .ring{flex:1;border:5px solid;border-radius:50%;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0;padding:2px;box-sizing:border-box}
+#panel .ring small{font-size:10px;font-weight:900;color:#2a3350}
+#panel .ring b{font-size:14px;font-weight:900;color:#2a3350;word-break:break-all;line-height:1.1}
+#panel .lb{height:30px;border-radius:15px;background:#264a74;position:relative;overflow:hidden;color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+#panel .lb i{position:absolute;left:0;top:0;bottom:0;background:#3d9be0;border-radius:15px}
+#panel .lb span{position:relative}
+#panel .row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:2px solid #dfe3ee}
+#panel .row:first-child{border-top:0}
+#panel .row .ri{font-size:38px;width:62px;text-align:center}
+#panel .row .rt{flex:1;min-width:0}
+#panel .row .rt b{display:block;font-size:18px}
+#panel .row .rt span{font-size:13px;font-weight:700;color:#5a6786}
+#panel .row .rt em{font-style:normal;color:#d01818;font-size:13px;font-weight:700}
+#panel .btn{border:0;border-radius:10px;padding:8px 12px;min-width:104px;background:#6fd135;color:#fff;font-weight:900;font-size:17px;box-shadow:0 4px 0 #3f8f1a;text-shadow:0 1px 0 rgba(0,0,0,.3);font-family:inherit}
+#panel .btn small{display:block;font-size:14px}
+#panel .btn.off{background:#8a8a8a;box-shadow:0 4px 0 #5a5a5a}
+#panel .ok{width:46px;height:46px;border-radius:50%;background:#2fae12;color:#fff;font-size:30px;text-align:center;line-height:46px}
+#panel .nav{display:flex;align-items:center;justify-content:space-between;margin-top:6px;color:#fff;font-weight:900;font-size:22px}
+#panel .nav button{width:64px;height:50px;border:0;border-radius:10px;background:#2f5f94;color:#fff;font-size:26px;box-shadow:0 3px 0 #1c3a60}
+#mgr{position:fixed;left:8px;bottom:96px;z-index:6;border:0;border-radius:14px;padding:8px 12px;font-weight:900;font-size:14px;background:#2f5f94;color:#fff;box-shadow:0 3px 0 #1c3a60;font-family:inherit}
+#side{position:fixed;left:8px;right:8px;top:52px;display:flex;justify-content:space-between;z-index:6;pointer-events:none}
+#side div{display:flex;gap:6px}
+#side button{pointer-events:auto;width:46px;height:46px;border:0;border-radius:10px;background:#2f5f94;color:#fff;font-size:24px;box-shadow:0 3px 0 #1c3a60;position:relative;padding:0}
+#side button em{position:absolute;right:-4px;top:-6px;background:#ff2a2a;border:2px solid #fff;border-radius:50%;min-width:14px;height:14px;font-style:normal;font-size:10px;line-height:14px;color:#fff;display:none}
+#panel .sub{font-size:13px;font-weight:800;color:#5a6786}
+#panel .mk{display:flex;gap:8px;margin:8px 0}
+#panel .mk button{flex:1;height:64px;border:3px solid transparent;border-radius:10px;background:#2f5f94;font-size:30px;box-shadow:0 3px 0 #1c3a60}
+#panel .mk button.sel{border-color:#7fd0ff}
+#panel .st{display:flex;justify-content:space-between;background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:6px;font-weight:900;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#panel .badge{display:inline-block;background:#264a74;color:#fff;border-radius:14px;padding:2px 12px;font-size:20px;margin-right:8px}
+#panel .prog{height:24px;border-radius:12px;background:#1d2a48;position:relative;overflow:hidden;margin-top:6px}
+#panel .prog i{position:absolute;left:0;top:0;bottom:0;background:#14a0e8}
+#panel .prog b{position:relative;display:block;text-align:right;padding-right:12px;color:#fff;font-size:13px;line-height:24px}
+#panel .loc{padding:12px 4px;border-top:2px solid #dfe9;display:flex;gap:12px;align-items:center;color:#fff}
+#panel .loc .ic{font-size:60px;width:96px;text-align:center}
+#panel .loc h3{margin:0 0 4px;font-size:22px;border-bottom:3px solid #8fa0c0;padding-bottom:4px;text-shadow:0 2px 0 #000}
+#panel .loc p{margin:4px 0;font-size:14px;font-weight:700}
+#panel .pill{display:inline-block;background:#222e4a;border-radius:16px;padding:4px 14px;font-weight:900;font-size:17px;color:#32e83a}
+#panel.dark{background:linear-gradient(#4a6aa8,#2c3468 40%,#2b2f60)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <button id="gear">⚙</button>
+  <div class="bar" id="lvl"><div id="xpfill"></div><div id="star">★<span id="lvnum">1</span></div><b id="xptxt">0 / 7</b></div>
+  <div class="bar sm"><i>📈</i><b id="gems">0</b></div>
+  <div class="bar sm"><i>🪙</i><b id="coins">0</b></div>
+  <div id="cashwrap"><div class="bar"><i>💵</i><b id="money">0</b></div><div id="guestbox">0 / 16 (10s)</div></div>
+</div>
+<div id="quest"><div class="qi" id="qi">🚪</div><div class="qt" id="qt"></div></div>
+<button id="qbtn" type="button"><span>📋</span>Quest<em id="qdot">!</em></button>
+<button id="boost">⚡ x2</button>
+<button id="nextw" type="button"></button>
+<div id="side"><div><button id="bSt" type="button">📈</button><button id="bMi" type="button">📋<em id="mDot">!</em></button></div><div><button id="bMk" type="button">📣</button><button id="bLo" type="button">📍</button><button id="bFl" type="button">🏠</button></div></div>
+<button id="mgr" type="button">👥 Staff</button>
+<button id="rep" type="button" style="position:fixed;left:6px;bottom:6px;z-index:5;border:0;border-radius:12px;padding:6px 9px;font-weight:800;font-size:12px;background:#ffffffcc;color:#222">📨 Report</button>
+<div id="toast"></div>
+<div id="panel"></div>
+<div id="help"><div class="card">
+<h2>How to play</h2>
+<p class="now">Now: <span id="hnow"></span></p>
+<ol>
+<li><b>Look around:</b> drag the screen. Tap a room, the parking lot or the gate to use it. Cash is collected automatically.</li>
+<li><b>Open the park:</b> walk onto the white pad at the gate (costs 30).</li>
+<li><b>Clear the land:</b> stand inside the dashed circles until the ring fills up.</li>
+<li><b>Build:</b> stand on the white build pad. Your money drains into it until the ride is bought.</li>
+<li><b>Earn:</b> guests ride and leave green cash piles. Walk over them to collect.</li>
+<li><b>Grow:</b> tap a room to upgrade it. Tap the parking lot to expand parking, and tap 👥 Staff to hire helpers and raise ticket prices.</li>
+<li><b>Level up</b> to unlock new rides. The ⚡ button doubles income for 30 seconds.</li>
+<li><b>Next world:</b> max out every ride to level 12, then tap 🌍 to buy a new world with a new look and more income.</li>
+</ol>
+<button id="hclose" type="button">Got it</button>
+</div></div>
+<script>
