@@ -161,6 +161,7 @@ const TREES=[];
   const add=(x,y)=>{
     if(x<2&&y>=16.3)return;
     if(x>=17.8&&y>=10.6)return;
+    if(x>=18.9&&y>7.2)return; // prostor za garažo
     const r=rnd();
     TREES.push({x:x,y:y,s:9+rnd()*6,ci:rnd()<.5?0:1,kind:r<.4?'pine':(r<.8?'round':'bush')});
   };
@@ -217,21 +218,39 @@ const PROPS=[
   {k:'p',x:7.7,y:19.4},{k:'p',x:12.3,y:19.4},{k:'p',x:3.0,y:20.4},{k:'p',x:17.0,y:20.4},
   {k:'p',x:7.7,y:9.6},{k:'p',x:12.3,y:9.6},{k:'p',x:7.7,y:4.6},{k:'p',x:12.3,y:4.6},{k:'p',x:7.7,y:14.6},{k:'p',x:12.3,y:14.6}
 ];
+// igralni žeton z zvezdo - logotip igre
+function chipLogo(x,y,R){
+  ctx.fillStyle='#3a0611';ctx.beginPath();ctx.arc(x,y+R*.1,R*1.06,0,6.3);ctx.fill();
+  ctx.fillStyle='#d8203a';ctx.beginPath();ctx.arc(x,y,R,0,6.3);ctx.fill();
+  ctx.fillStyle='#fff';for(let k=0;k<6;k++){const a=k*Math.PI/3;ctx.beginPath();ctx.arc(x,y,R,a-.2,a+.2);ctx.arc(x,y,R*.7,a+.2,a-.2,true);ctx.closePath();ctx.fill();}
+  ctx.fillStyle='#fff3cf';ctx.beginPath();ctx.arc(x,y,R*.66,0,6.3);ctx.fill();
+  ctx.fillStyle='#d8203a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,q=k&1?R*.22:R*.54;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}ctx.closePath();ctx.fill();
+}
 function drawGate(){
   // rdeča preproga
   poly([P(9.2,19.9),P(10.8,19.9),P(10.8,22.5),P(9.2,22.5)],'#b81f2a');
   poly([P(9.28,19.9),P(9.34,19.9),P(9.34,22.5),P(9.28,22.5)],'#ffd34a');poly([P(10.66,19.9),P(10.72,19.9),P(10.72,22.5),P(10.66,22.5)],'#ffd34a');
   // stopnice
   for(let k=0;k<3;k++)box(8.9,22.0+k*.2,2.2,.2,0,.14-k*.04,'#d9d0c4');
-  box(8.35,21.35,.45,.5,0,1.9,'#b07a50');box(11.2,21.35,.45,.5,0,1.9,'#b07a50');
-  box(8.25,21.3,.65,.6,1.9,2.05,'#d4a04a');box(11.1,21.3,.65,.6,1.9,2.05,'#d4a04a');
-  box(8.35,21.5,3.3,.3,1.9,2.45,'#d4a04a');
-  box(8.45,21.5,3.1,.3,2.45,2.52,'#8a5a2a');
-  const p=P(10,21.9,2.2);
-  ctx.save();ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#5a2a10';ctx.lineJoin='round';
-  ctx.strokeText('LUCKY CASINO',p[0],p[1]);ctx.fillStyle='#fff3b0';ctx.fillText('LUCKY CASINO',p[0],p[1]);ctx.restore();
-  for(let k=0;k<12;k++){const q=P(8.5+k*.27,21.95,1.97);ctx.fillStyle=((k+Math.floor(clock*4))&1)?'#fff6a8':'#e8a83a';ctx.beginPath();ctx.arc(q[0],q[1],2,0,6.3);ctx.fill();}
-  emojiAt('🎲',11.45,21.9,2.7,20);emojiAt('🎰',8.55,21.9,2.7,20);
+  // stebra z zlatim podstavkom in grbom
+  [8.3,11.2].forEach(x=>{
+    box(x-.06,21.29,.62,.62,0,.16,'#d4a04a');
+    box(x,21.35,.5,.5,.16,1.85,'#8e1a30');
+    box(x-.06,21.29,.62,.62,1.85,1.97,'#e0b04e');
+    onWall(x+.25,21.85,1.12,()=>chipLogo(0,0,7));
+  });
+  // napis na prečki, poravnan s steno
+  box(8.05,21.42,3.9,.36,1.97,3.05,'#7a1226');
+  box(7.98,21.38,4.04,.46,3.05,3.14,'#e0b04e');
+  onWall(10,21.78,2.51,()=>{
+    const g=ctx.createLinearGradient(0,-17,0,17);g.addColorStop(0,'#a81c38');g.addColorStop(1,'#5e0c1e');
+    ctx.fillStyle=g;rr(-61,-16.5,122,33,4);ctx.fill();ctx.strokeStyle='#f2cf6a';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+    [['LUCKY',-6.2,15.5,'#ffe28a'],['CASINO',7.6,11.5,'#ffffff']].forEach(t=>{
+      ctx.font='900 '+t[2]+'px system-ui,sans-serif';ctx.lineWidth=2.6;ctx.strokeStyle='#3a0611';ctx.strokeText(t[0],0,t[1]);ctx.fillStyle=t[3];ctx.fillText(t[0],0,t[1]);});
+    chipLogo(-43,0,10.5);chipLogo(43,0,10.5);
+    for(let k=0;k<22;k++){const top=k<11,x=-55+(k%11)*11,on=(k+Math.floor(clock*4))&1;ctx.fillStyle=on?'#fff6a8':'#d8922a';ctx.beginPath();ctx.arc(x,top?-16.5:16.5,1.5,0,6.3);ctx.fill();}
+  });
 }
 
 function label(txt,x,y,size,col){
@@ -262,8 +281,8 @@ function drawOverlays(){
     ctx.fillStyle='#8fe8f4';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText('P  Lv '+S.park,lp[0],lp[1]+1);
     if(S.park<PARKMAX&&S.money>=parkCost(S.park)){const bo=Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.beginPath();ctx.moveTo(lp[0]+50,lp[1]-8+bo);ctx.lineTo(lp[0]+60,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+4+bo);ctx.lineTo(lp[0]+40,lp[1]+4+bo);ctx.closePath();ctx.fill();ctx.stroke();}
-    const ug=guests.filter(g=>g.spot<0&&!g.foot&&g.state!=='wait').length,rp=P(22.2,11.0,.9);
-    label('▼ garage '+ug,rp[0],rp[1],13,ug>0?'#ffe14d':'#b8c4d8');
+    const ug=guests.filter(g=>g.spot<0&&!g.foot&&g.state!=='wait').length,rp=P(22,9.8,2.3);
+    label('🚗 '+ug,rp[0],rp[1],13,ug>0?'#ffe14d':'#b8c4d8');
     const tp=P(22.2,15.6,.1);label(guests.filter(g=>g.spot>=0).length+' / '+SPOT.length,tp[0],tp[1],12,'#fff');
   }
   floaters.forEach(f=>{
@@ -399,6 +418,7 @@ function render(){
   
   TREES.forEach(t=>items.push({k:t.x+t.y,f:()=>drawTree(t)}));
   PROPS.forEach(o=>items.push({k:o.x+o.y,f:()=>drawProp(o)}));
+  items.push({k:29,f:drawGarage});
   items.push({k:10+21.4,f:drawGate});
   [7.5,12.5].forEach(tx=>items.push({k:tx+21.2,f:()=>topiary(tx,21.2)}));
   [[5,22.3],[13.4,22.3]].forEach(b=>items.push({k:b[0]+b[1]+.4,f:()=>bench(b[0],b[1])}));
@@ -485,13 +505,13 @@ function refreshPanel(){
   }else if(panel.t==='park'){
     const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!g.foot&&g.state!=='wait').length;
     t='PARKING';
-    h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>Parking lot</h2><p>More parking lets more guests visit. Extra cars use the underground garage.</p></div></div>'
+    h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>Parking lot</h2><p>More parking lets more guests visit. Extra cars use the garage.</p></div></div>'
      +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>GUEST CAP</small><b>'+parkCap()+'</b></div>'
      +'<div class="ring" style="border-color:#8a4a3a"><small>LOT SPOTS</small><b>'+SPOT.length+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>CARS</small><b>'+guests.filter(g=>g.state!=='wait'&&!g.foot).length+'</b></div>'
      +'<div class="ring" style="border-color:#3a78b0"><small>GARAGE</small><b>'+ug+'</b></div></div>'
      +'<div class="lb"><i style="width:'+Math.max(8,S.park/PARKMAX*100)+'%"></i><span>Level '+S.park+'</span><span>Level '+PARKMAX+'</span></div></div>';
-    h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>+8 guests. Cars beyond '+SPOT.length+' park in the underground garage.</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>';
+    h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>+8 guests. Cars beyond '+SPOT.length+' park in the garage.</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>';
   }else if(panel.t==='st'){
     t='STATISTICS';const im=incMin(),sr=60/spawnInterval(),inl=guests.filter(g=>g.spot>=0).length;
     h+='<div class="card"><div class="top"><div class="ic">📈</div><div><p>Here you can see the overall statistics of your casino and every gaming floor you acquired.</p></div></div></div>';
@@ -678,7 +698,7 @@ function hud(){
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
   if(hv.xpw!==w){$('xpfill').style.width=w;hv.xpw=w;}
   setTxt('guestbox',guests.length+' / '+maxGuests()+' ('+Math.round(spawnInterval()*10)+'s)');
-  const q=questInfo();setTxt('qi',q[0]);setTxt('qt',q[1]);
+  const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);
   const n=Date.now();let b;
   if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
   else if(n<S.boostReadyAt)b='⚡ in '+Math.ceil((S.boostReadyAt-n)/1000)+' s';
