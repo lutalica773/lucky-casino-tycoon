@@ -106,23 +106,50 @@ canvas{display:block;width:100%;height:100%}
 #panel.dark{background:linear-gradient(#4a6aa8,#2c3468 40%,#2b2f60)}
 </style>
 <style>
-#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#3a1030 0%,#14081f 60%,#0b1020 100%);color:#fff;font-family:system-ui,-apple-system,sans-serif;transition:opacity .6s}
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 36%,#8a1830 0%,#4a0f26 38%,#1a0a1c 78%);color:#fff;transition:opacity .45s;overflow:hidden;padding:20px;box-sizing:border-box}
 #splash.out{opacity:0;pointer-events:none}
-#splash .logo{width:132px;height:132px;border-radius:30px;background:#7a1020;border:5px solid #ffd34a;display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px #ffb84a88;animation:spl 2.2s ease-in-out infinite}
-#splash .logo i{width:78px;height:78px;border-radius:50%;background:#e8334a;border:6px solid #ffd34a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:40px;color:#fff3b0}
-#splash h1{margin:22px 0 4px;font-size:30px;letter-spacing:1px;color:#ffe28a;text-shadow:0 3px 0 #7a4a00,0 0 18px #ffb84a88;text-align:center;line-height:1.1}
-#splash small{opacity:.7;font-size:13px}
-#splash .bar{width:62%;max-width:280px;height:14px;margin-top:34px;border-radius:9px;background:#ffffff22;overflow:hidden;border:2px solid #ffffff33}
-#splash .bar b{display:block;height:100%;width:0;background:linear-gradient(#ffe48a,#ffb42a);border-radius:7px;transition:width .25s}
-#splash .tip{margin-top:14px;font-size:13px;opacity:.8;min-height:18px;text-align:center;padding:0 24px}
-@keyframes spl{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.07) rotate(3deg)}}
+#splash h1{margin:0;font-size:clamp(38px,13vw,58px);font-weight:900;letter-spacing:1px;line-height:.95;text-align:center;color:#ffe28a;text-shadow:0 3px 0 #9a5a00,0 6px 14px rgba(0,0,0,.5)}
+#splash h1 span{display:block;font-size:.5em;letter-spacing:3px;color:#fff;margin-top:8px;text-shadow:0 2px 0 #6a1020}
+#splash .slot{display:flex;gap:7px;margin:30px 0 34px;padding:12px;border-radius:20px;background:linear-gradient(#ffd96a,#c98a1c);box-shadow:0 5px 0 #8a5a0c,0 16px 34px rgba(0,0,0,.45)}
+#splash .reel{width:70px;height:84px;border-radius:10px;background:linear-gradient(#cfc6b4,#fffdf6 28%,#fffdf6 72%,#cfc6b4);overflow:hidden;box-shadow:inset 0 0 0 2px #7a4a08}
+#splash .strip{animation:reel .5s linear infinite}
+#splash .strip i{display:flex;height:84px;align-items:center;justify-content:center;font-style:normal;font-size:46px;line-height:1}
+#splash .strip i.s{font-size:62px;font-weight:900;color:#d81e34;text-shadow:0 2px 0 #7a0a18}
+#splash .reel:nth-child(2) .strip{animation-duration:.42s}
+#splash .reel:nth-child(3) .strip{animation-duration:.36s}
+#splash .reel.stop .strip{animation:land .28s ease-out;transform:translateY(-336px)}
+@keyframes reel{to{transform:translateY(-336px)}}
+@keyframes land{0%{transform:translateY(-290px)}60%{transform:translateY(-346px)}100%{transform:translateY(-336px)}}
+#splash .lbar{width:72%;max-width:290px;height:14px;border-radius:9px;background:rgba(0,0,0,.4);overflow:hidden;border:2px solid #e0a93a}
+#splash .lbar b{display:block;height:100%;width:0;background:linear-gradient(#ffe89a,#ffb42a);transition:width .3s}
+#splash .stat{margin-top:9px;font-size:14px;font-weight:800;color:#ffe28a;min-height:18px;text-align:center}
+#splash .tip{margin-top:26px;font-size:15px;font-weight:600;line-height:1.35;min-height:42px;max-width:300px;text-align:center}
 </style>
 </head>
 <body>
-<div id="splash"><div class="logo"><i>★</i></div><h1>LUCKY<br>CASINO TYCOON</h1><small>Build your casino empire</small><div class="bar"><b id="splB"></b></div><div class="tip" id="splT">Loading...</div></div>
-<script>(function(){var tips=['Tap a room to upgrade it','Expand parking to welcome more guests','Marketing brings more visitors','Unlock new worlds when every room is maxed','Cash is collected automatically'];var b=document.getElementById('splB'),t=document.getElementById('splT'),sp=document.getElementById('splash'),p=0,t0=Date.now(),done=false;t.textContent=tips[Math.floor(Math.random()*tips.length)];
-function fin(){if(done)return;done=true;b.style.width='100%';setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.remove();},700);},250);}
-var iv=setInterval(function(){p=Math.min(90,p+3+Math.random()*7);b.style.width=p+'%';if(Date.now()-t0>1800&&document.readyState==='complete'){clearInterval(iv);fin();}if(Date.now()-t0>6000){clearInterval(iv);fin();}},180);})();</script>
+<div id="splash"><h1>LUCKY<br>CASINO<span>TYCOON</span></h1>
+<div class="slot"><div class="reel"><div class="strip"><i class="s">7</i><i>🍒</i><i>💎</i><i>🔔</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>🔔</i><i>🍋</i><i>🍒</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>💎</i><i>🍒</i><i>🍋</i><i class="s">7</i></div></div></div>
+<div class="lbar"><b id="splB"></b></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div></div>
+<script>window.__splash=(function(){
+  var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
+  var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns bring more visitors.','Complete missions and spend the chips in the chip shop.','Each helper adds 10% to room income.','Upgrade every room to level 12 to move to a new world.'],n=Math.floor(Math.random()*tips.length);
+  function tip(){$('splT').textContent=tips[n++%tips.length];}
+  tip();var iv=setInterval(tip,2600);
+  function show(p){shown=p;$('splB').style.width=Math.round(p*100)+'%';for(var i=0;i<3;i++)if(p>=(i+1)/3-.01)reels[i].classList.add('stop');}
+  function fail(){if(over)return;over=true;clearInterval(iv);clearTimeout(guard);$('splS').textContent='The game could not start.';$('splT').textContent='Close the app completely and open it again.';}
+  var guard=setTimeout(fail,15000);
+  return {
+    step:function(p,t){if(over)return;show(Math.max(shown,p));$('splS').textContent=t;},
+    fail:fail,
+    done:function(cb){
+      if(over)return;over=true;clearTimeout(guard);
+      // koluti se ustavijo eden za drugim, nato se odpre igra
+      var left=Math.max(500,MIN-(Date.now()-t0));
+      setTimeout(function(){show(1);$('splS').textContent='Welcome!';
+        setTimeout(function(){clearInterval(iv);sp.classList.add('out');cb();setTimeout(function(){sp.remove();},500);},450);},left-450);
+    }};
+})();
+window.addEventListener('error',function(){window.__splash.fail();});</script>
 <canvas id="c"></canvas>
 <div id="hud">
   <button id="gear">⚙</button>
