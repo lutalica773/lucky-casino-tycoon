@@ -29,11 +29,22 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
     web.setWebChromeClient(new WebChromeClient());
-    web.setWebViewClient(new WebViewClient());
+    web.setWebViewClient(new Ext(this));
     setContentView(web);
     hideBars();
     web.loadDataWithBaseURL(BASE, readGame(), "text/html", "utf-8", null);
     checkUpdate();
+  }
+
+  static class Ext extends WebViewClient {
+    final Activity a;
+    Ext(Activity a) { this.a = a; }
+    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+      String u = r.getUrl().toString();
+      if (u.startsWith(BASE) || u.startsWith("about:") || u.startsWith("data:")) return false;
+      try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))); } catch (Exception e) {}
+      return true;
+    }
   }
 
   String readGame() {

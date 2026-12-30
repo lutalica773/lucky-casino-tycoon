@@ -1,3 +1,20 @@
+function roomVip(i,sl,r){
+  const lv=S.slots[i].level,seats=[];
+  [[sl.x+.35,sl.y+.45,1.7],[sl.x+2.0,sl.y+.45,1.7]].forEach(s=>{
+    box(s[0],s[1],s[2],.7,0,.36,'#7a2a3a');box(s[0],s[1],s[2],.18,.36,.9,'#8f3446');
+    box(s[0]-.12,s[1],.14,.7,0,.6,'#6a2232');box(s[0]+s[2]-.02,s[1],.14,.7,0,.6,'#6a2232');
+    for(let k=0;k<3;k++)seats.push([s[0]+.3+k*.55,s[1]+.55]);
+  });
+  box(sl.x+1.2,sl.y+2.0,1.6,.8,0,.32,'#3a2a22');box(sl.x+1.15,sl.y+1.95,1.7,.9,.32,.4,'#e8d9c0');
+  const g=P(sl.x+2,sl.y+2.4,.62);ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.arc(g[0]-8,g[1],4,0,6.3);ctx.arc(g[0]+8,g[1]-2,4,0,6.3);ctx.fill();
+  cyl(sl.x+3.35,sl.y+2.9,.32,0,.5,'#a07040');
+  const t=P(sl.x+3.35,sl.y+2.9,.5);ctx.fillStyle='#4aa8ff';ctx.beginPath();ctx.ellipse(t[0],t[1],12,6,0,0,6.3);ctx.fill();
+  for(let k=0;k<3;k++){const w=((clock*1.4+k*.33)%1);ctx.strokeStyle='rgba(255,255,255,'+(.6*(1-w)).toFixed(2)+')';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(t[0],t[1],4+w*9,2+w*4.5,0,0,6.3);ctx.stroke();}
+  const ch=P(sl.x+2,sl.y+1.6,2.5);ctx.strokeStyle='#ffd34a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(ch[0],ch[1],18,8,0,0,6.3);ctx.stroke();
+  for(let k=0;k<8;k++){const a=clock*.6+k*.785;ctx.fillStyle='#fff3a0';ctx.beginPath();ctx.arc(ch[0]+Math.cos(a)*18,ch[1]+Math.sin(a)*8,2.2,0,6.3);ctx.fill();}
+  line(ch,P(sl.x+2,sl.y+1.6,3.6),'#ccc',1.5);
+  riders(i,seats.slice(0,Math.min(6,2+Math.ceil(lv/3))),true);neon(sl,'VIP LOUNGE','#ff7a9a');
+}
 function roomJackpot(i,sl,r){
   const run=r.running,lv=S.slots[i].level,seats=[];
   box(sl.cx-.9,sl.cy-1.0,1.8,1.2,0,.32,'#b8902e');
@@ -441,9 +458,9 @@ function render(){
   });
   tasks.forEach(t=>items.push({k:t.x+t.y,f:()=>drawTaskItem(t)}));
   for(let i=0;i<S.piles.length;i++){if(S.piles[i]>=1){const p=pilePos(i);items.push({k:p[0]+p[1],f:()=>drawPile(i)});}}
-  guests.forEach(g=>{if(g.state!=='ride')items.push({k:g.x+g.y,f:()=>drawGuest(g)});});
+  guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')items.push({k:g.x+g.y,f:()=>drawGuest(g)});});
   staff.forEach(s=>items.push({k:s.x+s.y,f:()=>drawStaff(s)}));
-  guests.forEach(g=>{if(g.spot>=0&&SPOT[g.spot])items.push({k:SPOT[g.spot][0]+SPOT[g.spot][1]+.8,f:()=>carKind(SPOT[g.spot][0],SPOT[g.spot][1],g.car,(g.ph*7|0)%4)});});
+  cars.forEach(c=>{if(c.hide)return;items.push({k:c.x+c.y+.8,f:()=>carDrive(c)});});
   
   items.push({k:player.x+player.y,f:drawPlayer});
   TREES.forEach(t=>items.push({k:t.x+t.y,f:()=>drawTree(t)}));
@@ -603,14 +620,16 @@ $('rep').addEventListener('click',()=>{
   joy.active=false;joy.vx=0;joy.vy=0;joy.id=-1;tap=null;
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px';
-  o.innerHTML='<div style="background:#fff7e0;color:#222;border-radius:18px;padding:16px;width:100%;max-width:380px;font-family:system-ui,sans-serif"><b style="font-size:17px">📨 Report a problem</b><textarea id="repTxt" rows="5" placeholder="What went wrong? What did you tap?" style="width:100%;box-sizing:border-box;margin:10px 0;border-radius:10px;border:2px solid #d9b45a;padding:8px;font-size:15px"></textarea><div style="display:flex;gap:8px"><button id="repNo" style="flex:1;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ddd">Cancel</button><button id="repGo" style="flex:2;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ffd34a">Copy / Send</button></div></div>';
+  o.innerHTML='<div style="background:#fff7e0;color:#222;border-radius:18px;padding:16px;width:100%;max-width:380px;font-family:system-ui,sans-serif"><b style="font-size:17px">📨 Report a problem</b><textarea id="repTxt" rows="5" placeholder="What went wrong? What did you tap?" style="width:100%;box-sizing:border-box;margin:10px 0;border-radius:10px;border:2px solid #d9b45a;padding:8px;font-size:15px"></textarea><div style="display:flex;gap:8px"><button id="repNo" style="flex:1;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ddd">Cancel</button><button id="repGo" style="flex:2;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ffd34a">Send</button></div></div>';
   document.body.appendChild(o);
   $('repNo').onclick=()=>o.remove();
   $('repGo').onclick=()=>{
     const t='Lucky Casino Tycoon report\n'+($('repTxt').value||'(no description)')+'\n---\nworld: '+S.world+' | level: '+S.level+' | money: '+fmt(S.money)+' | chips: '+S.chips+'\nrooms: '+S.slots.filter(x=>x.built).length+'/8 | parking lv: '+S.park+'\nscreen: '+innerWidth+'x'+innerHeight+' | '+navigator.userAgent;
     o.remove();
-    if(navigator.share){navigator.share({text:t}).catch(()=>{});return;}
-    try{navigator.clipboard.writeText(t).then(()=>toast('Report copied - paste it into a message to me'),()=>toast('Could not copy'));}catch(e){toast('Could not copy');}
+    const url='https://github.com/lutalica773/lucky-casino-tycoon/issues/new?title='+encodeURIComponent('Report: '+(($('repTxt')&&0)||'in-game'))+'&body='+encodeURIComponent(t);
+    try{navigator.clipboard.writeText(t);}catch(e){}
+    toast('Opening GitHub - tap "Submit new issue"');
+    if(/; wv\)/.test(navigator.userAgent))location.href=url;else window.open(url,'_blank');
   };
 });
 [['bSt','st'],['bMi','mi'],['bMk','mk'],['bLo','lo'],['bFl','fl']].forEach(x=>$(x[0]).addEventListener('click',()=>openPanel({t:x[1]})));
