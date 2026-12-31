@@ -123,9 +123,8 @@ function person(x,y,o){
 }
 // kam gleda: med hojo proti naslednji točki, v vrsti proti njenemu začetku
 function heading(o,rest){const w=o.path&&o.path[0];if(w&&Math.abs(w[0]-o.x)+Math.abs(w[1]-o.y)>.02)o.look=look(w[0]-o.x,w[1]-o.y);else if(rest)o.look=rest;return o.look||{back:false,sg:-1};}
-const REST={back:true,sg:1},UNI={col:'#c4262e',pants:'#1f3560',skin:'#ffd9b3',hat:'#2e7d32',btn:true};
+const REST={back:true,sg:1};
 function drawGuest(g){const w=(g.state==='walk'||g.state==='leave')&&!g.hold;drawFolk(g,g.x,g.y,w,g.ph,heading(g,w?null:REST));}
-function drawStaff(s){drawFolk(UNI,s.x,s.y,s.path.length>0,s.ph,heading(s));}
 // ----- okolica -----
 const TREES=[];
 (function(){
@@ -397,7 +396,6 @@ function render(){
   });
   tasks.forEach(t=>add(t.x+t.y,()=>drawTaskItem(t)));
   guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
-  staff.forEach(s=>add(s.x+s.y,()=>drawStaff(s)));
   if(leg)add(leg.x+leg.y+.1,drawLeg);
   cars.forEach(c=>{if(!c.hide)add(c.x+c.y+.1,()=>drawCarC(c));});
   // nepremična okolica
@@ -586,11 +584,11 @@ function refreshPanel(){
     SLOTS.forEach((sl,i)=>{const T=Tp(i),b=S.slots[i].built;
       h+='<div class="card"><div class="row"><div class="ri">'+T.icon+'</div><div class="rt"><b>'+T.name+'</b>'+(b?'<span>Level '+S.slots[i].level+'</span>':slotOpen(i)?'<span>Tap it on the map to clear it and build.</span>':'<em>Reach level '+T.star+' first!</em>')+'</div>'+(b?'<div class="ok">✓</div>':'')+'</div></div>';});
   }else{
-    t='STAFF & SERVICES';
+    t='SERVICES';
     h+='<div class="card">';
     Object.keys(GLOBALS).forEach(k=>{
       const G=GLOBALS[k],l=S.g[k],mx=l>=G.max,c=G.cost(l);
-      const d={staff:'Each helper adds +10% room income.',ticket:'Guests pay more at the entrance. Now 💵 '+fmt(gateFee())+' each.'}[k];
+      const d='Guests pay more at the entrance. Now 💵 '+fmt(gateFee())+' each.';
       h+='<div class="row"><div class="ri">'+G.icon+'</div><div class="rt"><b>'+G.name+' ('+l+'/'+G.max+')</b><span>'+d+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'g:'+k))+'</div>';
     });
     h+='</div>';
@@ -688,7 +686,7 @@ const worldCost=()=>SLOTS.reduce((s,sl)=>s+upCost(sl.type,maxLvl()-1),0);
 const worldReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=maxLvl());
 function clearRuntime(){
   zeb.ph=0;zeb.t=9;
-  guests=[];parts=[];staff.forEach(s=>{s.path=[];s.target=-1;s.rest=0;});cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
+  guests=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
   SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
 }
 function confirmBox(title,text,yes,fn,no){
@@ -704,7 +702,7 @@ function askNextWorld(){
   if(!worldReady()){toast('Upgrade every room to level '+maxLvl()+' first');return;}
   if(S.money<worldCost()){toast('Next world costs 💵 '+fmt(worldCost()));return;}
   confirmBox('Move to '+worldName(S.world+1)+'?',
-    'Your rooms and cash start over. You keep your level, chips, staff and parking, and every room earns 1.5x more. Prices are higher there and rooms go up to level '+Math.min(50,15+5*S.world)+'.','Move',nextWorld);
+    'Your rooms and cash start over. You keep your level, chips, ticket price and parking, and every room earns 1.5x more. Prices are higher there and rooms go up to level '+Math.min(50,15+5*S.world)+'.','Move',nextWorld);
 }
 function nextWorld(){
   if(!worldReady()||S.money<worldCost())return;
@@ -717,7 +715,7 @@ function nextWorld(){
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
   if($('away'))$('away').remove();
-  S=freshState();gkey='';staff=[];leg=null;legBanner(false);
+  S=freshState();gkey='';leg=null;legBanner(false);
   clearRuntime();closePanel();centerCam();save();toast('Game reset');
 }
 // ---------- zaslužek v odsotnosti ----------
@@ -817,7 +815,7 @@ function questInfo(){
     if(!slotOpen(i))continue;
     return clearedCount(i)<2?['🌿','Tap a junk room to clear it']:[Tp(i).icon,'Build: '+Tp(i).name];
   }
-  if(S.g.staff===0)return ['👷','Tap 👥 Staff to hire a helper'];
+  if(S.g.ticket===0&&S.money>=GLOBALS.ticket.cost(0))return ['🎟','Tap 🛎️ Services to raise the ticket price'];
   for(let i=0;i<SLOTS.length;i++)if(!S.slots[i].built){return ['⭐','Reach level '+Tp(i).star+' for new rooms'];}
   if(worldReady())return ['🌍','All rooms are at the top level. Tap 📍 to move to the next world'];
   return ['⬆','Tap a room to upgrade it'];
@@ -869,7 +867,7 @@ window.addEventListener('pagehide',()=>{if(S)save();});
 // zagon po korakih: vrstica napredka kaže, kaj je dejansko že končano
 const splash=window.__splash;
 const BOOT=[
-  ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);for(let i=0;i<Math.min(5,S.g.staff);i++)addStaff();centerCam();}],
+  ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);centerCam();}],
   ['Building the casino...',()=>{WT=wt();gkey=groundKey();buildGround();}],
   ['Welcoming the guests...',warmUp],
   ['Opening the doors...',()=>{if(helpSeen())$('qdot').style.display='none';else openHelp();clampCam();render();hud();}]
@@ -885,6 +883,6 @@ function boot(k){
     showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   });
 }
-window.__G={zeb,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,staff:()=>staff,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
+window.__G={zeb,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
 boot(0);
 })();

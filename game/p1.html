@@ -199,7 +199,7 @@ canvas{display:block;width:100%;height:100%}
 <div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div class="ver" id="splV"></div></div>
 <script>window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
-  var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Each helper adds 10% to room income.','Upgrade every room to its top level to move to a new world.'],n=Math.floor(Math.random()*tips.length);
+  var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Upgrade every room to its top level to move to a new world.'],n=Math.floor(Math.random()*tips.length);
   // nočno mesto z osvetljenimi okni in padajoči žetoni
   (function(){var q=7,h='',R=function(){q=(q*16807)%2147483647;return q/2147483647;};
     [['#5a1a55',70,70,.25],['#2a0d36',30,75,.5]].forEach(function(l){for(var x=-10;x<410;){var w=24+R()*26,t=l[1]+R()*l[2];h+='<rect x="'+x.toFixed(1)+'" y="'+t.toFixed(1)+'" width="'+w.toFixed(1)+'" height="220" fill="'+l[0]+'"/>';
@@ -237,7 +237,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <button id="boost">⚡ x2</button>
 <button id="nextw" type="button"></button>
 <div id="side"><div><button id="bSt" type="button">📈</button><button id="bMi" type="button">📋<em id="mDot">!</em></button><button id="bCar" type="button" aria-label="Car collection">🏎️</button></div><div><button id="bMk" type="button">📣</button><button id="bLo" type="button">📍</button><button id="bFl" type="button">🏠</button></div></div>
-<button id="mgr" type="button">👥 Staff</button>
+<button id="mgr" type="button">🛎️ Services</button>
 <button id="rep" type="button" style="position:fixed;left:6px;bottom:6px;z-index:5;border:0;border-radius:12px;padding:6px 9px;font-weight:800;font-size:12px;background:#ffffffcc;color:#222">📨 Report</button>
 <button id="legb" type="button">🏎️ <b></b><span>Tap to look</span></button>
 <div id="toast"></div>
@@ -249,7 +249,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <li><b>Look around:</b> drag the screen, pinch to zoom. Tap a room, the parking lot or the gate to use it. Cash is collected automatically.</li>
 <li><b>Open the casino:</b> tap the gate (costs 30).</li>
 <li><b>Build:</b> tap a junk room to clear it, then tap again to build.</li>
-<li><b>Grow:</b> tap a room to upgrade it. Tap the parking lot to let in more guests, and tap 👥 Staff to hire helpers and raise ticket prices. The VIP lounge boosts all rooms.</li>
+<li><b>Grow:</b> tap a room to upgrade it. Tap the parking lot to let in more guests, and tap 🛎️ Services to raise the ticket price. The VIP lounge boosts all rooms.</li>
 <li><b>Level up</b> to unlock new rooms. The ⚡ button doubles income for 30 seconds.</li>
 <li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them, up to 30 per hour and 100 per day.</li>
 <li><b>Legendary cars 🏎️</b> drive past every few minutes. Tap one to win cash and add it to your collection.</li>

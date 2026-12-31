@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.3';
+const VERSION='2.4';
 const CHANGES=[
+  {v:'2.4',t:['All guests now walk at the same speed','Helpers are gone. Their room income bonus stays and now grows by itself','The Staff button is now Services']},
   {v:'2.3',t:['New: build and upgrade a garage at the second parking lot']},
   {v:'2.2',t:['Reminders come sooner: the first one an hour after you leave','Settings show if reminders work, with a test button','Reminders need the new app version: open Settings to get it','New: build and upgrade a second parking lot across the street','Guests cross the street at a traffic light','Numbers on the floor are gone']},
   {v:'2.1',t:['New welcome back window: see how long you were away and collect your earnings','New loading screen, and guests are already inside when the game opens','Legendary cars wait while a window is open','Fixed: extra helpers walked through rooms, and a boost could double all earnings from your time away']},
@@ -134,7 +135,6 @@ const SLOTS=[];
 SLOTS.forEach((s,i)=>{s.cx=s.x+2;s.cy=s.y+2;s.type=SLOT_TYPES[i];
   s.tasks=[{kind:'weed',x:s.cx-1.0,y:s.cy+0.6},{kind:'wood',x:s.cx+0.9,y:s.cy-0.7}];});
 const GLOBALS={
-  staff:{icon:'👷',name:'Hire',max:10,cost:l=>Math.round(500*Math.pow(3,Math.min(l,5))*Math.pow(8,Math.max(0,l-5))),x:1.6},
   ticket:{icon:'🎟',name:'Ticket',max:15,cost:l=>Math.round(200*Math.pow(3,Math.min(l,7))*Math.pow(6,Math.max(0,l-7))),x:14.6}
 };
 const xpNeed=l=>5+2*l;
@@ -144,7 +144,7 @@ const KEY='parkTycoon_v3';
 let S=null;
 const rt=SLOTS.map(()=>({queue:[],riders:[],running:false,t:0}));
 const VAULT=8; // toliko ur casino služi brez igralca
-let guests=[],staff=[],clock=0,spawnT=1,saveT=0;
+let guests=[],clock=0,spawnT=1,saveT=0;
 const CAM0=[10,20.4];
 function freshState(){
   return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,gar2:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
@@ -164,7 +164,7 @@ function load(){
     S.slots=d.slots.map(s=>({built:!!s.built,level:Math.max(1,Math.min(maxLvl(),s.level|0||1)),paid:+s.paid||0,upPaid:+s.upPaid||0,cl:(s.cl|0)&3}));
     if(Array.isArray(d.piles)&&d.piles.length===S.piles.length)S.piles=d.piles.map(v=>Math.max(0,+v||0));
     if(d.g){
-      ['staff','ticket'].forEach(k=>{S.g[k]=Math.max(0,Math.min(GLOBALS[k].max,d.g[k]|0));});
+      S.g.ticket=Math.max(0,Math.min(GLOBALS.ticket.max,d.g.ticket|0));S.g.staff=Math.max(0,Math.min(10,d.g.staff|0));
       // stara nadgradnja "Speed" je odstranjena: vrni porabljen denar
       const sp=Math.max(0,Math.min(6,d.g.speed|0));let back=0;
       for(let l=0;l<sp;l++)back+=Math.round(300*Math.pow(2.5,l));
@@ -210,10 +210,11 @@ function toast(t){
 const Tp=i=>TYPES[SLOTS[i].type];
 const lvlMult=l=>Math.pow(1.4,Math.min(l,12)-1)*Math.pow(1.3,Math.max(0,l-12));
 const mult=i=>lvlMult(S.slots[i].level);
-const staffBonus=()=>1+0.1*S.g.staff;
+// Osebja ni več. Bonus sob (največ +100 %), ki ga je prinašalo, zdaj raste sam s sobami in svetovi; kdor je osebje že kupil, ga obdrži.
+const crewBonus=()=>{let n=0;S.slots.forEach(s=>{if(s.built)n+=s.level;});return 1+.1*Math.max(S.g.staff,S.world>1?Math.min(10,6+S.world):Math.min(7,n/17));};
 const boostOn=()=>Date.now()<S.boostUntil;
 const restBonus=()=>1+(S.slots[5].built?0.12*S.slots[5].level:0);
-const incRide=i=>Math.pow(1.5,S.world-1)*Tp(i).inc*mult(i)*restBonus()*staffBonus()*(boostOn()?2:1);
+const incRide=i=>Math.pow(1.5,S.world-1)*Tp(i).inc*mult(i)*restBonus()*crewBonus()*(boostOn()?2:1);
 const dur=i=>{const t=SLOTS[i].type;return(t==='ferris'||t==='drop'||t==='coaster')?30:Tp(i).time/(1+0.1*(Math.min(S.slots[i].level,12)-1));};
 const SEATLVL=10,cap=i=>Tp(i).cap+Math.floor((Math.min(S.slots[i].level,SEATLVL)-1)/3); // več mest v sobo ne gre
 // izgled naprav se spremeni na teh stopnjah
@@ -302,27 +303,6 @@ function completePad(p){
   S.money-=rem;p.set(p.price);p.done();return true;
 }
 
-// ---------- osebje ----------
-function addStaff(){
-  staff.push({x:10+(staff.length%3-1)*.8,y:MAPH+0.2,path:[],target:-1,spd:2,lane:9.2+staff.length*0.55,ph:Math.random()*6});
-}
-function updateStaff(dt){
-  while(staff.length<Math.min(5,S.g.staff))addStaff(); // vidnih je največ 5
-  // denar se pobira sam; osebje hodi od sobe do sobe in se pri vsaki malo ustavi
-  const bl=builtIdx();
-  for(const st of staff){
-    if(st.path.length){
-      const wp=st.path[0],dx=wp[0]-st.x,dy=wp[1]-st.y,d=Math.hypot(dx,dy),step=st.spd*dt;
-      if(d<=step){st.x=wp[0];st.y=wp[1];st.path.shift();if(!st.path.length)st.rest=3+Math.random()*5;}
-      else{st.x+=dx/d*step;st.y+=dy/d*step;}
-    }else if((st.rest=(st.rest||0)-dt)<=0){
-      const free=bl.filter(i=>!staff.some(o=>o.target===i));if(!free.length){st.rest=3;continue;}
-      st.target=free[(Math.random()*free.length)|0];const p=pilePos(st.target);
-      st.path=[[st.lane,st.y],[st.lane,p[1]],[p[0],p[1]]];
-    }
-  }
-}
-
 // ---------- gostje ----------
 const COATS=['#ff5b5b','#4aa8ff','#ffd34a','#8be04a','#c48bff','#ff9a3c','#f2f2f2','#3fd6c4','#ff7fb5','#2f8f8f'];
 const PANTS=['#2a3a66','#3b3b3b','#6a4a2a','#4a2a6a','#2a5a3a'];
@@ -334,7 +314,7 @@ function standPos(i,k){
 function doorPos(i){const p=standPos(i,0);return [p[0],SLOTS[i].y+2];}
 function newGuest(x,y){
   return {x:x,y:y,...LOOKS[(Math.random()*LOOKS.length)|0],
-    state:'walk',path:[],stops:2+((Math.random()*4)|0),lane:ROAD0+0.5+Math.random()*3,cur:-1,spd:1.1+Math.random()*0.5,ph:Math.random()*6,target:-1,slot:-1,spot:-1,dead:false};
+    state:'walk',path:[],stops:2+((Math.random()*4)|0),lane:ROAD0+0.5+Math.random()*3,cur:-1,spd:1.35,ph:Math.random()*6,target:-1,slot:-1,spot:-1,dead:false};
 }
 function waitingCount(){let n=0;guests.forEach(g=>{if(g.state==='wait')n++;});return n;}
 // ----- avti: poti in vožnja -----
@@ -773,7 +753,6 @@ function updateSpin(dt){
 }
 function update(dt){
   clock+=dt;updateLeg(dt);earnTick(dt);ensureStart();autoCollect(dt);updateSpin(dt);
-  updateStaff(dt);
   const bl=builtIdx();
   spawnT-=dt;
   if(spawnT<=0){
@@ -808,7 +787,7 @@ function update(dt){
       const wp=g.path[0];
       if(!wp){arrive(g);continue;}
       g.hold=wantCross(g,wp)&&zeb.ph!==2;if(g.hold)continue;
-      const dx=wp[0]-g.x,dy=wp[1]-g.y,d=Math.hypot(dx,dy),step=g.spd*dt*(onRoad(g)?1.9:1);
+      const dx=wp[0]-g.x,dy=wp[1]-g.y,d=Math.hypot(dx,dy),step=g.spd*dt;
       if(d<=step){g.x=wp[0];g.y=wp[1];g.path.shift();if(!g.path.length)arrive(g);}
       else{g.x+=dx/d*step;g.y+=dy/d*step;}
     }
