@@ -25,7 +25,7 @@ canvas{display:block;width:100%;height:100%}
 #incbar{flex:1.4}
 #coinbar{flex:.85}
 @media (max-width:390px){#hud{gap:4px}#hud .bar b{font-size:12px;padding-right:4px}#hud .bar i{font-size:12px;margin-left:3px}}
-@media (max-width:345px){#hud{gap:3px;padding-left:5px;padding-right:5px}#gear{width:28px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{white-space:nowrap;font-size:11.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:11px}}
+@media (max-width:345px){#hud{gap:3px}#gear{width:28px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{white-space:nowrap;font-size:11.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:11px}}
 #cashwrap{position:relative;flex:1.35;min-width:0}
 #cashwrap .bar{width:100%}
 #guestbox{white-space:nowrap;position:absolute;left:4px;right:0;top:30px;height:22px;background:rgba(29,40,82,.9);border-radius:0 0 8px 8px;color:#f2f2ff;font-weight:800;font-size:12px;text-align:right;padding-right:8px;line-height:24px;box-sizing:border-box}
@@ -245,6 +245,7 @@ body.updon #panel{padding-bottom:160px}
 @media (max-height:660px){#away svg{width:84px}}
 @media (max-height:600px){#away svg{display:none}#away p:first-of-type{margin-top:8px}#away button{margin-top:8px}}
 @media (max-width:400px){#panel .row .ri{width:46px;font-size:32px}}
+#rep{position:fixed;left:8px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;border:0;border-radius:14px;padding:8px 12px;font-family:inherit;font-weight:800;font-size:13px;background:rgba(255,255,255,.88);color:#222;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #gift{position:fixed;left:8px;top:34%;z-index:6;display:none;width:46px;height:46px;border:0;border-radius:12px;padding:0;background:linear-gradient(#f2b92e,#d9801e);font-size:25px;box-shadow:0 3px 0 #8a4a08}
 #gift em{position:absolute;right:-5px;top:-7px;min-width:16px;height:16px;border:2px solid #fff;border-radius:50%;background:#ff2a2a;color:#fff;font-style:normal;font-weight:800;font-size:11px;line-height:16px;font-family:inherit}
 #panel .gh{margin:0;font-size:20px}
@@ -324,7 +325,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <div id="side"><div><button id="bSt" type="button">📈</button><button id="bMi" type="button">📋<em id="mDot">!</em></button><button id="bCar" type="button" aria-label="Car collection">🏎️</button></div><div><button id="bMk" type="button">📣</button><button id="bLo" type="button">📍</button><button id="bFl" type="button">🏠</button></div></div>
 <button id="gift" type="button" aria-label="Rewards">🎁<em id="gDot"></em></button>
 <button id="mgr" type="button">🛎️ Services</button>
-<button id="rep" type="button" style="position:fixed;left:6px;bottom:6px;z-index:5;border:0;border-radius:12px;padding:6px 9px;font-weight:800;font-size:12px;background:#ffffffcc;color:#222">📨 Report</button>
+<button id="rep" type="button">📨 Report</button>
 <button id="legb" type="button">🏎️ <b></b><span>Tap the car to catch it!</span></button>
 <button id="upd" type="button"></button>
 <div id="toast"></div>

@@ -3,37 +3,38 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.9.3',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
+const VERSION='2.9.4',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'2.9.4',m:"Thank you for your reports! We fixed the things you found. Keep them coming.",t:['Fixed: the wheels of the cars now turn while they drive', 'Fixed: the Report button is in line with the other buttons']},
   {v:'2.9.3',m:"Three new things to play with: daily gifts, a lucky wheel and VIP guests. Have fun!",t:['New: a free gift every day, better each day', 'New: spin the lucky wheel every 4 hours', 'New: tap golden VIP guests for a big tip', 'Fixed: the help still talked about old chip limits']},
-  {v:'2.9.2',m:"We fixed the texts that were cut off. Welcome sebastian23 to the team!",t:['Fixed: this message was cut off', 'Fixed: small and hidden texts are easy to read']},
+  {v:'2.9.2',m:"Every text in the game should now be easy to read. Thank you for telling us what was cut off!",t:['Fixed: this message was cut off', 'Fixed: small and hidden texts are easy to read']},
   {v:'2.9.1',m:"This update is all about bugs. We made the map bigger and went through the whole casino to fix what looked wrong. Seen something strange? Tap Report.",t:['New: a much bigger map with forest, a lake and an endless road', 'Fixed: cars and guests no longer appear or disappear on the screen', 'Fixed: you can no longer see the edge of the map', 'Fixed: cars could block the parking lot forever','Fixed: the ground of the second parking lot could disappear']},
   {v:'2.9',m:"Thank you for playing our beta! We made the casino look better and run smoother. If something breaks, tap Report and tell us. Your reports help us a lot.",t:['New: more realistic cars, guests, trees, floors and roads', 'New: new casino entrance, pillars and logo', 'New: Welcome back window every time you return to the game', 'Fixed: the game stutters less and tells you right away about a new update', 'New: parking lots and the garage start from the beginning in every new world', 'New: your phone can tell you when an update is out (needs the new app)', 'Better: prices for parking and the garage grow with each world', 'Fixed: cars in the parking lots no longer drive through each other']},
-  {v:'2.8',t:['New: cars use their turn signals before they turn','Fixed: guests in the parking lots wait for moving cars']},
-  {v:'2.7.3',t:['Fixed: cars no longer queue on the road when parking is full, they drive on and the guest walks in']},
-  {v:'2.7.2',t:['Fixed: guests no longer walk under the red carpet or show through the entrance pillars','Fixed: guests walk around benches, trees and pillars','Fixed: every room window shows the name of its game and a short description','Fixed: texts that were cut off on small phones']},
-  {v:'2.7',t:['New: the camera zooms in and follows a legendary car until you catch it','New: a prize car stands next to the jackpot wheel','Better: chips have no limits, spend them whenever you want','New: the next world also needs both parking lots and the garage at the top level','Fixed: some taps on buttons in open windows were lost','The top level of the second lot and garage grows with every world','The Quest button is only shown until the tutorial is finished, a reset starts the tutorial again','Better: cars leave the second parking lot sooner','Fixed: guest numbers were cut off on some phones','Fixed: boost and campaign timers after a phone clock change']},
-  {v:'2.6.2',t:['New: the update message shows what changed','Fixed: updates now work without a new app or a restart','Fixed: the update message comes on the loading screen']},
-  {v:'2.6.1',t:['Updates are now installed on the loading screen, before the game opens']},
-  {v:'2.6',t:['The game tells you about a new version while you play, no restart needed','New Update button, and CHECK in Settings','One-tap updates need the new app version']},
-  {v:'2.5',t:['New players get a guided start that shows how to build and what every button does','You can replay it any time: open Settings and tap Tutorial']},
-  {v:'2.4',t:['All guests now walk at the same speed','Helpers are gone. Their room income bonus stays and now grows by itself','The Staff button is now Services']},
-  {v:'2.3',t:['New: build and upgrade a garage at the second parking lot']},
-  {v:'2.2',t:['Reminders come sooner: the first one an hour after you leave','Settings show if reminders work, with a test button','Reminders need the new app version: open Settings to get it','New: build and upgrade a second parking lot across the street','Guests cross the street at a traffic light','Numbers on the floor are gone']},
-  {v:'2.1',t:['New welcome back window: see how long you were away and collect your earnings','New loading screen, and guests are already inside when the game opens','Legendary cars wait while a window is open','Fixed: extra helpers walked through rooms, and a boost could double all earnings from your time away']},
-  {v:'2.0.2',t:['Collected cash no longer flashes on the floor','Jackpot wheel is smaller and turns smoothly, roulette too','Helpers walk around the casino instead of chasing cash','You can now spend up to 30 chips per hour and 100 per day, and cash packs are smaller']},
-  {v:'2.0.1',t:['The location list now shows all 12 worlds, not only the next few']},
-  {v:'2.0',t:['12 different worlds instead of 4, and new ones keep coming after that','More upgrades: rooms go up to level 15 in world 1 and up to level 50 later','Every world is harder and takes longer than the last','4 new room looks: Ruby, Emerald, Amethyst and Legend','More helpers and ticket upgrades','If your rooms were at the top level, you can now upgrade them further']},
-  {v:'1.9',t:['Legendary cars drive past your casino: tap them to win cash','Car collection book with 12 cars to catch','Optional phone reminders (needs the new app version)']},
-  {v:'1.8.1',t:['Faster drawing for a smoother game','Slower phones lower the drawing resolution on their own']},
-  {v:'1.8',t:['Rooms get a new look at levels 4, 7, 10 and 12: Silver, Gold, Royal and Diamond','Floors, walls, chairs and ropes change with the machines','Each room shows its look and when the next one comes','New Busy Floor missions never run out, so you can always earn chips','Small fixes']},
-  {v:'1.7',t:['All machines and tables redrawn: slots, poker, roulette, blackjack, pinball, bar, VIP lounge and jackpot wheel','Guests sit down, face their game and every guest has a seat','Dealers, a croupier and a bartender','Room name and level in one sign that no longer covers the room','Marketing now really brings more guests and costs less','Ticket upgrades and the last parking levels are worth buying','Later worlds are cheaper','Your casino earns more while you play than while you are away','Many small fixes to texts and the screen']},
-  {v:'1.6',t:['Sound effects and optional music (turn on in Settings)','Pinch with two fingers to zoom','Your casino also earns while the app is in the background','New versions can start right away, without closing the app','The back button closes the open window first']},
-  {v:'1.5',t:['New cars that drive in lanes, brake, park and queue','Two-way road and a real garage building','New casino entrance, loading screen and app icon','Chip shop: spend mission chips on boosts and cash','Helpers now add 10% room income each','Moving to a new world and resetting now ask first','Income shows what you really earn','Speed upgrade removed and refunded','Fixed parking spots that stayed blocked after changing world']},
-  {v:'1.4',t:['Loading screen']},
-  {v:'1.3',t:['Guests arrive by car and use the parking lot','Links open in your browser']}
+  {v:'2.8',m:"Watch the road! Cars now show where they are going, and the parking lots are safer for guests.",t:['New: cars use their turn signals before they turn','Fixed: guests in the parking lots wait for moving cars']},
+  {v:'2.7.3',m:"The road in front of the casino was too crowded. Traffic should now keep moving, even on busy days.",t:['Fixed: cars no longer queue on the road when parking is full, they drive on and the guest walks in']},
+  {v:'2.7.2',m:"We looked at the casino up close and fixed many small things you may have noticed too.",t:['Fixed: guests no longer walk under the red carpet or show through the entrance pillars','Fixed: guests walk around benches, trees and pillars','Fixed: every room window shows the name of its game and a short description','Fixed: texts that were cut off on small phones']},
+  {v:'2.7',m:"Catching legendary cars is now much more fun. Look at the jackpot wheel too, a prize car is waiting there!",t:['New: the camera zooms in and follows a legendary car until you catch it','New: a prize car stands next to the jackpot wheel','Better: chips have no limits, spend them whenever you want','New: the next world also needs both parking lots and the garage at the top level','Fixed: some taps on buttons in open windows were lost','The top level of the second lot and garage grows with every world','The Quest button is only shown until the tutorial is finished, a reset starts the tutorial again','Better: cars leave the second parking lot sooner','Fixed: guest numbers were cut off on some phones','Fixed: boost and campaign timers after a phone clock change']},
+  {v:'2.6.2',m:"Updating should be easy, so we made it simpler. Now you also see what is new before you update.",t:['New: the update message shows what changed','Fixed: updates now work without a new app or a restart','Fixed: the update message comes on the loading screen']},
+  {v:'2.6.1',m:"You now always start with the newest version of the game. Thank you for keeping it up to date!",t:['Updates are now installed on the loading screen, before the game opens']},
+  {v:'2.6',m:"No more restarting the game to look for updates. It now tells you when a new version is ready.",t:['The game tells you about a new version while you play, no restart needed','New Update button, and CHECK in Settings','One-tap updates need the new app version']},
+  {v:'2.5',m:"Welcome to all new players! The game now shows you step by step how to build your casino.",t:['New players get a guided start that shows how to build and what every button does','You can replay it any time: open Settings and tap Tutorial']},
+  {v:'2.4',m:"We made the casino calmer and easier to understand. Enjoy watching your guests!",t:['All guests now walk at the same speed','Better: the room income bonus now grows by itself','The Staff button is now Services']},
+  {v:'2.3',m:"Your guests asked for more parking, so here is a new garage across the street.",t:['New: build and upgrade a garage at the second parking lot']},
+  {v:'2.2',m:"More space for cars and better reminders. We hope your casino is always full!",t:['Reminders come sooner: the first one an hour after you leave','Settings show if reminders work, with a test button','Reminders need the new app version: open Settings to get it','New: build and upgrade a second parking lot across the street','Guests cross the street at a traffic light','Fixed: numbers no longer show up on the floor']},
+  {v:'2.1',m:"Good to see you again! Your casino now greets you with everything it earned while you were away.",t:['New welcome back window: see how long you were away and collect your earnings','New loading screen, and guests are already inside when the game opens','Legendary cars wait while a window is open','Fixed: extra helpers walked through rooms, and a boost could double all earnings from your time away']},
+  {v:'2.0.2',m:"Thank you for playing so much! We made the jackpot wheel smoother and the game fairer.",t:['Collected cash no longer flashes on the floor','Jackpot wheel is smaller and turns smoothly, roulette too','Helpers walk around the casino instead of chasing cash','You can now spend up to 30 chips per hour and 100 per day, and cash packs are smaller']},
+  {v:'2.0.1',m:"Now you can see every world that is waiting for you. Which one do you want to reach first?",t:['The location list now shows all 12 worlds, not only the next few']},
+  {v:'2.0',m:"This is our biggest update so far: 12 worlds and many more upgrades. How far can you get?",t:['12 different worlds instead of 4, and new ones keep coming after that','More upgrades: rooms go up to level 15 in world 1 and up to level 50 later','Every world is harder and takes longer than the last','4 new room looks: Ruby, Emerald, Amethyst and Legend','More helpers and ticket upgrades','If your rooms were at the top level, you can now upgrade them further']},
+  {v:'1.9',m:"Keep an eye on the road! Something fast and very rare may drive past your casino.",t:['Legendary cars drive past your casino: tap them to win cash','Car collection book with 12 cars to catch','Optional phone reminders (needs the new app version)']},
+  {v:'1.8.1',m:"The game should now run better on every phone. Thank you for telling us where it was slow.",t:['Faster drawing for a smoother game','Slower phones lower the drawing resolution on their own']},
+  {v:'1.8',m:"Upgrades should feel special, so your rooms now look better as they grow.",t:['Rooms get a new look at levels 4, 7, 10 and 12: Silver, Gold, Royal and Diamond','Floors, walls, chairs and ropes change with the machines','Each room shows its look and when the next one comes','New Busy Floor missions never run out, so you can always earn chips','Small fixes']},
+  {v:'1.7',m:"We drew every room again and gave every guest a seat. Take a closer look at your casino!",t:['All machines and tables redrawn: slots, poker, roulette, blackjack, pinball, bar, VIP lounge and jackpot wheel','Guests sit down, face their game and every guest has a seat','Dealers, a croupier and a bartender','Room name and level in one sign that no longer covers the room','Marketing now really brings more guests and costs less','Ticket upgrades and the last parking levels are worth buying','Later worlds are cheaper','Your casino earns more while you play than while you are away','Many small fixes to texts and the screen']},
+  {v:'1.6',m:"Turn on the sound and zoom in. Your casino feels much more alive now.",t:['Sound effects and optional music (turn on in Settings)','Pinch with two fingers to zoom','Your casino also earns while the app is in the background','New versions can start right away, without closing the app','The back button closes the open window first']},
+  {v:'1.5',m:"New cars, a new entrance and a chip shop. The casino is starting to look like the real thing!",t:['New cars that drive in lanes, brake, park and queue','Two-way road and a real garage building','New casino entrance, loading screen and app icon','Chip shop: spend mission chips on boosts and cash','Helpers now add 10% room income each','Moving to a new world and resetting now ask first','Income shows what you really earn','Fixed: every upgrade you can buy now has a real effect','Fixed parking spots that stayed blocked after changing world']},
+  {v:'1.4',m:"A small update with a nicer start. More is on the way!",t:['Loading screen']},
+  {v:'1.3',m:"Hello and welcome to Lucky Casino Tycoon! Thank you for being here from the beginning.",t:['Guests arrive by car and use the parking lot','Links open in your browser']}
 ];
 document.getElementById('splV').textContent=VERTXT;
 // ---------- zvok (sintetiziran, brez datotek) ----------
@@ -655,7 +656,7 @@ function updateCars(dt){
     }else vt=Math.min(vt,1.7);
     c.brake=vt<c.v-.02||c.v<.05;
     c.v=vt>c.v?Math.min(vt,c.v+3.2*dt):Math.max(vt,c.v-9*dt);
-    c.bump=false;stepCar(c,c.v*dt);
+    c.bump=false;stepCar(c,c.v*dt);if(c.v>.02)rollCar(c,dt);
     if(c.s>=p.len-.02){
       c.s=p.len;placeCar(c);c.v=0;
       if(c.state==='drive'){
@@ -725,7 +726,7 @@ function drawLeg(){
   // sij pod avtom in utripajoč krog, ki vabi k dotiku
   ctx.save();ctx.scale(1,.5);const g=ctx.createRadialGradient(0,0,6,0,0,62);g.addColorStop(0,glowC+'cc');g.addColorStop(1,glowC+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,62,0,6.3);ctx.fill();
   const q=(clock*.9)%1;ctx.globalAlpha=1-q;ctx.strokeStyle='#fff6c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,34+q*34,0,6.3);ctx.stroke();ctx.restore();
-  ctx.save();ctx.scale(1.22,1.22);drawCar({x:0,y:0,a:leg.d>0?0:Math.PI,k:o.k,col:col,acc:o.acc,brake:false,state:'drive'});ctx.restore();
+  ctx.save();ctx.scale(1.22,1.22);drawCar({x:0,y:0,a:leg.d>0?0:Math.PI,roll:-leg.d*leg.x*2.8%6.2832,k:o.k,col:col,acc:o.acc,brake:false,state:'drive'});ctx.restore();
   // iskrice za avtom
   for(let k=0;k<8;k++){const a=(clock*1.6+k/8)%1,b=P(-leg.d*(.9+a*1.9),((k*.37)%1-.5)*.7,.12+((k*.61)%1)*.5),s=(1-a)*4.5;ctx.globalAlpha=1-a;ctx.fillStyle=k&1?'#fff6c0':glowC;ctx.beginPath();ctx.moveTo(b[0],b[1]-s);ctx.lineTo(b[0]+s*.5,b[1]);ctx.lineTo(b[0],b[1]+s);ctx.lineTo(b[0]-s*.5,b[1]);ctx.closePath();ctx.fill();}
   ctx.globalAlpha=1;ctx.restore();
@@ -1088,8 +1089,23 @@ function drawCarC(c){
   const s=lruGet(carPix,c.k+'|'+(c.k===3||c.k===4?'':c.col)+'|'+q,110);
   if(stale(s,1)){bake(s,-50,-64,50,30,()=>drawCar({x:0,y:0,a:q*AQ,k:c.k,col:c.col,brake:false,state:'drive'}));s.ver=1;}
   stamp(s,p[0],p[1]);
+  if(c.roll&&c.state!=='parked')drawWheels(c,q*AQ);
   if(on&&Math.cos(c.a)+Math.sin(c.a)<0)drawBrake(c);
   if(c.sig&&c.state!=='parked'&&c.sigT%.7<.4)drawSignal(c);
+}
+// vrteča se platišča čez shranjeno sliko avta; hitro vrtenje je umirjeno, da na zaslonu ne utripa ali teče nazaj
+function rollCar(c,dt){const w=c.v/CARS[c.k].r;c.roll=((c.roll||0)-(c.rev?-1:1)*w/(1+w/20)*dt)%(Math.PI*2);}
+function drawWheels(c,a){
+  const M=CARS[c.k],ca=Math.cos(a),sa=Math.sin(a),near=ca-sa>=0?1:-1,v=near*(M.w+.016);
+  M.ax.forEach(u=>{
+    const e=P(c.x+u*ca-v*sa,c.y+u*sa+v*ca,M.r),R=M.r*.68;
+    ctx.save();ctx.transform((ca-sa)*32,(ca+sa)*16,0,-32,e[0],e[1]);
+    ctx.fillStyle='#3a3e47';ctx.beginPath();ctx.arc(0,0,R,0,6.3);ctx.fill();
+    ctx.strokeStyle='#d5dae2';ctx.lineWidth=.046;ctx.beginPath();
+    for(let k=0;k<5;k++){const b=k*Math.PI*.4+.3+c.roll;ctx.moveTo(0,0);ctx.lineTo(Math.cos(b)*R,Math.sin(b)*R);}
+    ctx.stroke();ctx.strokeStyle='#c3c9d2';ctx.lineWidth=.028;ctx.beginPath();ctx.arc(0,0,R,0,6.3);ctx.stroke();
+    ctx.fillStyle='#8d95a1';ctx.beginPath();ctx.arc(0,0,M.r*.16,0,6.3);ctx.fill();ctx.restore();
+  });
 }
 function drawBrake(c){
   const M=CARS[c.k],q=M.body[M.body.length-2],ca=Math.cos(c.a),sa=Math.sin(c.a);
@@ -1223,7 +1239,7 @@ function drawCar(c){
   }
   // kolesa z aluminijastimi platišči
   M.ax.forEach(u=>{disc(u,near*(w-.002),M.r*1.24,'rgba(5,6,10,.82)');disc(u,near*(w+.012),M.r,'#1b1c21');disc(u,near*(w+.014),M.r*.7,'#3a3e47');
-    for(let q=0;q<5;q++){const a=q*Math.PI*.4+.3,R=M.r*.66;line(pt(u,near*(w+.016),M.r),pt(u+Math.cos(a)*R,near*(w+.016),M.r+Math.sin(a)*R),c.acc||'#d5dae2',1.5);}
+    for(let q=0;q<5;q++){const a=q*Math.PI*.4+.3+(c.roll||0),R=M.r*.66;line(pt(u,near*(w+.016),M.r),pt(u+Math.cos(a)*R,near*(w+.016),M.r+Math.sin(a)*R),c.acc||'#d5dae2',1.5);}
     ctx.strokeStyle=c.acc||'#c3c9d2';ctx.lineWidth=.9;ctx.beginPath();for(let q=0;q<=20;q++){const a=q*Math.PI/10,e=pt(u+Math.cos(a)*M.r*.68,near*(w+.016),M.r+Math.sin(a)*M.r*.68);q?ctx.lineTo(e[0],e[1]):ctx.moveTo(e[0],e[1]);}ctx.stroke();disc(u,near*(w+.017),M.r*.16,'#8d95a1');});
   // kabina: steklo z odsevom, stebrički v barvi trupa, zaobljena streha
   const C=M.cab,z0=C[4],z1=C[5],wb=C[6],wt=C[7],mir=s=>{const a=pt(C[0]-.07,s*(wb+.075),z0+.055);ctx.fillStyle=shade(col,.92);ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=.6;ctx.beginPath();ctx.ellipse(a[0],a[1],2.6,1.8,0,0,6.3);ctx.fill();ctx.stroke();};
