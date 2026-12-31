@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.7';
+const VERSION='2.7.1';
 const CHANGES=[
+  {v:'2.7.1',t:['Fixed: every room window now shows the name of its game and a short description']},
   {v:'2.7',t:['New: the camera zooms in and follows a legendary car until you catch it','New: a prize car stands next to the jackpot wheel','Better: chips have no limits, spend them whenever you want','New: the next world also needs both parking lots and the garage at the top level','Fixed: some taps on buttons in open windows were lost','The top level of the second lot and garage grows with every world','The Quest button is only shown until the tutorial is finished, a reset starts the tutorial again','Better: cars leave the second parking lot sooner','Fixed: guest numbers were cut off on some phones','Fixed: boost and campaign timers after a phone clock change']},
   {v:'2.6.2',t:['New: the update message shows what changed','Fixed: updates now work without a new app or a restart','Fixed: the update message comes on the loading screen']},
   {v:'2.6.1',t:['Updates are now installed on the loading screen, before the game opens']},
@@ -94,14 +95,14 @@ const ROULETTE=(()=>{
 })();
 const rouletteImg=new Image();rouletteImg.src='data:image/svg+xml,'+encodeURIComponent(ROULETTE);
 const TYPES={
-  carousel:{name:'Slot machines',icon:'🎰',cost:100,inc:8,time:6,cap:4,star:1},
-  food:{name:'Bar',icon:'🍸',cost:400,inc:10,time:3,cap:2,star:1},
-  shop:{name:'Pinball',icon:'🕹',cost:3500,inc:14,time:3,cap:3,star:2},
-  ferris:{name:'Poker',icon:'🃏',cost:1500,inc:71,time:30,cap:6,star:3},
+  carousel:{name:'Slot machines',icon:'🎰',cost:100,inc:8,time:6,cap:4,star:1,tx:'Guests spin the reels and hope for 777.'},
+  food:{name:'Bar',icon:'🍸',cost:400,inc:10,time:3,cap:2,star:1,tx:'Guests relax here with a drink.'},
+  shop:{name:'Pinball',icon:'🕹',cost:3500,inc:14,time:3,cap:3,star:2,tx:'Quick games on flashing pinball machines.'},
+  ferris:{name:'Poker',icon:'🃏',cost:1500,inc:71,time:30,cap:6,star:3,tx:'Guests play cards against each other at the table.'},
   rest:{name:'VIP lounge',icon:'👑',cost:20000,inc:5,time:4,cap:4,star:3},
-  drop:{name:'Roulette',icon:ROULETTE,cost:9000,inc:245,time:30,cap:6,star:4},
-  coaster:{name:'Jackpot wheel',icon:'💎',cost:50000,inc:380,time:30,cap:8,star:5},
-  bumper:{name:'Blackjack',icon:'♠️',cost:120000,inc:150,time:10,cap:6,star:6}
+  drop:{name:'Roulette',icon:ROULETTE,cost:9000,inc:245,time:30,cap:6,star:4,tx:'Guests bet on a number and wait for the ball.'},
+  coaster:{name:'Jackpot wheel',icon:'💎',cost:50000,inc:380,time:30,cap:8,star:5,tx:'One spin of the big wheel can win the prize car.'},
+  bumper:{name:'Blackjack',icon:'♠️',cost:120000,inc:150,time:10,cap:6,star:6,tx:'Guests try to beat the dealer to 21.'}
 };
 const SLOT_TYPES=['carousel','food','ferris','shop','drop','rest','coaster','bumper'];
 // zadnja stopnja sob raste s svetovi: 15, 20, 25 ... do 50

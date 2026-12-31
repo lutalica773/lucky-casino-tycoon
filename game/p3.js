@@ -486,7 +486,7 @@ function refreshPanel(){
     const rev=Math.round(cap(i)*incRide(i)/dur(i)*60),ML=maxLvl(),mx=st.level>=ML;
     const nsl=(Math.floor((st.level-1)/3)+1)*3+1;
     t=T.name.toUpperCase();
-    h+='<div class="card"><div class="top"><div class="ic">'+T.icon+'</div><div><h2>Gaming floor</h2><p>'+(sl.type==='rest'?'The VIP lounge boosts all rooms: now +'+Math.round((restBonus()-1)*100)+'% income.':'Upgrade this room to increase your revenue.')+'</p></div></div>'
+    h+='<div class="card"><div class="top"><div class="ic">'+T.icon+'</div><div><h2>'+T.name+'</h2><p>'+(sl.type==='rest'?'The VIP lounge boosts all rooms: now +'+Math.round((restBonus()-1)*100)+'% income.':T.tx+' Upgrade this room to earn more.')+'</p></div></div>'
      +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>WHEN FULL</small><b>💵'+fmt(rev)+'/min</b></div>'
      +'<div class="ring" style="border-color:#8a4a3a"><small>SEATS</small><b>'+cap(i)+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>QUEUE</small><b>'+rt[i].queue.length+'</b></div>'
@@ -498,7 +498,7 @@ function refreshPanel(){
      +'<div class="row"><div class="ri">🪑</div><div class="rt"><b>Expand room</b>'+(nsl>SEATLVL?'<span>All seats unlocked.</span>':'<span>+1 seat at level '+nsl+'.</span>')+'</div>'+(nsl>SEATLVL?'<div class="ok">✓</div>':'<div class="ok" style="background:#8a8a8a">🔒</div>')+'</div></div>';
     {const q=tierOf(st.level),nx=TIERS[q+1];
     h+='<div class="card"><div class="row"><div class="ri">✨</div><div class="rt"><b>Look: '+TIERS[q][1]+'</b><span>'+(!nx?'Best look unlocked.':nx[0]>ML?nx[1]+' look at level '+nx[0]+', in a later world.':nx[1]+' look at level '+nx[0]+'.')+'</span></div></div><div class="tiers">'+TIERS.map((x,k)=>'<i'+(k<=q?' class="on" style="background:'+TRIM[k]+'"':'')+'></i>').join('')+'</div></div>';}
-    h+='<div class="nav"><button data-a="prev">◀</button>CHANGE FLOOR<button data-a="next">▶</button></div>';
+    h+='<div class="nav"><button data-a="prev">◀</button>CHANGE ROOM<button data-a="next">▶</button></div>';
   }else if(panel.t==='park'){
     const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!isP2(g)&&!g.foot&&g.state!=='wait').length,l2=S.park2,m2=l2>=p2Max();
     t='PARKING';
@@ -513,7 +513,7 @@ function refreshPanel(){
     if(l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+g2Max()+')':'Build a second garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
   }else if(panel.t==='st'){
     t='STATISTICS';const im=incMin(),inl=guests.filter(g=>g.spot>=0||(isP2(g)&&!isG2(g))).length;
-    h+='<div class="card"><div class="top"><div class="ic">📈</div><div><p>Here you can see the overall statistics of your casino and every gaming floor you acquired.</p></div></div></div>';
+    h+='<div class="card"><div class="top"><div class="ic">📈</div><div><p>Here you can see the overall statistics of your casino and every room you own.</p></div></div></div>';
     h+='<div class="st"><span>Income now</span><span>💵 '+fmt(earnRate())+'/min</span></div><div class="st"><span>From the entrance</span><span>💵 '+fmt(earnRate(0))+'/min</span></div><div class="st"><span>From rooms</span><span>💵 '+fmt(earnRate(1))+'/min</span></div><div class="st"><span>Rooms if always full</span><span>💵 '+fmt(im)+'/min</span></div><div class="st"><span>Parking Space Usage</span><span>'+Math.round(inl/(SPOT.length+S.park2*2)*100)+'%</span></div><div class="st"><span>Customers</span><span>'+guests.length+'</span></div>';
     builtIdx().slice().sort((a,b)=>S.slots[b].level-S.slots[a].level).forEach(i=>{
       h+='<div class="card"><div class="row"><div class="ri"><span class="badge">'+S.slots[i].level+'</span></div><div class="rt"><b>'+Tp(i).icon+' '+Tp(i).name+'</b><span>When full: 💵 '+fmt(cap(i)*incRide(i)/dur(i)*60)+'/min<br>Capacity: 👥 '+(cap(i)*60/dur(i)).toFixed(1)+'/min</span></div></div></div>';
@@ -567,8 +567,8 @@ function refreshPanel(){
        +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p><b>Still to do:</b><br>'+worldNeeds().join('<br>')+'</p>'):'<span class="tag" style="background:'+(st==='CURRENT'?'#c76a00':st==='DONE'?'#2b8a14':'#555')+'">'+st+'</span>')+'</div></div></div>';
     }
   }else if(panel.t==='fl'){
-    t='FLOOR PLANNER';
-    h+='<div class="card"><div class="top"><div class="ic">🏠</div><div><p>Here you can build more gaming floors so your visitors can play a larger selection of casino games.</p></div></div></div>';
+    t='ROOMS';
+    h+='<div class="card"><div class="top"><div class="ic">🏠</div><div><p>Here you can build more rooms so your visitors can play a larger selection of casino games.</p></div></div></div>';
     SLOTS.forEach((sl,i)=>{const T=Tp(i),b=S.slots[i].built;
       h+='<div class="card"><div class="row"><div class="ri">'+T.icon+'</div><div class="rt"><b>'+T.name+'</b>'+(b?'<span>Level '+S.slots[i].level+'</span>':slotOpen(i)?'<span>Tap it on the map to clear it and build.</span>':'<em>Reach level '+T.star+' first!</em>')+'</div>'+(b?'<div class="ok">✓</div>':'')+'</div></div>';});
   }else{
