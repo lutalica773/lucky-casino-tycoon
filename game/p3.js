@@ -893,20 +893,21 @@ window.__back=()=>{
 // ---------- posodobitve (samo v aplikaciji) ----------
 // upd: v najnovejša različica, ready že prenesena, asked že ponujena, busy se prenaša
 const VERURL='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/main/game/version.json',UPDEVERY=180000;
-const upd={v:'',ready:false,asked:false,busy:false,t:0,guard:0};
+const upd={gate:null,v:'',ready:false,asked:false,busy:false,t:0,guard:0};
 const newer=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let k=0;k<3;k++){const d=(x[k]|0)-(y[k]|0);if(d)return d>0;}return false;};
 const canUpd=()=>!!(window.App&&window.App.update);
 function updBtn(){const e=$('upd');e.style.display=upd.v||upd.ready?'block':'none';e.textContent=upd.busy?'⏳ Updating...':'⬇️ Update'+(upd.v?' '+upd.v:'');}
+const getVer=()=>fetch(VERURL+'?t='+Date.now(),{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json();}).then(q=>q&&/^\d+(\.\d+){1,2}$/.test(q.v)?q.v:'');
 function checkUpd(manual){
-  if(!inApp()||upd.busy)return;
+  if(!inApp()||upd.busy||upd.gate)return;
   upd.t=Date.now();
-  fetch(VERURL+'?t='+upd.t,{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json();}).then(q=>{
-    if(q&&/^\d+(\.\d+){1,2}$/.test(q.v)&&newer(q.v,VERSION)){if(q.v!==upd.v){upd.v=q.v;upd.asked=false;}updBtn();if(manual)offerUpd();else tryOffer();}
+  getVer().then(v=>{
+    if(v&&newer(v,VERSION)){if(v!==upd.v){upd.v=v;upd.asked=false;}updBtn();if(manual)offerUpd();else tryOffer();}
     else if(manual){if(upd.ready)offerUpd();else toast('You have the latest version ('+VERSION+')');}
   }).catch(()=>{if(manual)toast('Could not check. Are you online?');});
 }
 // ponudi enkrat na različico, ko igralec nima odprtega ničesar drugega; gumb ostane
-function tryOffer(){if((upd.v||upd.ready)&&!upd.asked&&!upd.busy&&!panel&&!leg&&!busy())offerUpd();}
+function tryOffer(){if(!upd.gate&&S&&(upd.v||upd.ready)&&!upd.asked&&!upd.busy&&!panel&&!leg&&!busy())offerUpd();}
 function offerUpd(){
   if($('confirm')||upd.busy)return;upd.asked=true;
   const n=upd.v?'Version '+upd.v:'A new version';
@@ -914,15 +915,15 @@ function offerUpd(){
   else confirmBox(n+' is here!','Close the game completely and open it again to get it. Or download the new app once and install it over this one, then updates start with one tap. Your progress stays.','Get app',()=>{location.href=APKURL;});
 }
 function doUpd(){
-  save();
+  if(S)save();
   if(canUpd()){
-    upd.busy=true;updBtn();toast('Downloading the update...');clearTimeout(upd.guard);upd.guard=setTimeout(window.__updateFail,60000);
+    upd.busy=true;updBtn();if(!upd.gate)toast('Downloading the update...');clearTimeout(upd.guard);upd.guard=setTimeout(window.__updateFail,60000);
     try{window.App.update();}catch(e){window.__updateFail();}
   }else location.href='https://lucky-casino.local/reload';
 }
 // klica iz aplikacije: posodobitev je prenesena / prenos ni uspel
-window.__update=()=>{upd.ready=true;updBtn();tryOffer();};
-window.__updateFail=()=>{if(!upd.busy)return;clearTimeout(upd.guard);upd.busy=false;updBtn();toast('The update did not download. Try again in a few minutes.');};
+window.__update=()=>{upd.ready=true;updBtn();if(upd.gate)upd.gate('ready');else if(booted)tryOffer();};
+window.__updateFail=()=>{if(!upd.busy)return;clearTimeout(upd.guard);upd.busy=false;updBtn();if(upd.gate)upd.gate('fail');else toast('The update did not download. Try again in a few minutes.');};
 $('upd').addEventListener('click',offerUpd);
 setInterval(()=>{if(!S||document.hidden)return;if(Date.now()-upd.t>UPDEVERY)checkUpd();tryOffer();},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-upd.t>30000)checkUpd();});
@@ -986,6 +987,26 @@ window.addEventListener('pagehide',()=>{if(S)save();});
 
 // zagon po korakih: vrstica napredka kaže, kaj je dejansko že končano
 const splash=window.__splash;
+// Ob zagonu se igra ne naloži naprej, dokler ni posodobljena. Brez interneta ali ob neuspelem prenosu se vseeno odpre.
+let booted=false,skipUpd=false;
+function gateUpd(next){
+  const n=upd.v?'Version '+upd.v:'A new version';let w=0;
+  const go=()=>{clearTimeout(w);upd.gate=null;upd.asked=skipUpd=true;splash.resume();next();};
+  const start=()=>{splash.hold('Updating...','The game restarts by itself in a moment.',[]);doUpd();};
+  upd.gate=k=>{
+    clearTimeout(w);if(upd.busy)return;
+    if(k==='fail')splash.hold('The update did not download','Check your internet connection and try again.',[canUpd()?['Try again',start]:['Get the new app',()=>{location.href=APKURL;}],['Play without it',go]]);
+    else if(upd.ready||canUpd())splash.hold(n+' is here!','Update the game to continue. It takes a few seconds and your progress stays.',[['Update',start]]);
+    else{splash.hold(n+' is here!','Downloading the update...',[]);w=setTimeout(()=>upd.gate&&upd.gate('fail'),30000);} // starejša aplikacija jo prenese sama
+  };
+  upd.gate('ask');
+}
+function preBoot(){
+  if(!inApp()||navigator.onLine===false){boot(0);return;}
+  splash.step(.05,'Checking for updates...');
+  let done=false;const end=v=>{if(done)return;done=true;clearTimeout(tm);if(v&&newer(v,VERSION)){upd.v=v;upd.t=Date.now();updBtn();gateUpd(()=>boot(0));}else boot(0);};
+  const tm=setTimeout(end,4000);getVer().then(end,()=>end());
+}
 const BOOT=[
   ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);centerCam();}],
   ['Building the casino...',()=>{WT=wt();gkey=groundKey();buildGround();}],
@@ -993,16 +1014,18 @@ const BOOT=[
   ['Opening the doors...',()=>{if(helpSeen())$('qdot').style.display='none';clampCam();render();hud();}]
 ];
 function boot(k){
+  if(upd.ready&&!skipUpd){gateUpd(()=>boot(k));return;}
   if(k<BOOT.length){
     splash.step(k/BOOT.length,BOOT[k][0]);
     setTimeout(()=>{try{BOOT[k][1]();}catch(e){splash.fail();throw e;}boot(k+1);},60);
     return;
   }
   splash.done(()=>{
+    booted=true;
     requestAnimationFrame(frame);showNews();if(!helpSeen())startTut();
     showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   });
 }
 window.__G={zeb,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
-boot(0);
+preBoot();
 })();

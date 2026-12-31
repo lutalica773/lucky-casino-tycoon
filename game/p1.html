@@ -190,6 +190,13 @@ body.tut #toast,body.tut #quest,body.tut #qbtn{display:none}
 #splash .lbar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px;text-shadow:0 1px 2px #000,0 0 3px #000}
 #splash .stat{margin-top:9px;font-size:15px;font-weight:800;color:#ffe9b0;min-height:19px;text-align:center;text-shadow:0 1px 3px #000}
 #splash .tip{margin-top:16px;padding:10px 16px;border-radius:14px;background:rgba(16,4,24,.72);font-size:14px;font-weight:600;line-height:1.35;min-height:38px;width:290px;max-width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center}
+#splU{display:none;width:310px;max-width:100%;box-sizing:border-box;padding:14px 16px;border-radius:18px;background:#fff8e8;color:#2a2418;border:3px solid #f2c14a;box-shadow:0 8px 26px rgba(0,0,0,.5);text-align:center}
+#splU b{font-size:19px}
+#splU p{margin:5px 0 0;font-size:15px;line-height:1.35;font-weight:600}
+#splU button{display:block;width:100%;margin-top:11px;border:0;border-radius:12px;padding:12px;min-height:46px;font-family:inherit;font-weight:900;font-size:17px;background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;cursor:pointer}
+#splU button+button{background:#ddd;color:#222;box-shadow:0 3px 0 #999;font-size:15px}
+#splash.hold .lbar,#splash.hold .stat,#splash.hold .tip{display:none}
+#splash.hold #splU{display:block}
 #splash .ver{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
 @media (max-height:600px){#splash{padding-bottom:36px}#splash .slot{zoom:.8}}
 @media (max-height:460px){#splash .slot,#splash .tip{display:none}#splash .lbar{margin-top:24px}#away svg{display:none}#away p:first-of-type{margin-top:12px}}
@@ -216,7 +223,7 @@ body.tut #toast,body.tut #quest,body.tut #qbtn{display:none}
 <div id="splash"><div class="beam"></div><div class="beam b"></div><svg class="city" id="splC" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div class="sign"><svg aria-hidden="true"><rect rx="15" stroke="#a8641a" stroke-dasharray="0 12"/><rect class="on" rx="15" stroke="#fff3b8" stroke-dasharray="0 24"/></svg><h1>LUCKY<br>CASINO<span>TYCOON</span></h1></div>
 <div class="slot"><div class="reel"><div class="strip"><i class="s">7</i><i>🍒</i><i>💎</i><i>🔔</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>🔔</i><i>🍋</i><i>🍒</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>💎</i><i>🍒</i><i>🍋</i><i class="s">7</i></div></div><div class="knob"></div></div>
-<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div class="ver" id="splV"></div></div>
+<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="ver" id="splV"></div></div>
 <script>window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
   var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Upgrade every room to its top level to move to a new world.'],n=Math.floor(Math.random()*tips.length);
@@ -235,6 +242,10 @@ body.tut #toast,body.tut #quest,body.tut #qbtn{display:none}
   return {
     step:function(p,t){if(over)return;show(Math.max(shown,p));$('splS').textContent=t;},
     fail:fail,
+    // ustavi nalaganje in pokaži sporočilo z gumbi [[napis, funkcija], ...]
+    hold:function(title,text,btns){if(over)return;clearTimeout(guard);var u=$('splU'),e=document.createElement('b'),q=document.createElement('p');u.textContent='';e.textContent=title;q.textContent=text;u.appendChild(e);u.appendChild(q);
+      btns.forEach(function(k){var x=document.createElement('button');x.type='button';x.textContent=k[0];x.onclick=k[1];u.appendChild(x);});sp.classList.add('hold');},
+    resume:function(){sp.classList.remove('hold');clearTimeout(guard);guard=setTimeout(fail,15000);},
     done:function(cb){
       if(over)return;over=true;clearTimeout(guard);
       // koluti se ustavijo eden za drugim, nato se odpre igra
