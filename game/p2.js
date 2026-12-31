@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.7.2';
+const VERSION='2.7.3';
 const CHANGES=[
+  {v:'2.7.3',t:['Fixed: cars no longer queue on the road when parking is full, they drive on and the guest walks in']},
   {v:'2.7.2',t:['Fixed: guests no longer walk under the red carpet or show through the entrance pillars','Fixed: guests walk around benches, trees and pillars','Fixed: every room window shows the name of its game and a short description','Fixed: texts that were cut off on small phones']},
   {v:'2.7',t:['New: the camera zooms in and follows a legendary car until you catch it','New: a prize car stands next to the jackpot wheel','Better: chips have no limits, spend them whenever you want','New: the next world also needs both parking lots and the garage at the top level','Fixed: some taps on buttons in open windows were lost','The top level of the second lot and garage grows with every world','The Quest button is only shown until the tutorial is finished, a reset starts the tutorial again','Better: cars leave the second parking lot sooner','Fixed: guest numbers were cut off on some phones','Fixed: boost and campaign timers after a phone clock change']},
   {v:'2.6.2',t:['New: the update message shows what changed','Fixed: updates now work without a new app or a restart','Fixed: the update message comes on the loading screen']},
@@ -410,7 +411,7 @@ function freeAhead(c){
 // odhod: del avtov zavije desno (zahod), del levo čez cesto (vzhod)
 function driveOut(c,x,y){
   if(isP2(c)){c.state='out';c.left=true;c.yield=0;c.res='';c.from='';c.no=0;c.passed=false;setPath(c,(isG2(c)?[[x,y],[4.4,G2OUT],[6.4,AI2]]:[[x,y]]).concat([[OUT2,AI2],[OUT2,LANE_E],[ROAD_E,LANE_E]]),5,false);return;}
-  c.state='out';c.left=true;c.east=Math.random()<.45;c.res='';c.from='';c.no=0;c.passed=false;
+  c.state='out';c.left=true;c.east=Math.random()<(roadBusy()?.12:.45);c.res='';c.from='';c.no=0;c.passed=false;
   setPath(c,c.east?[[x,y],[OUT_X,LANE_E],[ROAD_E,LANE_E]]:[[x,y],[OUT_X,LANE_W],[ROAD_W,LANE_W]],5,false);
 }
 // križišče pred parkiriščem: avto zapelje vanj šele, ko so vse smeri, ki jih seka, proste
@@ -505,6 +506,17 @@ function roadStop(c){
   if(E&&!isP2(c)&&cars.some(o=>isP2(o)&&o.state==='out'&&o.yield>2)){const z=OUT2-1.9-c.x-L;if(z>-.1&&z>=br-.15)d=Math.min(d,Math.max(0,z));}
   return d;
 }
+// avto, ki ne more na parkirišče, ne dela kolone na cesti: pelje naprej, gost pa pride peš
+function passBy(c){
+  const g=c.guest,y=c.fromW?LANE_E:LANE_W;
+  c.guest=null;c.state='ambient';c.spot=-2;c.p2=-1;c.no=0;c.mv=c.from=c.res='';c.full=c.passed=false;c.rw=0;
+  setPath(c,[[c.x,y],[c.fromW?ROAD_E:ROAD_W,y]],5,false);
+  if(g){g.carObj=null;g.spot=g.p2=-1;g.foot=true;guestFromCar(g);}
+}
+// na cesti se že ustavlja ali je avtov preveč: novih za zdaj ne spuščaj
+function roadBusy(){let n=0,q=0;cars.forEach(c=>{if(moving(c)&&c.y>23&&c.y<27.6&&c.x<40){n++;if(c.v<.6)q++;}});return q>=2||n>=9;}
+// še na cesti pred zavojem na parkirišče
+const beforeTurn=c=>c.state==='drive'&&!c.res&&!c.passed&&onLane(c,c.fromW?LANE_E:LANE_W)&&(isP2(c)?c.x<IN2-1.15:c.fromW?c.x<IN_X-1.15:c.x>IN_X+1.15);
 let hold=null,ambT=1;
 // je v dovozu ob mestu y kdo, ki se pred vzvratnim avtom ne more več ustaviti
 function zoneBusy(y){return cars.some(o=>{if(!moving(o)||o.x<20.4||o.x>23.8)return false;const m=o.v>.3?1.4:0;return o.y>y-3.25-(o.state==='out'?m:0)&&o.y<y+2.35+(o.state==='drive'?m:0);});}
@@ -540,6 +552,7 @@ function updateCars(dt){
       continue;
     }
     if(!moving(c))continue;
+    if(beforeTurn(c)){c.rw=c.v<.4&&!zeb.ph?(c.rw||0)+dt:0;if(c.rw>1.2)passBy(c);}
     const p=c.p;let vt=p.V[Math.min(p.n-1,Math.floor(c.s/PDS))];
     if(c.state!=='back'){
       let free=99;
@@ -591,7 +604,7 @@ function updateCars(dt){
     ambT=4+Math.random()*4;
     const east=Math.random()<.5,y=east?LANE_E:LANE_W,x=east?FROM_W:FROM_E;
     const queue=cars.filter(o=>moving(o)&&onLane(o,y)&&o.v<1).length;
-    if(queue<3&&!cars.some(o=>moving(o)&&onLane(o,y)&&(east?o.x<x+4:o.x>x-4))){
+    if(queue<2&&!roadBusy()&&!cars.some(o=>moving(o)&&onLane(o,y)&&(east?o.x<x+4:o.x>x-4))){
       const r=rndCar(),c=newCar(r[0],r[1],-2);c.state='ambient';c.fromW=east;
       setPath(c,[[x,y],[east?ROAD_E:ROAD_W,y]],5,false);c.v=4.5;cars.push(c);
     }
@@ -704,11 +717,12 @@ function spawnGuest(){
   const g=newGuest(FOOT_X,13);
   // ob gneči na cesti ali polni garaži gost pride peš po pločniku
   const k2=freeSpot2();
+  const jam=roadBusy();
   // ko avti predolgo čakajo na izhod, drugo parkirišče nekaj časa ne sprejema novih
-  if(k2>=0&&Math.random()<.6&&!cars.some(c=>isP2(c)&&c.state==='wantout'&&c.wait>45)&&cars.filter(c=>isP2(c)&&c.state==='drive'&&c.y<28.5).length<2){
+  if(!jam&&k2>=0&&Math.random()<.6&&!cars.some(c=>isP2(c)&&c.state==='wantout'&&c.wait>45)&&cars.filter(c=>isP2(c)&&c.state==='drive'&&c.y<28.5).length<2){
     g.p2=k2;S.piles[GATE]+=gateFee();g.state='drive';guests.push(g);sendCar2(g);return;
   }
-  if(cars.filter(c=>c.state==='drive'&&c.y>23&&!isP2(c)).length>=4||cars.filter(c=>c.state!=='ambient'&&!c.left&&!isP2(c)).length>=38){
+  if(jam||cars.filter(c=>c.state==='drive'&&c.y>23&&!isP2(c)).length>=4||cars.filter(c=>c.state!=='ambient'&&!c.left&&!isP2(c)).length>=38){
     g.foot=true;S.piles[GATE]+=gateFee();guests.push(g);guestFromCar(g);return;
   }
   const used=new Set(guests.map(x=>x.spot));cars.forEach(c=>{if(c.spot>=0&&!c.left)used.add(c.spot);});
