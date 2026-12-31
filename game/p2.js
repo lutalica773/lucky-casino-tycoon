@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.4';
+const VERSION='2.5';
 const CHANGES=[
+  {v:'2.5',t:['New players get a guided start that shows how to build and what every button does','You can replay it any time: open Settings and tap Tutorial']},
   {v:'2.4',t:['All guests now walk at the same speed','Helpers are gone. Their room income bonus stays and now grows by itself','The Staff button is now Services']},
   {v:'2.3',t:['New: build and upgrade a garage at the second parking lot']},
   {v:'2.2',t:['Reminders come sooner: the first one an hour after you leave','Settings show if reminders work, with a test button','Reminders need the new app version: open Settings to get it','New: build and upgrade a second parking lot across the street','Guests cross the street at a traffic light','Numbers on the floor are gone']},
@@ -610,7 +611,7 @@ function legNext(){
   const fresh=LEG.filter(o=>!S.legs[o.id]),all=fresh.length?fresh:LEG,L=all.filter(o=>o.id!==S.legLast);
   return L.length?L[(Math.random()*L.length)|0]:all[0];
 }
-const busy=()=>!!($('away')||$('confirm')||$('report')||$('help').classList.contains('on'));
+const busy=()=>!!($('tut')||$('away')||$('confirm')||$('report')||$('help').classList.contains('on'));
 function updateLeg(dt){
   if(panel||!S.open||busy())return; // ne beži, ko je odprto okno
   if(!leg){

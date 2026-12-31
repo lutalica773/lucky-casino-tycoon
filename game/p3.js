@@ -431,6 +431,7 @@ function endDrag(){drag.active=false;drag.id=-1;tap=null;}
 function screenToWorld(px,py,z){const X=(px-cam.x)/cam.z,Y=(py-cam.y)/cam.z+z*32;return [(Y/16+X/32)/2,(Y/16-X/32)/2];}
 function handleTap(px,py){
   if(panel)return;
+  if(tut)return;
   if(legTap(px,py))return;
   for(const z of [0,1,2]){
     const w=screenToWorld(px,py,z);
@@ -562,7 +563,7 @@ function refreshPanel(){
       h+='<div class="card"><div class="row"><div class="ri">🔔</div><div class="rt"><b>Reminders</b><span>'+T[1]+'</span></div><button class="btn'+(q==='off'?' off':'')+'" data-a="note" aria-pressed="'+(q==='on')+'">'+T[0]+'</button></div>'
        +(q==='on'?'<div class="row"><div class="ri">📨</div><div class="rt"><b>Test</b><span>Sends one now. If later ones never arrive, set battery use for this app to Unrestricted in your phone settings.</span></div><button class="btn" data-a="notetest">SEND</button></div>':'')+'</div>';}
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERSION+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
-     +'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div></div>';
+     +'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
@@ -613,7 +614,7 @@ $('panel').addEventListener('click',e=>{
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -777,6 +778,92 @@ $('help').addEventListener('click',e=>{if(e.target===$('help'))closeHelp();});
 $('gear').addEventListener('click',()=>openPanel({t:'set'}));
 $('coinbar').addEventListener('click',()=>openPanel({t:'shop'}));
 
+// ---------- vodeni začetek ----------
+// Korak: t naslov, d besedilo, el element ali at() točka na zemljevidu [x,y,z,polmer]; do() pomeni, da mora igralec to narediti sam (tap je dotik na zemljevidu).
+let tut=null;
+const roomAt=i=>()=>[SLOTS[i].cx,SLOTS[i].cy,.4,112];
+const TUT=[
+  {ic:'🎩',t:'Welcome, boss!',d:'This empty building is yours. Let us turn it into the best casino in the world. I will show you how.',b:'Let\'s go'},
+  {ic:'🚪',t:'Open the casino',d:'Tap the gate. It costs 💵 '+GATE_PRICE+'.',at:()=>[10,20.6,1.5,84],tap:()=>{const p=getPads().find(q=>q.kind==='gate');if(p){completePad(p);save();}},do:()=>S.open},
+  {ic:'🌿',t:'Clear a room',d:'This room is full of junk. Tap it to clean it up.',at:roomAt(0),tap:()=>tapSlot(0),do:()=>S.slots[0].built||clearedCount(0)>=2},
+  {ic:'🎰',t:'Build your first room',d:()=>'The room is clean. Tap it again to build slot machines for 💵 '+fmt(TYPES.carousel.cost)+'.',at:roomAt(0),tap:()=>tapSlot(0),do:()=>S.slots[0].built},
+  {ic:'💃',t:'Guests make you money',d:'Guests come in, play and pay. The cash goes straight to you, even while you are away.',at:roomAt(0)},
+  {ic:'👆',t:'Open the room',d:'Better rooms earn more. Tap the slot machines to see the room.',at:roomAt(0),tap:()=>tapSlot(0),do:()=>S.slots[0].level>1||(panel&&panel.t==='room'),pre:()=>{S.money=Math.max(S.money,upCost(SLOTS[0].type,S.slots[0].level));}},
+  {ic:'⬆️',t:'Upgrade it',d:'Tap UPGRADE. A higher level earns more, and the room looks better at some levels.',el:'#panel [data-a="up1"]',do:()=>S.slots[0].level>1,pre:()=>{if(!panel||panel.t!=='room')openPanel({t:'room',i:0});},end:()=>closePanel()},
+  {ic:'🏗️',t:'Build more rooms',d:'Clear and build the other rooms the same way. Some open only when you reach a higher level.',at:roomAt(1)},
+  {ic:'⭐',t:'Your level',d:'Building, upgrading and missions fill this bar. A higher level opens new rooms.',el:'#lvl',all:1},
+  {ic:'💵',t:'Your cash',d:'You build and upgrade with this. The small box below shows guests inside and the most that fit.',el:'#cashwrap',all:1},
+  {ic:'📈',t:'Income',d:'How much your casino really earns every minute.',el:'#incbar',all:1},
+  {ic:'🪙',t:'Chips',d:'You win chips in missions. Tap here to spend them on boosts and cash.',el:'#coinbar',all:1},
+  {ic:'📈',t:'Statistics',d:'See where your money comes from.',el:'#bSt',all:1},
+  {ic:'📋',t:'Missions',d:'Finish missions and collect chips. A red number means a reward is waiting.',el:'#bMi',all:1},
+  {ic:'🏎️',t:'Car collection',d:'Legendary cars drive past every few minutes. Tap one on the road to win cash and add it here.',el:'#bCar',all:1},
+  {ic:'📣',t:'Marketing',d:'Pay for a campaign to bring more guests for a while.',el:'#bMk',all:1},
+  {ic:'📍',t:'Worlds',d:'When every room is at its top level, you can move to a new and harder world here.',el:'#bLo',all:1},
+  {ic:'🏠',t:'Rooms',d:'A list of all rooms and the level that opens them.',el:'#bFl',all:1},
+  {ic:'⚡',t:'Double income',d:'Tap this for 30 seconds of double income. Then it needs time to recharge.',el:'#boost',all:1},
+  {ic:'🛎️',t:'Services',d:'Raise the ticket price so guests pay more at the entrance.',el:'#mgr',all:1},
+  {ic:'🅿️',t:'Parking',d:'More parking means more guests. Tap the lot to expand it. Later you can build a second one across the street.',at:()=>[(LOT.x0+LOT.x1)/2,(LOT.y0+LOT.y1)/2,.2,150],all:1},
+  {ic:'⚙️',t:'Settings',d:'Sound, reminders and this tutorial are here.',el:'#gear',all:1},
+  {ic:'🏆',t:'You are ready!',d:'Drag to look around and pinch to zoom. Build all rooms, upgrade them to the top and move on to the next world. Good luck!',b:'Play',cam:()=>[CAM0[0],CAM0[1],0],all:1}
+];
+function startTut(){
+  if(tut)return;closePanel();endDrag();$('help').classList.remove('on');
+  // kdor že igra, dobi samo ogled gumbov
+  const fresh=S.world===1&&S.slots.every((s,i)=>!s.built||i===0)&&S.slots[0].level<2,o=document.createElement('div');
+  o.id='tut';o.setAttribute('role','dialog');o.setAttribute('aria-label','Tutorial');
+  o.innerHTML='<div class="s"></div><div class="s"></div><div class="s"></div><div class="s"></div><div class="cov"></div><div class="ring"></div><div class="hand">👆</div>'
+   +'<div class="bub"><div class="row"><div class="ico"></div><div><h3></h3><p></p></div></div><div class="ft"><button type="button" class="skip">Skip</button><span></span><button type="button" class="next"></button></div></div>';
+  document.body.appendChild(o);document.body.classList.add('tut');
+  tut={i:-1,steps:TUT.filter(s=>fresh||s.all),o:o,q:c=>o.querySelector(c),sh:[...o.querySelectorAll('.s')]};
+  tut.q('.skip').onclick=endTut;// dotik, ki je končal prejšnji korak, ne sme preskočiti še naslednjega
+  tut.q('.next').onclick=tut.q('.cov').onclick=()=>{if(Date.now()-tut.t0<350)return;const s=tut.steps[tut.i];if(s.tap)s.tap();else nextTut();};
+  nextTut();
+}
+function endTut(){
+  if(!tut)return;tut.o.remove();tut=null;document.body.classList.remove('tut');closePanel();endDrag();
+  $('qdot').style.display='none';try{localStorage.setItem(HELPKEY,'1');}catch(e){}
+  if(!S.open)toast('Tap the gate to open the casino!');
+}
+function nextTut(){
+  const old=tut.steps[tut.i];if(old&&old.end)old.end();
+  do{tut.i++;}while(tut.i<tut.steps.length&&tut.steps[tut.i].do&&tut.steps[tut.i].do());
+  if(tut.i>=tut.steps.length){endTut();return;}
+  tut.t0=Date.now();
+  const s=tut.steps[tut.i];endDrag();if(s.pre)s.pre();
+  if(s.el){const e=document.querySelector(s.el);if(e&&panel)e.scrollIntoView({block:'center'});}
+  tut.q('.ico').textContent=s.ic;tut.q('h3').textContent=s.t;tut.q('p').textContent=typeof s.d==='function'?s.d():s.d;
+  tut.q('.ft span').textContent=(tut.i+1)+' / '+tut.steps.length;
+  const n=tut.q('.next');n.textContent=s.b||'Next';n.style.display=s.do?'none':'';
+  tut.q('.hand').style.display=s.do?'':'none';tut.q('.cov').style.display=s.do&&!s.tap?'none':'';
+  tut.q('.skip').style.visibility=tut.i===tut.steps.length-1?'hidden':'';
+  tutPlace();
+}
+// pogled se zapelje do točke, o kateri govori korak
+function tutCam(dt){
+  if(!tut)return;const s=tut.steps[tut.i];if(!s.at&&!s.cam)return;
+  const a=(s.at||s.cam)(),p=P(a[0],a[1],a[2]),yy=H*(H<620?.29:.42),k=Math.min(1,dt*7);
+  cam.x+=(W/2-p[0]*cam.z-cam.x)*k;cam.y+=(yy-p[1]*cam.z-cam.y)*k;
+}
+function tutPlace(){
+  if(!tut)return;
+  let s=tut.steps[tut.i];if(s.do&&s.do()){nextTut();if(!tut)return;s=tut.steps[tut.i];}
+  let b=null;const w=innerWidth,h=innerHeight,px=(e,l,t,q,u)=>{e.style.left=l+'px';e.style.top=t+'px';e.style.width=Math.max(0,q)+'px';e.style.height=Math.max(0,u)+'px';};
+  if(s.el){const e=document.querySelector(s.el);if(e){const q=e.getBoundingClientRect();if(q.width)b=[q.left-6,q.top-6,q.right+6,q.bottom+6];}}
+  else if(s.at){const a=s.at(),q=toScreen(a[0],a[1],a[2]),m=Math.min(a[3]*cam.z,h<480?w*.17:999);b=[q[0]-m,q[1]-m*.85,q[0]+m,q[1]+m*.85];}
+  const on=!!b;b=b?[Math.max(2,b[0]),Math.max(2,b[1]),Math.min(w-2,b[2]),Math.min(h-2,b[3])]:[0,0,0,0];
+  const bw=b[2]-b[0],bh=b[3]-b[1];
+  px(tut.sh[0],0,0,w,b[1]);px(tut.sh[1],0,b[3],w,h-b[3]);px(tut.sh[2],0,b[1],b[0],bh);px(tut.sh[3],b[2],b[1],w-b[2],bh);
+  const ring=tut.q('.ring'),hand=tut.q('.hand'),bub=tut.q('.bub');
+  ring.style.visibility=on?'':'hidden';px(ring,b[0],b[1],bw,bh);px(tut.q('.cov'),b[0],b[1],bw,bh);
+  const hs=!!s.do&&on;hand.style.left=clamp((b[0]+b[2])/2-26,0,w-52)+'px';hand.style.top=(b[3]-(bh>90?46:12))+'px';hand.style.visibility=on?'':'hidden';
+  // na nizkem ležečem zaslonu gre oblaček ob stran
+  const side=on&&h<480&&b[3]>h*.4&&b[1]<h*.7,lf=b[0]>w-b[2];
+  bub.style.left=side&&!lf?b[2]+14+'px':'';bub.style.right=side&&lf?w-b[0]+14+'px':'';
+  const v=bub.offsetHeight,below=b[3]+(hs&&bh<=90?52:14),y=!on||side?(h-v)/2:below+v<h-10?below:b[1]-v-14;
+  bub.style.top=clamp(y,8,Math.max(8,h-v-8))+'px';
+}
+
 // klici iz aplikacije: gumb nazaj (vrne true, če je kaj zaprl) in pripravljena posodobitev
 // ---------- obvestila na telefonu (samo v aplikaciji; most je window.App) ----------
 const NOTEKEY='parkTycoon_note2',APKURL='https://github.com/lutalica773/lucky-casino-tycoon/releases/download/latest/LuckyCasinoTycoon.apk';
@@ -796,6 +883,7 @@ function askNote(){
 setInterval(()=>{if(S&&clock>25)askNote();},5000);
 window.__back=()=>{
   if($('away')&&!$('confirm')){takeAway();return true;}
+  if(tut&&!$('confirm'))return false;
   const o=$('confirm')||$('report');
   if(o){o.remove();return true;}
   if($('help').classList.contains('on')){closeHelp();return true;}
@@ -858,7 +946,7 @@ function frame(t){
   try{update(dt);}catch(e){console.error(e);}
   fps(raw);frameN++;
   // pod odprtim oknom zadošča vsaka tretja slika; napisi se osvežijo vsako četrto
-  try{clampCam();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
+  try{if(tut)tutCam(dt);else clampCam();tutPlace();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
   catch(e){console.error(e);ctx=mainCtx;for(let k=0;k<16;k++)ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
@@ -870,7 +958,7 @@ const BOOT=[
   ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);centerCam();}],
   ['Building the casino...',()=>{WT=wt();gkey=groundKey();buildGround();}],
   ['Welcoming the guests...',warmUp],
-  ['Opening the doors...',()=>{if(helpSeen())$('qdot').style.display='none';else openHelp();clampCam();render();hud();}]
+  ['Opening the doors...',()=>{if(helpSeen())$('qdot').style.display='none';clampCam();render();hud();}]
 ];
 function boot(k){
   if(k<BOOT.length){
@@ -879,7 +967,7 @@ function boot(k){
     return;
   }
   splash.done(()=>{
-    requestAnimationFrame(frame);showNews();
+    requestAnimationFrame(frame);showNews();if(!helpSeen())startTut();
     showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   });
 }

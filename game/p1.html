@@ -81,6 +81,25 @@ canvas{display:block;width:100%;height:100%}
 #panel .btn small{display:block;font-size:14px}
 #panel .btn.off{background:#8a8a8a;box-shadow:0 4px 0 #5a5a5a}
 #panel .btn.red{background:#e8301f;box-shadow:0 4px 0 #8a1a10}
+/* vodeni začetek */
+#tut{position:fixed;inset:0;z-index:45;pointer-events:none;color:#2a2418}
+#tut .s,#tut .cov{position:fixed;pointer-events:auto;touch-action:none}
+#tut .s{background:rgba(8,10,28,.7)}
+#tut .ring{position:fixed;border:4px solid #ffd23f;border-radius:16px;box-sizing:border-box;box-shadow:0 0 0 3px rgba(60,30,0,.55),0 0 22px #ffd23f;animation:tring 1.1s ease-in-out infinite}
+@keyframes tring{50%{box-shadow:0 0 0 3px rgba(60,30,0,.55),0 0 6px #ffd23f}}
+#tut .hand{position:fixed;width:52px;height:52px;font-size:44px;line-height:52px;text-align:center;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5));animation:thand .8s ease-in-out infinite}
+@keyframes thand{50%{transform:translateY(9px)}}
+#tut .bub{position:fixed;left:12px;right:12px;max-width:380px;margin:0 auto;box-sizing:border-box;background:#fff8e8;border:3px solid #e0a92a;border-radius:18px;padding:12px 14px;pointer-events:auto;box-shadow:0 5px 0 rgba(90,55,0,.6)}
+#tut .row{display:flex;gap:10px;align-items:flex-start}
+#tut .ico{flex:none;width:46px;height:46px;border-radius:50%;background:#ffe28a;font-size:28px;line-height:46px;text-align:center}
+#tut h3{margin:0 0 3px;font-size:18px;line-height:1.2}
+#tut p{margin:0;font-size:15px;line-height:1.35;font-weight:600}
+#tut .ft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+#tut .ft span{font-weight:800;font-size:13px;color:#7a6a4a}
+#tut button{border:0;border-radius:12px;padding:10px 14px;min-height:44px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+#tut .skip{background:none;color:#7a6a4a;text-decoration:underline;padding:10px 4px}
+#tut .next{background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;min-width:104px}
+body.tut #toast,body.tut #quest,body.tut #qbtn{display:none}
 #confirm{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:18px}
 #confirm .cbox{background:#fff8e8;color:#2a2418;border-radius:16px;padding:16px;width:100%;max-width:340px}
 #confirm b{font-size:19px}
