@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.9.1',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
-const DEVS=['lutalica773','jemburek45'];
+const VERSION='2.9.2',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
+const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'2.9.2',m:"We fixed the texts that were cut off. Welcome sebastian23 to the team!",t:['Fixed: this message was cut off', 'Fixed: small and hidden texts are easy to read', 'New: one more developer, sebastian23']},
   {v:'2.9.1',m:"This update is all about bugs. We made the map bigger and went through the whole casino to fix what looked wrong. Seen something strange? Tap Report.",t:['New: a much bigger map with forest, a lake and an endless road', 'Fixed: cars and guests no longer appear or disappear on the screen', 'Fixed: you can no longer see the edge of the map', 'Fixed: cars could block the parking lot forever','Fixed: the ground of the second parking lot could disappear']},
   {v:'2.9',m:"Thank you for playing our beta! We made the casino look better and run smoother. If something breaks, tap Report and tell us. Your reports help us a lot.",t:['New: more realistic cars, guests, trees, floors and roads', 'New: new casino entrance, pillars and logo', 'New: Welcome back window every time you return to the game', 'Fixed: the game stutters less and tells you right away about a new update', 'New: parking lots and the garage start from the beginning in every new world', 'New: your phone can tell you when an update is out (needs the new app)', 'Better: prices for parking and the garage grow with each world', 'Fixed: cars in the parking lots no longer drive through each other']},
   {v:'2.8',t:['New: cars use their turn signals before they turn','Fixed: guests in the parking lots wait for moving cars']},

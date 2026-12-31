@@ -538,7 +538,7 @@ function refreshPanel(){
      +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>WHEN FULL</small><b>'+fmt(rev)+'</b><small>💵/min</small></div>'
      +'<div class="ring" style="border-color:#8a4a3a"><small>SEATS</small><b>'+cap(i)+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>QUEUE</small><b>'+rt[i].queue.length+'</b></div>'
-     +'<div class="ring" style="border-color:#3a78b0"><small>DURATION</small><b>'+Math.round(dur(i))+'s</b></div></div>'
+     +'<div class="ring" style="border-color:#3a78b0"><small>TIME</small><b>'+Math.round(dur(i))+'s</b></div></div>'
      +'<div class="lb"><i style="width:'+Math.max(8,st.level/ML*100)+'%"></i><span>Level '+st.level+'</span><span>Level '+ML+'</span></div></div>';
     const c1=roomCost(i,1),c5=roomCost(i,5);
     h+='<div class="card"><div class="row"><div class="ri">🪙</div><div class="rt"><b>Upgrade</b><span>'+(sl.type==='rest'?'Also adds +12% income to all rooms.':T.time===30||st.level>=12?'Increases income of this room.':'Increases income and speed of this room.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c1,S.money>=c1,'up1'))+'</div>'
@@ -590,7 +590,7 @@ function refreshPanel(){
      +LEG.map(o=>{const q=S.legs[o.id]|0;return '<div class="'+(q?'':'no')+'"><img src="'+legPic(o)+'" alt=""><b>'+(q?o.n:'???')+'</b><span>'+(q?'Caught '+q+'x':'Not caught yet')+'</span></div>';}).join('')+'</div>';
   }else if(panel.t==='news'){
     t='WHAT\'S NEW';
-    CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Beta '+c.v+'</h2>'+(c.m?'<div class="devm"><b>Message from the developers</b><p>'+c.m+'</p><i>'+DEVS.join(' & ')+'</i></div>':'')+chgList(c.t)+'</div>';});
+    CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Beta '+c.v+'</h2>'+(c.m?'<div class="devm"><b>Message from the developers</b><p>'+c.m+'</p><i>'+BYDEVS(DEVS)+'</i></div>':'')+chgList(c.t)+'</div>';});
   }else if(panel.t==='set'){
     t='SETTINGS';
     h+='<div class="card">'+[['fx','🔊','Sound effects'],['music','🎵','Music']].map(x=>'<div class="row"><div class="ri">'+x[1]+'</div><div class="rt"><b>'+x[2]+'</b></div><button class="btn'+(snd[x[0]]?'':' off')+'" data-a="snd:'+x[0]+'" aria-pressed="'+snd[x[0]]+'">'+(snd[x[0]]?'ON':'OFF')+'</button></div>').join('')+'</div>';
@@ -599,7 +599,7 @@ function refreshPanel(){
        +(q==='on'?'<div class="row"><div class="ri">📨</div><div class="rt"><b>Test</b><span>Sends one now. If later ones never arrive, set battery use for this app to Unrestricted in your phone settings.</span></div><button class="btn" data-a="notetest">SEND</button></div>':'')+'</div>';}
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERTXT+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
      +''+(inApp()?'<div class="row"><div class="ri">⬇️</div><div class="rt"><b>Updates</b><span>'+(upd.v||upd.ready?'A new version is ready for you.':'The game also checks by itself while you play.')+'</span></div><button class="btn" data-a="upd">'+(upd.v||upd.ready?'UPDATE':'CHECK')+'</button></div>':'')+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
-    h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by <b>'+DEVS.join('</b> and <b>')+'</b></p><p>This is a beta. Things can still change or break.</p><p>For fun only. The money in the game is not real and cannot be won or paid out.</p></div>';
+    h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by '+BYDEVS(DEVS.map(x=>'<b>'+x+'</b>'))+'</p><p>This is a beta. Things can still change or break.</p><p>For fun only. The money in the game is not real and cannot be won or paid out.</p></div>';
     h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
@@ -740,14 +740,15 @@ function clearRuntime(){
   guests=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
   SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
 }
-function confirmBox(title,text,yes,fn,no){
+function confirmBox(title,text,yes,fn,no,news){
   endDrag();
   const o=document.createElement('div');o.id='confirm';
-  o.innerHTML='<div class="cbox"><b></b><p></p><div><button type="button" class="no">Cancel</button><button type="button" class="yes"></button></div></div>';
+  o.innerHTML='<div class="cbox"><b></b><div class="scr"><p></p></div><div class="act"><button type="button" class="no">Cancel</button><button type="button" class="yes"></button></div></div>';
   o.querySelector('b').textContent=title;o.querySelector('p').textContent=text;o.querySelector('.yes').textContent=yes;
   o.querySelector('.no').onclick=()=>{o.remove();if(no)no();};
   o.querySelector('.yes').onclick=()=>{o.remove();fn();};
-  document.body.appendChild(o);
+  const z=o.querySelector('.scr');if(news){const p=z.firstChild;__news(z,news[0],news[1],BYDEVS(DEVS));z.appendChild(p);}
+  document.body.appendChild(o);__more(z);
 }
 function askNextWorld(){
   if(!worldReady()){toast('Need: '+worldNeeds()[0]);return;}
@@ -795,11 +796,11 @@ function showAway(){
   let e=$('away');if(e)e.remove();
   endDrag();e=document.createElement('div');e.id='away';
   const full=a.s>=VAULT*3600,p=Math.min(100,a.s/VAULT/36);
-  e.innerHTML='<div class="rw"><div class="rays"></div></div><div class="box" role="dialog" aria-label="Welcome back"><h2>WELCOME BACK!</h2>'+VAULTPIC+'<p>Your casino kept working while you were away and earned:</p><b class="sum">💵 '+fmt(a.m)+'</b>'
+  e.innerHTML='<div class="rw"><div class="rays"></div></div><div class="box" role="dialog" aria-label="Welcome back"><h2>WELCOME BACK!</h2><div class="scr">'+VAULTPIC+'<p>Your casino kept working while you were away and earned:</p><b class="sum">💵 '+fmt(a.m)+'</b>'
    +'<div class="st"><div><i>⏱️</i><b>'+awayTxt(a.s)+'</b><span>away</span></div><div><i>📈</i><b>'+fmt(a.m/Math.min(a.s,VAULT*3600)*60)+'</b><span>per minute</span></div><div><i>👥</i><b>'+maxGuests()+'</b><span>max guests</span></div></div>'
    +'<div class="vb"><i style="width:'+Math.max(5,p)+'%"></i><span>'+(full?'VAULT FULL':'Vault '+Math.floor(p)+'% full')+'</span></div>'
-   +'<p class="full">'+(full?'The vault holds '+VAULT+' hours of earnings. Come back sooner to earn more!':'The vault holds up to '+VAULT+' hours of earnings.')+'</p>'+awayNext(a.m)+'<button type="button">COLLECT</button></div>';
-  document.body.appendChild(e);
+   +'<p class="full">'+(full?'The vault holds '+VAULT+' hours of earnings. Come back sooner to earn more!':'The vault holds up to '+VAULT+' hours of earnings.')+'</p>'+awayNext(a.m)+'</div><button type="button">COLLECT</button></div>';
+  document.body.appendChild(e);__more(e.querySelector('.scr'));
   e.querySelector('button').onclick=takeAway;
   // znesek se prešteje navzgor
   const n=e.querySelector('.sum'),t0=performance.now();
@@ -827,7 +828,7 @@ function showNews(){
 }
 function questBtn(){document.body.classList.toggle('newbie',!helpSeen());}
 function helpSeen(){try{return !!localStorage.getItem(HELPKEY);}catch(e){return false;}}
-function openHelp(){endDrag();$('hnow').textContent=questInfo()[1];$('help').classList.add('on');}
+function openHelp(){endDrag();$('hnow').textContent=questInfo()[1];const e=$('help');e.classList.add('on');const z=e.querySelector('.scr');z.scrollTop=0;__more(z);}
 function closeHelp(){$('help').classList.remove('on');try{localStorage.setItem(HELPKEY,'1');}catch(e){}questBtn();}
 $('qbtn').addEventListener('click',openHelp);
 $('quest').addEventListener('click',openHelp);
@@ -966,12 +967,12 @@ function getVer(now){
     q.forEach(p=>p.then(end,()=>end(null)));
   });
 }
-function take(q){upd.news=(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>String(x).slice(0,120));upd.msg=typeof q.m==='string'?q.m.slice(0,260):'';}
+function take(q){upd.news=(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>String(x).slice(0,160));upd.msg=typeof q.m==='string'?q.m.slice(0,600):'';}
 function checkUpd(manual){
   if(!inApp()||upd.busy||upd.gate)return;
   upd.t=Date.now();
   getVer(manual).then(v=>{
-    if(v&&newer(v,VERSION)){if(v!==upd.v){upd.v=v;upd.asked=false;sfx('up');if(panel||leg)toast('🎁 Version '+v+' is out! Tap the green Update button.');}updBtn();if(manual)offerUpd();else tryOffer();}
+    if(v&&newer(v,VERSION)){if(v!==upd.v){upd.v=v;upd.asked=false;sfx('up');if(!manual&&(panel||leg))toast('🎁 Version '+v+' is out! Tap the green Update button.');}updBtn();if(manual)offerUpd();else tryOffer();}
     else if(manual){if(upd.ready)offerUpd();else toast('You have the latest version ('+VERSION+')');}
   }).catch(()=>{if(manual)toast('Could not check. Are you online?');});
 }
@@ -979,7 +980,7 @@ function checkUpd(manual){
 function tryOffer(){if(!upd.gate&&S&&(upd.v||upd.ready)&&!upd.asked&&!upd.busy&&!panel&&!leg&&!busy())offerUpd();}
 function offerUpd(){
   if($('confirm')||upd.busy)return;upd.asked=true;
-  confirmBox((upd.v?'Version '+upd.v:'A new version')+' is here!',(upd.msg?'💬 '+upd.msg+'\n\n':'')+(upd.news.length?upd.news.map(x=>'• '+fixTxt(x)).join('\n')+'\n\n':'')+'Update now? It takes a few seconds and your progress is saved.','Update',doUpd);
+  confirmBox((upd.v?'Version '+upd.v:'A new version')+' is here!','Update now? It takes a few seconds and your progress is saved.','Update',doUpd,null,[upd.news.map(fixTxt),upd.msg]);
 }
 function doUpd(){
   if(S)save();
@@ -1029,7 +1030,12 @@ function questInfo(){
   return ['⬆','Tap a room to upgrade it'];
 }
 const hv={};
-function setTxt(id,v){if(hv[id]!==v){$(id).textContent=v;hv[id]=v;}}
+const fitW={};
+function setTxt(id,v){
+  v=String(v);if(hv[id]===v)return;const e=$(id);e.textContent=v;hv[id]=v;
+  const k=v.length+'|'+W;if(fitW[id]===k)return;fitW[id]=k;e.style.fontSize='';
+  let s=parseFloat(getComputedStyle(e).fontSize);for(let n=0;n<8&&s>9&&e.scrollWidth>e.clientWidth+1;n++)e.style.fontSize=(s-=1)+'px';
+}
 function hud(){
   setTxt('money',fmt(S.money));setTxt('coins',S.chips<1e4?S.chips:fmt(S.chips).replace(/\.\d+/,''));setTxt('gems',fmt(earnRate())+'/m');
   if(panel&&(hv.pt=(hv.pt||0)+1)%2===0&&!pressed())refreshPanel();
@@ -1039,10 +1045,10 @@ function hud(){
   if(hv.nw!==t){hv.nw=t;e.innerHTML=t;e.style.display=all?'block':'none';}}
   if(hv.lvnum!==String(S.level))$('lvnum').style.fontSize=S.level>99?'11px':'';
   setTxt('lvnum',String(S.level));
-  setTxt('xptxt',Math.floor(S.xp)+' / '+xpNeed(S.level));
+  setTxt('xptxt',Math.floor(S.xp)+'/'+xpNeed(S.level));
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
   if(hv.xpw!==w){$('xpfill').style.width=w;hv.xpw=w;}
-  setTxt('guestbox','👥 '+inCount()+' / '+maxGuests());
+  setTxt('guestbox','👥 '+inCount()+'/'+maxGuests());
   const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);
   const n=Date.now();let b;
   if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
@@ -1085,7 +1091,7 @@ function gateUpd(next){
   upd.gate=k=>{
     if(upd.busy)return;
     if(k==='fail')splash.hold('The update did not download','Check your internet connection and try again.',[['Try again',start],['Play without it',go]]);
-    else splash.hold(n+' is here!','Update the game to continue. Your progress stays.',[['Update',start]],upd.news.map(fixTxt),upd.msg);
+    else splash.hold(n+' is here!','Update the game to continue. Your progress stays.',[['Update',start]],upd.news.map(fixTxt),upd.msg,BYDEVS(DEVS));
   };
   if(auto)start();else upd.gate('ask'); // igralec je posodobitev potrdil že v igri
 }

@@ -25,7 +25,7 @@ canvas{display:block;width:100%;height:100%}
 #incbar{flex:1.4}
 #coinbar{flex:.85}
 @media (max-width:390px){#hud{gap:4px}#hud .bar b{font-size:12px;padding-right:4px}#hud .bar i{font-size:12px;margin-left:3px}}
-@media (max-width:345px){#hud{gap:3px;padding-left:5px;padding-right:5px}#gear{width:28px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{white-space:nowrap;font-size:10.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:10px}}
+@media (max-width:345px){#hud{gap:3px;padding-left:5px;padding-right:5px}#gear{width:28px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{white-space:nowrap;font-size:11.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:11px}}
 #cashwrap{position:relative;flex:1.35;min-width:0}
 #cashwrap .bar{width:100%}
 #guestbox{white-space:nowrap;position:absolute;left:4px;right:0;top:30px;height:22px;background:rgba(29,40,82,.9);border-radius:0 0 8px 8px;color:#f2f2ff;font-weight:800;font-size:12px;text-align:right;padding-right:8px;line-height:24px;box-sizing:border-box}
@@ -46,7 +46,7 @@ canvas{display:block;width:100%;height:100%}
 #toast.on{opacity:1}
 #help{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,20,35,.6);z-index:20;padding:16px;box-sizing:border-box}
 #help.on{display:flex}
-#help .card{background:#fff8e8;border:3px solid #8a93a8;border-radius:16px;max-width:360px;width:100%;max-height:88vh;overflow:auto;touch-action:pan-y;padding:14px 18px 16px;box-sizing:border-box;color:#2a2418;box-shadow:0 4px 0 rgba(60,70,95,.55)}
+#help .card{background:#fff8e8;border:3px solid #8a93a8;border-radius:16px;max-width:360px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:14px 18px 16px;box-sizing:border-box;color:#2a2418;box-shadow:0 4px 0 rgba(60,70,95,.55)}
 #help h2{margin:0 0 8px;font-size:20px;color:#2a2418}
 #help .now{background:#ffe9a8;border-radius:10px;padding:8px 10px;font-weight:800;font-size:14px;margin:0 0 10px;color:#4a3300}
 #help ol{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.4;color:#2a2418}
@@ -65,8 +65,9 @@ canvas{display:block;width:100%;height:100%}
 #panel .top p{margin:0;font-size:14px;font-weight:700;color:#5a6786}
 #panel .rings{display:flex;gap:6px;margin:12px 0 8px}
 #panel .ring{flex:1;border:5px solid;border-radius:50%;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0;padding:2px;box-sizing:border-box}
-#panel .ring small{font-size:10px;font-weight:900;color:#2a3350}
-#panel .ring b{font-size:14px;font-weight:900;color:#2a3350;word-break:break-all;line-height:1.1}
+#panel .rings{flex-wrap:wrap;justify-content:center}#panel .ring:first-child:nth-last-child(5),#panel .ring:first-child:nth-last-child(5)~.ring{flex:0 0 min(31%,104px)}
+#panel .ring small{line-height:1.1;font-size:11px;font-weight:900;color:#2a3350}
+#panel .ring b{font-size:15px;font-weight:900;color:#2a3350;word-break:break-all;line-height:1.1}
 #panel .lb{height:30px;border-radius:15px;background:#264a74;position:relative;overflow:hidden;color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
 #panel .lb i{position:absolute;left:0;top:0;bottom:0;background:#3d9be0;border-radius:15px}
 #panel .lb span{position:relative}
@@ -108,7 +109,7 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #confirm .cbox{background:#fff8e8;color:#2a2418;border-radius:16px;padding:16px;width:100%;max-width:340px}
 #confirm b{font-size:19px}
 #confirm p{white-space:pre-line;font-size:15px;line-height:1.4;margin:8px 0 14px}
-#confirm .cbox>div{display:flex;gap:8px}
+#confirm .act{display:flex;gap:8px}
 #confirm button{flex:1;border:0;border-radius:12px;padding:12px;font-family:inherit;font-weight:800;font-size:16px;background:#ddd;color:#222}
 #confirm .yes{background:#e8301f;color:#fff}
 #panel .ok{width:46px;height:46px;border-radius:50%;background:#2fae12;color:#fff;font-size:30px;text-align:center;line-height:46px}
@@ -143,7 +144,7 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #boost{background:#6a2fa0;color:#fff}
 #legb{position:fixed;left:50%;top:calc(166px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:none;border:2px solid #fff3c4;border-radius:14px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:15px;white-space:nowrap;background:linear-gradient(#f2b92e,#d9801e);color:#3a1c00;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 #legb.on{display:block;animation:legp .7s ease-in-out infinite alternate}
-#legb span{display:block;font-size:11px;font-weight:700}
+#legb span{display:block;font-size:12px;font-weight:700}
 @keyframes legp{to{transform:translateX(-50%) scale(1.06)}}
 #panel .legs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #panel .legs div{background:#fff;border-radius:14px;padding:8px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25);min-width:0}
@@ -155,10 +156,10 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #panel .legbig{text-align:center}
 #panel .legbig img{width:min(100%,300px)}
 #panel .legbig .cash{display:block;font-size:26px;color:#2f8f1a;margin:6px 0}
-@media (max-width:345px){#panel .row .rt b{font-size:15px}#panel .row{gap:7px}#panel .row .ri{width:48px;font-size:32px}#panel .ring small{font-size:8px}#panel .ring b{font-size:12px}#panel .btn{min-width:90px;padding-left:8px;padding-right:8px;font-size:14px}#guestbox{font-size:10px;padding-right:3px;letter-spacing:-.3px}}
+@media (max-width:345px){#panel .row .rt b{font-size:15px}#panel .row{gap:7px}#panel .row .ri{width:48px;font-size:32px}#panel .btn{min-width:90px;padding-left:8px;padding-right:8px;font-size:14px}}
 </style>
 <style>
-#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#150a2e 0%,#3b1150 38%,#8a1d4c 68%,#d8573f 100%);color:#fff;transition:opacity .45s;overflow:hidden;padding:20px 20px 104px;box-sizing:border-box}
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#150a2e 0%,#3b1150 38%,#8a1d4c 68%,#d8573f 100%);color:#fff;transition:opacity .45s;overflow:hidden;padding:20px 20px 126px;box-sizing:border-box}
 #splash.out{opacity:0;pointer-events:none}
 #splash>*{position:relative}
 #splash .city{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%}
@@ -197,33 +198,35 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #splU{display:none;width:310px;max-width:100%;box-sizing:border-box;padding:14px 16px;border-radius:18px;background:#fff8e8;color:#2a2418;border:3px solid #f2c14a;box-shadow:0 8px 26px rgba(0,0,0,.5);text-align:center}
 #splU b{font-size:19px}
 #splU p{margin:5px 0 0;font-size:15px;line-height:1.35;font-weight:600}
-#splU ul{margin:9px 0 0;padding:9px 10px 9px 27px;border-radius:11px;background:#ffe9a8;text-align:left;font-size:14px;line-height:1.35;font-weight:700;max-height:24vh;overflow:auto;touch-action:pan-y}
-#splU li+li{margin-top:4px}
 #splU button{display:block;width:100%;margin-top:11px;border:0;border-radius:12px;padding:12px;min-height:46px;font-family:inherit;font-weight:900;font-size:17px;background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;cursor:pointer}
 #splU button+button{background:#ddd;color:#222;box-shadow:0 3px 0 #999;font-size:15px}
 #splash.hold .lbar,#splash.hold .stat,#splash.hold .tip{display:none}
-#splash.hold #splU{display:block}
 #splash .ver{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
 body.updon #panel{padding-bottom:160px}
 .devm{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#e4ecff;color:#22305c;text-align:left;font-size:14px;line-height:1.4}
-.devm b{display:block;font-size:13px!important;color:#3a55b8}.devm p{margin:3px 0 0!important;font-size:14px!important;font-weight:600}.devm i{display:block;margin-top:4px;font-size:12px;font-weight:800}
-#splU .devm{margin:9px 0 0;max-height:15vh;overflow:auto;touch-action:pan-y}
+.devm b{display:block;font-size:14px!important;color:#3a55b8}.devm p{margin:3px 0 0!important;font-size:15px!important;font-weight:600}.devm i{display:block;margin-top:5px;font-size:13px;font-weight:800}
+#splash.hold #splU{display:flex;flex-direction:column;width:380px;max-height:100%}
+.scr{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;margin-top:9px;overflow-wrap:anywhere}
+.scr.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),rgba(0,0,0,.15));mask-image:linear-gradient(#000 calc(100% - 34px),rgba(0,0,0,.15))}
+.scr ul{margin:0 0 9px;padding:9px 10px 9px 27px;border-radius:11px;background:#ffe9a8;text-align:left;font-size:14px;line-height:1.35;font-weight:700}
+.scr li+li{margin-top:4px}
+#splU>button{flex:none}
+#confirm .cbox{display:flex;flex-direction:column;max-height:100%;box-sizing:border-box}#confirm .cbox>b,#confirm .cbox>.act{flex:none}
+#confirm .cbox>.scr{display:block;margin:8px 0 12px}#confirm .cbox>.scr p{margin:0}
 #panel .about{text-align:center;color:#36405c}#panel .about>b{font-size:18px}#panel .about span{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:8px;background:#e8301f;color:#fff;font-size:12px;font-weight:900}#panel .about p{margin:7px 0 0;font-size:14px;line-height:1.35}
-#splash .foot{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-size:11px;font-weight:600;line-height:1.45;text-shadow:0 1px 3px #000}
+#splash .foot{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;padding:7px 12px;border-radius:14px;background:rgba(16,4,24,.8);bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-size:12px;font-weight:600;line-height:1.4;text-shadow:0 1px 3px #000}
 #splash.hold{padding:12px 16px}#splash.hold .slot,#splash.hold .foot{display:none}#splash.hold .sign{margin-bottom:18px;padding:12px 20px 11px}#splash.hold h1{font-size:28px}
-#away button{position:sticky;bottom:0}
-@media (max-height:600px){#splash.hold .sign{display:none}#splU{max-height:100%;overflow:auto;touch-action:pan-y}#splU button:last-child{position:sticky;bottom:0}}
-#splash .foot .dev{font-size:13px}#splash .foot .dev b{color:#ffe28a;font-weight:900}
+@media (max-height:860px){#splash.hold .sign{display:none}}
+#splash .foot .dev{font-size:14px}#splash .foot .dev b{color:#ffe28a;font-weight:900}
 #splash .foot .ver{position:static;display:inline-block;margin:3px 0;padding:2px 9px;border-radius:8px;background:#e8301f;font-size:11px;font-weight:900;letter-spacing:.5px}
 @media (max-height:680px){#splash .slot{zoom:.8}}@media (max-height:600px){#splash .slot{zoom:.6}#splash h1{font-size:30px}#splash .tip{margin-top:8px}}
-@media (max-height:680px){#splash.hold .slot{display:none}#splash.hold .sign{margin-bottom:26px}}
 @media (max-height:460px){#splash .slot,#splash .tip{display:none}#splash .lbar{margin-top:24px}#away svg{display:none}#away p:first-of-type{margin-top:12px}}
 #away{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.78);padding:16px;box-sizing:border-box;overflow:hidden;animation:fadein .25s}
 @keyframes fadein{from{opacity:0}}
 #away .rw{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden}
 #away .rays{position:absolute;left:50%;top:50%;width:1300px;height:1300px;margin:-650px;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,90,.2) 0 10deg,transparent 10deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 15%,transparent 62%);mask-image:radial-gradient(circle,#000 15%,transparent 62%);animation:turn 40s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
-#away .box{position:relative;width:100%;max-width:340px;max-height:100%;overflow:auto;box-sizing:border-box;padding:0 18px 20px;border-radius:24px;background:linear-gradient(#fffaf0,#ffe9bd);border:4px solid #f2c14a;box-shadow:0 0 0 3px #8a5a0c,0 18px 50px rgba(0,0,0,.6);text-align:center;color:#3a2408;animation:pop .38s cubic-bezier(.3,1.5,.5,1)}
+#away .box{position:relative;width:100%;max-width:340px;max-height:100%;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;padding:0 18px 20px;border-radius:24px;background:linear-gradient(#fffaf0,#ffe9bd);border:4px solid #f2c14a;box-shadow:0 0 0 3px #8a5a0c,0 18px 50px rgba(0,0,0,.6);text-align:center;color:#3a2408;animation:pop .38s cubic-bezier(.3,1.5,.5,1)}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 #away h2{margin:0 -18px;padding:13px 8px 12px;font-size:26px;font-weight:900;letter-spacing:1px;color:#ffe28a;background:linear-gradient(#b3182f,#7a0e26);border-bottom:4px solid #f2c14a;text-shadow:0 2px 0 #4a0818}
 #away svg{display:block;width:min(216px,34vh);margin:12px auto 4px}
@@ -237,14 +240,31 @@ body.updon #panel{padding-bottom:160px}
 #away .full{margin-top:8px;font-size:13px;color:#a83a10}
 #away button{display:block;width:100%;margin-top:16px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-size:22px;font-weight:900;letter-spacing:1px;color:#fff;background:linear-gradient(#7be04a,#3fae22);box-shadow:0 5px 0 #23741a;text-shadow:0 2px 0 #23741a;cursor:pointer;animation:pulse2 1.3s infinite}
 @keyframes pulse2{50%{transform:scale(1.03)}}
+#away h2,#away button{flex:none}#away .scr{margin-top:0}
+@media (max-height:760px){#away svg{width:130px;margin:8px auto 2px}#away .sum{margin:2px 0 8px;font-size:34px}#away h2{padding:9px 8px;font-size:24px}}
+@media (max-height:660px){#away svg{width:84px}}
+@media (max-height:600px){#away svg{display:none}#away p:first-of-type{margin-top:8px}#away button{margin-top:8px}}
+@media (max-width:400px){#panel .row .ri{width:46px;font-size:32px}}
+#help .scr{margin:0 0 10px}#help .scr ol{margin-bottom:4px}#help .card button{flex:none}
+#hud{font-variant-numeric:tabular-nums}#hud .bar b{min-width:0;white-space:nowrap}
+@media (max-width:345px){#hud #guestbox{font-size:11px}}
+@media (max-width:345px){#panel .ring small{font-size:10.5px}#panel .ring b{font-size:13px}#panel .ring{padding:0;border-width:4px}}
 </style>
 </head>
 <body>
 <div id="splash"><div class="beam"></div><div class="beam b"></div><svg class="city" id="splC" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div class="sign"><svg aria-hidden="true"><rect rx="15" stroke="#a8641a" stroke-dasharray="0 12"/><rect class="on" rx="15" stroke="#fff3b8" stroke-dasharray="0 24"/></svg><h1>LUCKY<br>CASINO<span>TYCOON</span></h1></div>
 <div class="slot"><div class="reel"><div class="strip"><i class="s">7</i><i>🍒</i><i>💎</i><i>🔔</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>🔔</i><i>🍋</i><i>🍒</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>💎</i><i>🍒</i><i>🍋</i><i class="s">7</i></div></div><div class="knob"></div></div>
-<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="foot"><div class="dev">Developed by <b>lutalica773</b> &amp; <b>jemburek45</b></div><div class="ver" id="splV"></div><div>&copy; 2026 Lucky Casino Tycoon. All rights reserved.<br>For fun only. No real money and no real prizes.</div></div></div>
-<script>window.__splash=(function(){
+<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="foot"><div class="dev">Developed by <b>lutalica773</b>, <b>jemburek45</b> &amp; <b>sebastian23</b></div><div class="ver" id="splV"></div><div>&copy; 2026 Lucky Casino Tycoon. All rights reserved.<br>For fun only. No real money and no real prizes.</div></div></div>
+<script>// sporočilo razvijalcev in seznam novosti (loading zaslon in okno v igri)
+function __news(z,news,msg,by){
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e;}
+  if(msg){var d=el('div','devm');d.appendChild(el('b','','Message from the developers'));d.appendChild(el('p','',msg));if(by)d.appendChild(el('i','',by));z.appendChild(d);}
+  if(news&&news.length){var l=el('ul');news.forEach(function(t){l.appendChild(el('li','',t));});z.appendChild(l);}
+}
+// zbledel spodnji rob pove, da je besedila še več
+function __more(z){function f(){z.classList.toggle('more',z.scrollHeight-z.scrollTop-z.clientHeight>6);}if(!z.onscroll)z.onscroll=f;f();setTimeout(f,300);}
+window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
   var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Max out all rooms, both parking lots and the garage to move to a new world.'],n=Math.floor(Math.random()*tips.length);
   // nočno mesto z osvetljenimi okni in padajoči žetoni
@@ -254,7 +274,7 @@ body.updon #panel{padding-bottom:160px}
     $('splC').innerHTML=h;
     for(var i=0;i<9;i++){var c=document.createElement('div');c.className='coin';c.style.cssText='left:'+(3+i*11.2)+'%;animation-duration:'+(5+R()*4)+'s;animation-delay:-'+(R()*9)+'s;scale:'+(.6+R()*.7);sp.insertBefore(c,sp.querySelector('.sign'));}
   })();
-  function tip(){$('splT').textContent=tips[n++%tips.length];}
+  function tip(){var t=$('splT');t.textContent=tips[n++%tips.length];t.style.visibility=t.getBoundingClientRect().bottom>sp.querySelector('.foot').getBoundingClientRect().top-4?'hidden':'';}
   tip();var iv=setInterval(tip,2600);
   function show(p){shown=p;$('splB').style.width=$('splP').textContent=Math.round(p*100)+'%';for(var i=0;i<3;i++)if(p>=(i+1)/3-.01)reels[i].classList.add('stop');}
   function fail(){if(over)return;over=true;clearInterval(iv);clearTimeout(guard);$('splS').textContent='The game could not start.';$('splT').textContent='Close the app completely and open it again.';}
@@ -263,8 +283,9 @@ body.updon #panel{padding-bottom:160px}
     step:function(p,t){if(over)return;show(Math.max(shown,p));$('splS').textContent=t;},
     fail:fail,
     // ustavi nalaganje in pokaži sporočilo z gumbi [[napis, funkcija], ...]
-    hold:function(title,text,btns,news,msg){if(over)return;clearTimeout(guard);var u=$('splU'),e=document.createElement('b'),q=document.createElement('p');u.textContent='';e.textContent=title;q.textContent=text;u.appendChild(e);if(msg){var d=document.createElement('div');d.className='devm';var w=document.createElement('b'),y=document.createElement('p');w.textContent='Message from the developers';y.textContent=msg;d.appendChild(w);d.appendChild(y);u.appendChild(d);}if(news&&news.length){var l=document.createElement('ul');news.forEach(function(t){var x=document.createElement('li');x.textContent=t;l.appendChild(x);});u.appendChild(l);}u.appendChild(q);
-      btns.forEach(function(k){var x=document.createElement('button');x.type='button';x.textContent=k[0];x.onclick=k[1];u.appendChild(x);});sp.classList.add('hold');},
+    hold:function(title,text,btns,news,msg,by){if(over)return;clearTimeout(guard);var u=$('splU'),e=document.createElement('b'),q=document.createElement('p'),z=document.createElement('div');u.textContent='';e.textContent=title;q.textContent=text;u.appendChild(e);u.appendChild(z);
+      z.className='scr';__news(z,news,msg,by);z.appendChild(q);
+      btns.forEach(function(k){var x=document.createElement('button');x.type='button';x.textContent=k[0];x.onclick=k[1];u.appendChild(x);});sp.classList.add('hold');__more(z);},
     resume:function(){sp.classList.remove('hold');clearTimeout(guard);guard=setTimeout(fail,15000);},
     done:function(cb){
       if(over)return;over=true;clearTimeout(guard);
@@ -296,6 +317,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <div id="panel"></div>
 <div id="help"><div class="card">
 <h2>How to play</h2>
+<div class="scr">
 <p class="now">Now: <span id="hnow"></span></p>
 <ol>
 <li><b>Look around:</b> drag the screen, pinch to zoom. Tap a room, the parking lot or the gate to use it. Cash is collected automatically.</li>
@@ -303,10 +325,11 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <li><b>Build:</b> tap a junk room to clear it, then tap again to build.</li>
 <li><b>Grow:</b> tap a room to upgrade it. Tap the parking lot to let in more guests, and tap 🛎️ Services to raise the ticket price. The VIP lounge boosts all rooms.</li>
 <li><b>Level up</b> to unlock new rooms. The ⚡ button doubles income for 30 seconds.</li>
-<li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them, up to 30 per hour and 100 per day.</li>
+<li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them whenever you want.</li>
 <li><b>Legendary cars 🏎️</b> drive past every few minutes. Tap one to win cash and add it to your collection.</li>
 <li><b>Next world:</b> upgrade every room (level 15 in the first world), both parking lots and the second garage to the top level, then tap 📍 to move on. Each world pays more, but it is harder and has more levels. Rooms, parking, garage and cash start over.</li>
 </ol>
+</div>
 <button id="hclose" type="button">Got it</button>
 </div></div>
 <script>

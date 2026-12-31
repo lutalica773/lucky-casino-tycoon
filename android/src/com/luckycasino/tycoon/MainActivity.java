@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
+    s.setTextZoom(Math.min(s.getTextZoom(), 130)); // zelo velika pisava telefona bi podrla okna
     web.setWebChromeClient(new WebChromeClient());
     web.setWebViewClient(new Ext(this));
     web.addJavascriptInterface(new Bridge(this), "App");
