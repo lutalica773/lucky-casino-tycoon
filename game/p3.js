@@ -11,25 +11,29 @@ function queuePosts(i){
   });
 }
 // sobe se osvežujejo izmenično, po dve na sliko
-const roomPix=SLOTS.map(()=>({t:0,vis:0}));let roomDue=[];
+const roomPix=SLOTS.map(()=>({t:0,vis:0})),roomTop=SLOTS.map(()=>({}));let roomDue=[];
+const hasWheel=i=>SLOTS[i].type==='coaster'||SLOTS[i].type==='drop'; // kolo se riše sproti, ostalo v sobi se skoraj ne premika
 const roomBox=sl=>[(sl.x-sl.y-4)*32-56,(sl.x+sl.y)*16-125,(sl.x+4-sl.y)*32+56,(sl.x+sl.y+8)*16+40];
 function planRooms(now){
   roomDue=[];
   SLOTS.forEach((sl,i)=>{const c=roomPix[i];
-    if(S.slots[i].built&&seen(...roomBox(sl))){c.vis=now;if(now-c.t>28)roomDue.push(i);}
-    else if(c.cv&&now-c.vis>4000)c.cv=null;});
+    if(S.slots[i].built&&seen(...roomBox(sl))){c.vis=now;if(now-c.t>(hasWheel(i)?120:28))roomDue.push(i);}
+    else if(c.cv&&now-c.vis>4000){c.cv=null;roomTop[i].cv=null;}});
   roomDue=roomDue.sort((a,b)=>roomPix[a].t-roomPix[b].t).slice(0,2);
 }
 function drawRoom(i,now){
-  const b=roomBox(SLOTS[i]),c=roomPix[i],v=S.slots[i].level;
+  const b=roomBox(SLOTS[i]),c=roomPix[i],v=S.slots[i].level*2+(rt[i].running?1:0); // ob začetku in koncu igre takoj, da gostje ne izginejo za hip
   if(!seen(b[0],b[1],b[2],b[3]))return;
   if(!CACHE){drawBuilding(i);return;}
-  if(!c.cv||c.ver!==v||roomDue.includes(i)){bake(c,b[0],b[1],b[2],b[3],()=>drawBuilding(i));c.ver=v;c.t=now;}
+  const part=(o,p)=>bake(o,b[0],b[1],b[2],b[3],()=>drawPart(i,p)),w=hasWheel(i),top=roomTop[i];
+  if(!c.cv||c.ver!==v||roomDue.includes(i)){part(c,w?1:0);if(w)part(top,3);c.ver=v;c.t=now;}
   stamp(c);
+  if(w){drawPart(i,2);if(!top.cv)part(top,3);stamp(top);}
 }
+function drawPart(i,p){PART=p;try{drawBuilding(i);}finally{PART=0;}}
 function drawBuilding(i){
   const sl=SLOTS[i],r=rt[i];setLook(tier(i));
-  if(_t>=3)line(P(sl.x+.02,sl.y+.05,1.02),P(sl.x+3.98,sl.y+.05,1.02),_t===4?led(sl.x*30):TRIM[3],3);
+  if(_t>=3&&PART<2)line(P(sl.x+.02,sl.y+.05,1.02),P(sl.x+3.98,sl.y+.05,1.02),_t===4?led(sl.x*30):TRIM[3],3);
   switch(sl.type){
     case 'carousel':roomSlots(i,sl,r);break;
     case 'food':roomBar(i,sl,r);break;
@@ -40,6 +44,7 @@ function drawBuilding(i){
     case 'coaster':roomJackpot(i,sl,r);break;
     case 'bumper':roomBlackjack(i,sl,r);break;
   }
+  if(PART&&PART<3)return;
   if(_t===4)sparkles(sl);
   queuePosts(i);
 }
@@ -121,23 +126,6 @@ function heading(o,rest){const w=o.path&&o.path[0];if(w&&Math.abs(w[0]-o.x)+Math
 const REST={back:true,sg:1},UNI={col:'#c4262e',pants:'#1f3560',skin:'#ffd9b3',hat:'#2e7d32',btn:true};
 function drawGuest(g){const w=g.state==='walk'||g.state==='leave';drawFolk(g,g.x,g.y,w,g.ph,heading(g,w?null:REST));}
 function drawStaff(s){drawFolk(UNI,s.x,s.y,s.path.length>0,s.ph,heading(s));}
-function drawPile(i){
-  const v=S.piles[i];
-  if(v<1)return;
-  const p=pilePos(i);
-  const n=Math.min(8,1+Math.floor(Math.log10(v+1)*1.7));
-  fixed(pilePix[i]||(pilePix[i]={}),n,p[0],p[1],-30,-50,34,20,()=>pileArt(p,n));
-}
-const pilePix=[],pileTxt=[];
-function pileArt(p,n){
-  const f=P(p[0],p[1],0);ctx.fillStyle='rgba(15,40,10,.3)';ctx.beginPath();ctx.ellipse(f[0]+2,f[1]+1,22,10,0,0,6.3);ctx.fill();
-  for(let k=0;k<n;k++){
-    const xo=(k%2)*.06-.03;
-    box(p[0]-.34+xo,p[1]-.22,.68,.44,k*.085,k*.085+.075,k%2?'#2fae52':'#46cf68');
-    box(p[0]-.08+xo,p[1]-.22,.16,.44,k*.085,k*.085+.078,'#e8f7c8');
-  }
-  const t=P(p[0],p[1],n*.085+.1);ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.arc(t[0],t[1],4,0,6.3);ctx.fill();ctx.fillStyle='#b88a00';ctx.fillRect(t[0]-.6,t[1]-2,1.2,4);
-}
 // ----- okolica -----
 const TREES=[];
 (function(){
@@ -257,7 +245,7 @@ function drawOverlays(){
     if(!S.slots[i].built)return;
     // napis sobe s stopnjo nad zadnjo steno, da ne prekriva naprav
     const n=SIGN[sl.type],mx=S.slots[i].level>=maxLvl(),lt=mx?'MAX':'Lv '+S.slots[i].level,up=!mx&&S.money>=upCost(sl.type,S.slots[i].level);
-    const sp=P(sl.type==='coaster'?sl.cx-.3:sl.x+1,sl.y-.1,sl.type==='coaster'?2.75:1.35),sc=signPix[i];
+    const sp=P(sl.type==='coaster'?sl.cx-.3:sl.x+1,sl.y-.1,sl.type==='coaster'?2.2:1.35),sc=signPix[i];
     cached(sc,lt+tier(i),sp[0]-90,sp[1]-15,sp[0]+90,sp[1]+15,()=>{
     ctx.font='bold 12px system-ui,sans-serif';const w1=ctx.measureText(n).width+16,w2=ctx.measureText(lt).width+14,w=w1+w2,p=sp,x0=p[0]-w/2,y0=p[1]-11;sc.w=w;
     ctx.fillStyle='rgba(15,15,30,.9)';rr(x0,y0,w,22,7);ctx.fill();
@@ -269,13 +257,6 @@ function drawOverlays(){
     const q=rt[i].queue.length;
     if(q>0){const pp=P(sl.cx+(sl.side<0?2.7:-2.7),sl.cy,0.2);label(String(q),pp[0],pp[1]+20,14,'#fff');}
   });
-  for(let i=0;i<S.piles.length;i++){
-    if(S.piles[i]<1)continue;
-    if(i===GATE)continue; // napis bi prekril tablo nad vhodom
-    const p=pilePos(i),q=P(p[0],p[1],1.3);
-    const u=pileTxt[i]||(pileTxt[i]={t:-9});if(clock-u.t>.35||clock<u.t){u.t=clock;u.s='$'+fmt(S.piles[i]);}
-    label(u.s,q[0],q[1],15,'#7dff9b');
-  }
   {
     const lp=P(22.2,13.5,.2);
     cached(lotPix,S.park,lp[0]-47,lp[1]-15,lp[0]+47,lp[1]+15,()=>{
@@ -288,13 +269,6 @@ function drawOverlays(){
     label('🚗 '+ug,rp[0],rp[1],13,ug>0?'#ffe14d':'#b8c4d8');
     const tp=P(22.2,15.6,.1);label(guests.filter(g=>g.spot>=0).length+' / '+SPOT.length,tp[0],tp[1],12,'#fff');
   }
-  floaters.forEach(f=>{
-    const p=P(f.x,f.y,f.z+f.t*1.3);
-    ctx.globalAlpha=Math.max(0,1-f.t/1.2);
-    if(f.plain){ctx.font='26px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText(f.txt,p[0],p[1]);}
-    else label(f.txt,p[0],p[1],f.big?24:20,'#ffe14d');
-    ctx.globalAlpha=1;
-  });
 }
 function targetPoint(pads,tasks){
   const p=pads.find(p=>S.money>=p.price-p.paid);
@@ -409,7 +383,6 @@ function render(){
     else if(!slotOpen(i)){const b=roomBox(sl);add(sl.cx+sl.cy,()=>cached(roomPix[i],'locked',b[0],b[1],b[2],b[3],()=>drawLockedSlot(i)));}
   });
   tasks.forEach(t=>add(t.x+t.y,()=>drawTaskItem(t)));
-  for(let i=0;i<S.piles.length;i++){if(S.piles[i]>=1){const p=pilePos(i);add(p[0]+p[1],()=>drawPile(i));}}
   guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
   staff.forEach(s=>add(s.x+s.y,()=>drawStaff(s)));
   if(leg)add(leg.x+leg.y+.1,drawLeg);
@@ -469,20 +442,33 @@ function missions(){
   // po zadnji nalogi se nadaljuje vsakih 2000 gostov, da žetonov nikoli ne zmanjka
   for(let n=5000;;n+=2000){const id='serv'+n;if(S.claimed[id])continue;if(S.claimed.serv3000)L.push({id:id,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:15});break;}
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
-  Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12,20,30,40,50].forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
+  Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12,20,30,40,50].filter(n=>n<=maxLvl()).forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
 }
 // osnovni zaslužek brez pospeška
+// žetoni pospešijo igro, ne preskočijo je: največ 30 na uro in 100 na dan (čas teče od prvega nakupa)
+const CHIPLIM=[[30,3600e3,'this hour'],[100,86400e3,'today']]; // S.spent = [začetek ure, porabljeno, začetek dneva, porabljeno]
+function chipLimit(){
+  const n=Date.now();
+  return CHIPLIM.map((l,k)=>{const i=k*2;
+    if(S.spent[i]>n)S.spent[i]=n; // ura telefona je prestavljena nazaj
+    if(n-S.spent[i]>=l[1])S.spent[i+1]=0;
+    return {left:Math.max(0,l[0]-S.spent[i+1]),max:l[0],n:l[2],ms:S.spent[i+1]?S.spent[i]+l[1]-n:0};});
+}
+function chipSpend(c){const n=Date.now();chipLimit();CHIPLIM.forEach((l,k)=>{const i=k*2;if(!S.spent[i+1])S.spent[i]=n;S.spent[i+1]+=c;});S.chips-=c;}
+const waitTxt=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');};
+const chipWait=c=>{const w=chipLimit().filter(l=>l.left<c).map(l=>l.ms);return w.length?Math.max(...w):0;};
 const cashPack=min=>Math.max(500,Math.floor(incMin()/(boostOn()?2:1)*0.3*min));
 const SHOP=[
   {ic:'⚡',n:'Double income',d:()=>'x2 room income for 10 minutes.',c:10,f:()=>{S.boostUntil=Math.max(Date.now(),S.boostUntil)+600000;toast('⚡ Double income for 10 minutes!');}},
-  {ic:'💵',n:'Cash pack',d:()=>'Get 💵 '+fmt(cashPack(30))+' now.',c:10,f:()=>{const v=cashPack(30);S.money+=v;toast('💵 +'+fmt(v));}},
-  {ic:'💰',n:'Big cash pack',d:()=>'Get 💵 '+fmt(cashPack(120))+' now.',c:30,f:()=>{const v=cashPack(120);S.money+=v;toast('💵 +'+fmt(v));}}
+  {ic:'💵',n:'Cash pack',d:()=>'Get 💵 '+fmt(cashPack(15))+' now.',c:10,f:()=>{const v=cashPack(15);S.money+=v;toast('💵 +'+fmt(v));}},
+  {ic:'💰',n:'Big cash pack',d:()=>'Get 💵 '+fmt(cashPack(60))+' now.',c:30,f:()=>{const v=cashPack(60);S.money+=v;toast('💵 +'+fmt(v));}}
 ];
 function buyShop(k){
   const o=SHOP[k];if(!o)return;
   if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Complete missions to earn chips.');return;}
-  S.chips-=o.c;sfx('coin');o.f();save();
+  const w=chipWait(o.c);if(w){sfx('no');toast('Chip limit reached. Available in '+waitTxt(w)+'.');return;}
+  chipSpend(o.c);sfx('coin');o.f();save();
 }
 function refreshPanel(){
   if(!panel)return;
@@ -532,8 +518,9 @@ function refreshPanel(){
     if(!L.length)h+='<div class="card"><b>All missions complete!</b></div>';
   }else if(panel.t==='shop'){
     t='CHIP SHOP';
-    h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Earn chips by completing missions 📋 and spend them here.</p></div></div></div><div class="card">';
-    SHOP.forEach((o,k)=>{h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c?'':' off')+'" data-a="shop'+k+'">BUY<small>🪙 '+o.c+'</small></button></div>';});
+    h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Earn chips by completing missions 📋 and spend them here.</p></div></div>'
+     +chipLimit().map(l=>'<div class="row"><div class="rt"><b>Left '+l.n+': '+l.left+' / '+l.max+'</b>'+(l.ms?'<span>Resets in '+waitTxt(l.ms)+'</span>':'')+'</div></div>').join('')+'</div><div class="card">';
+    SHOP.forEach((o,k)=>{const w=chipWait(o.c);h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c&&!w?'':' off')+'" data-a="shop'+k+'">'+(w?'WAIT<small>'+waitTxt(w)+'</small>':'BUY<small>🪙 '+o.c+'</small>')+'</button></div>';});
     h+='</div>';
   }else if(panel.t==='caught'){
     const o=LEG.find(x=>x.id===panel.id),n=legCount();t=panel.isNew?'NEW CAR!':'CAUGHT!';
@@ -675,7 +662,7 @@ $('boost').addEventListener('click',useBoost);
 const worldCost=()=>SLOTS.reduce((s,sl)=>s+upCost(sl.type,maxLvl()-1),0);
 const worldReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=maxLvl());
 function clearRuntime(){
-  guests=[];floaters=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
+  guests=[];parts=[];staff.forEach(s=>{s.path=[];s.target=-1;s.rest=0;});cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
   SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
 }
 function confirmBox(title,text,yes,fn){
@@ -756,6 +743,7 @@ function questInfo(){
   }
   if(S.g.staff===0)return ['👷','Tap 👥 Staff to hire a helper'];
   for(let i=0;i<SLOTS.length;i++)if(!S.slots[i].built){return ['⭐','Reach level '+Tp(i).star+' for new rooms'];}
+  if(worldReady())return ['🌍','All rooms are at the top level. Tap 📍 to move to the next world'];
   return ['⬆','Tap a room to upgrade it'];
 }
 const hv={};
