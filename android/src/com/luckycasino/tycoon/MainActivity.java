@@ -16,7 +16,7 @@ public class MainActivity extends Activity {
   static final String UPDATE_BASE = "https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/main/game/";
   static final String GAME_AT = "https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/";
   static final String COMMIT_URL = "https://api.github.com/repos/lutalica773/lucky-casino-tycoon/commits/main";
-  static final long CHECK_EVERY = 10 * 60 * 1000L;
+  static final long CHECK_EVERY = 2 * 60 * 1000L;
   static final String[] PARTS = {"p1.html", "p2.js", "p3.js", "p4.html"};
   static final String UPDATE_URL = UPDATE_BASE;
   static final String BASE = "https://lucky-casino.local/";
@@ -118,10 +118,12 @@ public class MainActivity extends Activity {
     if (code == 1 && !Reminder.allowed(this)) new OpenSettings(this).run();
   }
 
-  String readGame() {
+  String readGame() { return readGame(this); }
+
+  static String readGame(android.content.Context c) {
     try {
-      File f = new File(getFilesDir(), "index.html");
-      InputStream in = f.exists() ? new FileInputStream(f) : getAssets().open("index.html");
+      File f = new File(c.getFilesDir(), "index.html");
+      InputStream in = f.exists() ? new FileInputStream(f) : c.getAssets().open("index.html");
       return readAll(in);
     } catch (Exception e) { return "<h1>Error: " + e + "</h1>"; }
   }
@@ -246,7 +248,8 @@ public class MainActivity extends Activity {
   @Override protected void onResume() {
     super.onResume(); web.onResume();
     Reminder.cancel(this);
-    if (pending) loadGame();
+    // nova razlicica je ze prenesena: igra jo pokaze in vprasa, ne zamenja se potihem
+    if (pending) new Ready(this).run();
     else if (System.currentTimeMillis() - lastCheck > CHECK_EVERY) checkUpdate();
   }
   @Override public void onBackPressed() { web.evaluateJavascript("!!(window.__back&&window.__back())", new Back(this)); }

@@ -81,7 +81,7 @@ canvas{display:block;width:100%;height:100%}
 #panel .btn small{display:block;font-size:14px}
 #panel .btn.off{background:#8a8a8a;box-shadow:0 4px 0 #5a5a5a}
 #panel .btn.red{background:#e8301f;box-shadow:0 4px 0 #8a1a10}
-#upd{position:fixed;right:8px;bottom:96px;z-index:6;display:none;border:0;border-radius:14px;padding:9px 13px;min-height:40px;font-weight:900;font-size:14px;font-family:inherit;background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;animation:pulse 1.2s infinite;cursor:pointer}
+#upd{position:fixed;right:8px;bottom:96px;z-index:35;border:3px solid #fff!important;display:none;border:0;border-radius:14px;padding:9px 13px;min-height:40px;font-weight:900;font-size:14px;font-family:inherit;background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;animation:pulse 1.2s infinite;cursor:pointer}
 /* vodeni začetek */
 #tut{position:fixed;inset:0;z-index:45;pointer-events:none;color:#2a2418}
 #tut .s,#tut .cov{position:fixed;pointer-events:auto;touch-action:none}
@@ -158,7 +158,7 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 @media (max-width:345px){#panel .row .rt b{font-size:15px}#panel .row{gap:7px}#panel .row .ri{width:48px;font-size:32px}#panel .ring small{font-size:8px}#panel .ring b{font-size:12px}#panel .btn{min-width:90px;padding-left:8px;padding-right:8px;font-size:14px}#guestbox{font-size:10px;padding-right:3px;letter-spacing:-.3px}}
 </style>
 <style>
-#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#150a2e 0%,#3b1150 38%,#8a1d4c 68%,#d8573f 100%);color:#fff;transition:opacity .45s;overflow:hidden;padding:20px 20px 60px;box-sizing:border-box}
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#150a2e 0%,#3b1150 38%,#8a1d4c 68%,#d8573f 100%);color:#fff;transition:opacity .45s;overflow:hidden;padding:20px 20px 104px;box-sizing:border-box}
 #splash.out{opacity:0;pointer-events:none}
 #splash>*{position:relative}
 #splash .city{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%}
@@ -204,7 +204,18 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #splash.hold .lbar,#splash.hold .stat,#splash.hold .tip{display:none}
 #splash.hold #splU{display:block}
 #splash .ver{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
-@media (max-height:600px){#splash{padding-bottom:36px}#splash .slot{zoom:.8}}
+body.updon #panel{padding-bottom:160px}
+.devm{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#e4ecff;color:#22305c;text-align:left;font-size:14px;line-height:1.4}
+.devm b{display:block;font-size:13px!important;color:#3a55b8}.devm p{margin:3px 0 0!important;font-size:14px!important;font-weight:600}.devm i{display:block;margin-top:4px;font-size:12px;font-weight:800}
+#splU .devm{margin:9px 0 0;max-height:15vh;overflow:auto;touch-action:pan-y}
+#panel .about{text-align:center;color:#36405c}#panel .about>b{font-size:18px}#panel .about span{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:8px;background:#e8301f;color:#fff;font-size:12px;font-weight:900}#panel .about p{margin:7px 0 0;font-size:14px;line-height:1.35}
+#splash .foot{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-size:11px;font-weight:600;line-height:1.45;text-shadow:0 1px 3px #000}
+#splash.hold{padding:12px 16px}#splash.hold .slot,#splash.hold .foot{display:none}#splash.hold .sign{margin-bottom:18px;padding:12px 20px 11px}#splash.hold h1{font-size:28px}
+#away button{position:sticky;bottom:0}
+@media (max-height:600px){#splash.hold .sign{display:none}#splU{max-height:100%;overflow:auto;touch-action:pan-y}#splU button:last-child{position:sticky;bottom:0}}
+#splash .foot .dev{font-size:13px}#splash .foot .dev b{color:#ffe28a;font-weight:900}
+#splash .foot .ver{position:static;display:inline-block;margin:3px 0;padding:2px 9px;border-radius:8px;background:#e8301f;font-size:11px;font-weight:900;letter-spacing:.5px}
+@media (max-height:680px){#splash .slot{zoom:.8}}@media (max-height:600px){#splash .slot{zoom:.6}#splash h1{font-size:30px}#splash .tip{margin-top:8px}}
 @media (max-height:680px){#splash.hold .slot{display:none}#splash.hold .sign{margin-bottom:26px}}
 @media (max-height:460px){#splash .slot,#splash .tip{display:none}#splash .lbar{margin-top:24px}#away svg{display:none}#away p:first-of-type{margin-top:12px}}
 #away{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.78);padding:16px;box-sizing:border-box;overflow:hidden;animation:fadein .25s}
@@ -221,6 +232,8 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #away .vb{position:relative;height:26px;border-radius:14px;background:#4a2c14;overflow:hidden}
 #away .vb i{display:block;height:100%;border-radius:14px;background:linear-gradient(#ffd96a,#e8951a)}
 #away .vb span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900;text-shadow:0 1px 2px #000,0 0 3px #000}
+#away .st{display:flex;gap:7px;margin:0 0 12px}#away .st div{flex:1;min-width:0;padding:7px 3px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px #f2d48a}#away .st i{display:block;font-style:normal;font-size:16px}#away .st b{display:block;font-size:14px;color:#3a2408}#away .st span{font-size:11px;font-weight:700;color:#7a5a2a}
+#away .nx{margin-top:9px;padding:8px 10px;border-radius:11px;background:#dff5cf;color:#20601a;font-size:14px}
 #away .full{margin-top:8px;font-size:13px;color:#a83a10}
 #away button{display:block;width:100%;margin-top:16px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-size:22px;font-weight:900;letter-spacing:1px;color:#fff;background:linear-gradient(#7be04a,#3fae22);box-shadow:0 5px 0 #23741a;text-shadow:0 2px 0 #23741a;cursor:pointer;animation:pulse2 1.3s infinite}
 @keyframes pulse2{50%{transform:scale(1.03)}}
@@ -230,7 +243,7 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 <div id="splash"><div class="beam"></div><div class="beam b"></div><svg class="city" id="splC" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div class="sign"><svg aria-hidden="true"><rect rx="15" stroke="#a8641a" stroke-dasharray="0 12"/><rect class="on" rx="15" stroke="#fff3b8" stroke-dasharray="0 24"/></svg><h1>LUCKY<br>CASINO<span>TYCOON</span></h1></div>
 <div class="slot"><div class="reel"><div class="strip"><i class="s">7</i><i>🍒</i><i>💎</i><i>🔔</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>🔔</i><i>🍋</i><i>🍒</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>💎</i><i>🍒</i><i>🍋</i><i class="s">7</i></div></div><div class="knob"></div></div>
-<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="ver" id="splV"></div></div>
+<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="foot"><div class="dev">Developed by <b>lutalica773</b> &amp; <b>jemburek45</b></div><div class="ver" id="splV"></div><div>&copy; 2026 Lucky Casino Tycoon. All rights reserved.<br>For fun only. No real money and no real prizes.</div></div></div>
 <script>window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
   var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Max out all rooms, both parking lots and the garage to move to a new world.'],n=Math.floor(Math.random()*tips.length);
@@ -250,7 +263,7 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
     step:function(p,t){if(over)return;show(Math.max(shown,p));$('splS').textContent=t;},
     fail:fail,
     // ustavi nalaganje in pokaži sporočilo z gumbi [[napis, funkcija], ...]
-    hold:function(title,text,btns,news){if(over)return;clearTimeout(guard);var u=$('splU'),e=document.createElement('b'),q=document.createElement('p');u.textContent='';e.textContent=title;q.textContent=text;u.appendChild(e);if(news&&news.length){var l=document.createElement('ul');news.forEach(function(t){var x=document.createElement('li');x.textContent=t;l.appendChild(x);});u.appendChild(l);}u.appendChild(q);
+    hold:function(title,text,btns,news,msg){if(over)return;clearTimeout(guard);var u=$('splU'),e=document.createElement('b'),q=document.createElement('p');u.textContent='';e.textContent=title;q.textContent=text;u.appendChild(e);if(msg){var d=document.createElement('div');d.className='devm';var w=document.createElement('b'),y=document.createElement('p');w.textContent='Message from the developers';y.textContent=msg;d.appendChild(w);d.appendChild(y);u.appendChild(d);}if(news&&news.length){var l=document.createElement('ul');news.forEach(function(t){var x=document.createElement('li');x.textContent=t;l.appendChild(x);});u.appendChild(l);}u.appendChild(q);
       btns.forEach(function(k){var x=document.createElement('button');x.type='button';x.textContent=k[0];x.onclick=k[1];u.appendChild(x);});sp.classList.add('hold');},
     resume:function(){sp.classList.remove('hold');clearTimeout(guard);guard=setTimeout(fail,15000);},
     done:function(cb){
@@ -292,7 +305,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <li><b>Level up</b> to unlock new rooms. The ⚡ button doubles income for 30 seconds.</li>
 <li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them, up to 30 per hour and 100 per day.</li>
 <li><b>Legendary cars 🏎️</b> drive past every few minutes. Tap one to win cash and add it to your collection.</li>
-<li><b>Next world:</b> upgrade every room (level 15 in the first world), both parking lots and the second garage to the top level, then tap 📍 to move on. Each world pays more, but it is harder and has more levels. Rooms and cash start over.</li>
+<li><b>Next world:</b> upgrade every room (level 15 in the first world), both parking lots and the second garage to the top level, then tap 📍 to move on. Each world pays more, but it is harder and has more levels. Rooms, parking, garage and cash start over.</li>
 </ol>
 <button id="hclose" type="button">Got it</button>
 </div></div>
