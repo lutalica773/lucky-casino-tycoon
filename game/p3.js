@@ -893,11 +893,14 @@ window.__back=()=>{
 // ---------- posodobitve (samo v aplikaciji) ----------
 // upd: v najnovejša različica, ready že prenesena, asked že ponujena, busy se prenaša
 const VERURL='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/main/game/version.json',UPDEVERY=180000;
-const upd={gate:null,v:'',ready:false,asked:false,busy:false,t:0,guard:0};
+const upd={gate:null,news:[],v:'',ready:false,asked:false,busy:false,t:0,guard:0};
 const newer=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let k=0;k<3;k++){const d=(x[k]|0)-(y[k]|0);if(d)return d>0;}return false;};
 const canUpd=()=>!!(window.App&&window.App.update);
 function updBtn(){const e=$('upd');e.style.display=upd.v||upd.ready?'block':'none';e.textContent=upd.busy?'⏳ Updating...':'⬇️ Update'+(upd.v?' '+upd.v:'');}
-const getVer=()=>fetch(VERURL+'?t='+Date.now(),{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json();}).then(q=>q&&/^\d+(\.\d+){1,2}$/.test(q.v)?q.v:'');
+const getVer=()=>fetch(VERURL+'?t='+Date.now(),{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json();}).then(q=>{
+  if(!q||!/^\d+(\.\d+){1,2}$/.test(q.v))return '';
+  upd.news=(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>String(x).slice(0,120));return q.v;
+});
 function checkUpd(manual){
   if(!inApp()||upd.busy||upd.gate)return;
   upd.t=Date.now();
@@ -910,19 +913,36 @@ function checkUpd(manual){
 function tryOffer(){if(!upd.gate&&S&&(upd.v||upd.ready)&&!upd.asked&&!upd.busy&&!panel&&!leg&&!busy())offerUpd();}
 function offerUpd(){
   if($('confirm')||upd.busy)return;upd.asked=true;
-  const n=upd.v?'Version '+upd.v:'A new version';
-  if(upd.ready||canUpd())confirmBox(n+' is here!','Update now? It takes a few seconds and your progress is saved.','Update',doUpd);
-  else confirmBox(n+' is here!','Close the game completely and open it again to get it. Or download the new app once and install it over this one, then updates start with one tap. Your progress stays.','Get app',()=>{location.href=APKURL;});
+  confirmBox((upd.v?'Version '+upd.v:'A new version')+' is here!',(upd.news.length?upd.news.map(x=>'• '+x).join('\n')+'\n\n':'')+'Update now? It takes a few seconds and your progress is saved.','Update',doUpd);
 }
 function doUpd(){
   if(S)save();
   if(canUpd()){
     upd.busy=true;updBtn();if(!upd.gate)toast('Downloading the update...');clearTimeout(upd.guard);upd.guard=setTimeout(window.__updateFail,60000);
     try{window.App.update();}catch(e){window.__updateFail();}
-  }else location.href='https://lucky-casino.local/reload';
+  }else if(upd.gate&&!upd.ready){
+    upd.busy=true;selfLoad().catch(()=>window.__updateFail());
+  }else{ // igro zažene znova, loading zaslon pa naloži novo različico
+    try{localStorage.setItem(AUTOKEY,'1');}catch(e){}
+    location.href='https://lucky-casino.local/reload';
+  }
+}
+// Starejša aplikacija ne pozna ukaza za posodobitev: igra prenese vse dele istega commita in se zamenja sama, še preden se naloži napredek.
+// Aplikacija isto različico medtem shrani zase, zato ob naslednjem zagonu velja tudi brez interneta.
+const AUTOKEY='parkTycoon_autoupd',REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/';
+async function selfLoad(){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),30000),get=async(u,o)=>{const q=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o));if(!q.ok)throw 0;return q.text();};
+  let sha='';
+  try{sha=(await get('https://api.github.com/repos/lutalica773/lucky-casino-tycoon/commits/main',{headers:{Accept:'application/vnd.github.sha'}})).trim();}catch(e){}
+  const ok=/^[0-9a-f]{40}$/.test(sha),html=(await Promise.all(['p1.html','p2.js','p3.js','p4.html'].map(f=>get(REPORAW+(ok?sha:'main')+'/game/'+f+(ok?'':'?t='+Date.now()))))).join('');
+  clearTimeout(t);
+  const m=html.match(/const VERSION='([\d.]+)'/);
+  if(html.length<5000||!html.includes('</html>')||!m||!newer(m[1],VERSION))throw 0;
+  for(let i=setTimeout(()=>{},0);i>0;i--)clearTimeout(i); // ustavi vse časovnike stare igre
+  window.__selfUpdated=true;document.open();document.write(html);document.close();
 }
 // klica iz aplikacije: posodobitev je prenesena / prenos ni uspel
-window.__update=()=>{upd.ready=true;updBtn();if(upd.gate)upd.gate('ready');else if(booted)tryOffer();};
+window.__update=()=>{if(window.__selfUpdated)return;upd.ready=true;updBtn();if(upd.gate)upd.gate('ready');else if(booted)tryOffer();};
 window.__updateFail=()=>{if(!upd.busy)return;clearTimeout(upd.guard);upd.busy=false;updBtn();if(upd.gate)upd.gate('fail');else toast('The update did not download. Try again in a few minutes.');};
 $('upd').addEventListener('click',offerUpd);
 setInterval(()=>{if(!S||document.hidden)return;if(Date.now()-upd.t>UPDEVERY)checkUpd();tryOffer();},5000);
@@ -990,16 +1010,16 @@ const splash=window.__splash;
 // Ob zagonu se igra ne naloži naprej, dokler ni posodobljena. Brez interneta ali ob neuspelem prenosu se vseeno odpre.
 let booted=false,skipUpd=false;
 function gateUpd(next){
-  const n=upd.v?'Version '+upd.v:'A new version';let w=0;
-  const go=()=>{clearTimeout(w);upd.gate=null;upd.asked=skipUpd=true;splash.resume();next();};
+  const n=upd.v?'Version '+upd.v:'A new version';
+  const go=()=>{upd.gate=null;upd.asked=skipUpd=true;splash.resume();next();};
   const start=()=>{splash.hold('Updating...','The game restarts by itself in a moment.',[]);doUpd();};
+  let auto=false;try{auto=!!localStorage.getItem(AUTOKEY);localStorage.removeItem(AUTOKEY);}catch(e){}
   upd.gate=k=>{
-    clearTimeout(w);if(upd.busy)return;
-    if(k==='fail')splash.hold('The update did not download','Check your internet connection and try again.',[canUpd()?['Try again',start]:['Get the new app',()=>{location.href=APKURL;}],['Play without it',go]]);
-    else if(upd.ready||canUpd())splash.hold(n+' is here!','Update the game to continue. It takes a few seconds and your progress stays.',[['Update',start]]);
-    else{splash.hold(n+' is here!','Downloading the update...',[]);w=setTimeout(()=>upd.gate&&upd.gate('fail'),30000);} // starejša aplikacija jo prenese sama
+    if(upd.busy)return;
+    if(k==='fail')splash.hold('The update did not download','Check your internet connection and try again.',[['Try again',start],['Play without it',go]]);
+    else splash.hold(n+' is here!','Update the game to continue. Your progress stays.',[['Update',start]],upd.news);
   };
-  upd.gate('ask');
+  if(auto)start();else upd.gate('ask'); // igralec je posodobitev potrdil že v igri
 }
 function preBoot(){
   if(!inApp()||navigator.onLine===false){boot(0);return;}

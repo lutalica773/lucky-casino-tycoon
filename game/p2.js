@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.6.1';
+const VERSION='2.6.2';
 const CHANGES=[
+  {v:'2.6.2',t:['New: the update message shows what changed','Fixed: updates now work without a new app or a restart','Fixed: the update message comes on the loading screen']},
   {v:'2.6.1',t:['Updates are now installed on the loading screen, before the game opens']},
   {v:'2.6',t:['The game tells you about a new version while you play, no restart needed','New Update button, and CHECK in Settings','One-tap updates need the new app version']},
   {v:'2.5',t:['New players get a guided start that shows how to build and what every button does','You can replay it any time: open Settings and tap Tutorial']},
