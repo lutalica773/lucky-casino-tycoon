@@ -81,6 +81,11 @@ public class MainActivity extends Activity {
       a.getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("notify", on).apply();
       if (on) a.runOnUiThread(new AskPermission(a));
     }
+    // "on", "off" ali "blocked" (vklopljena v igri, telefon pa jih ne dovoli)
+    @JavascriptInterface public String notifyState() { return !Reminder.wanted(a) ? "off" : Reminder.allowed(a) ? "on" : "blocked"; }
+    // poslje pravo obvestilo takoj, da se vidi, ali jih telefon prikaze
+    @JavascriptInterface public boolean testNotify() { return Reminder.show(a, 0); }
+    @JavascriptInterface public void notifySettings() { a.runOnUiThread(new OpenSettings(a)); }
   }
 
   static class AskPermission implements Runnable {
@@ -89,12 +94,26 @@ public class MainActivity extends Activity {
     public void run() {
       if (Reminder.allowed(a)) return;
       if (android.os.Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-      else a.toast("Allow notifications for this app in your phone settings");
+      else new OpenSettings(a).run();
+    }
+  }
+
+  static class OpenSettings implements Runnable {
+    final MainActivity a;
+    OpenSettings(MainActivity a) { this.a = a; }
+    public void run() {
+      a.toast("Allow notifications for this app");
+      try {
+        android.content.Intent i = android.os.Build.VERSION.SDK_INT >= 26
+          ? new android.content.Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", a.getPackageName())
+          : new android.content.Intent("android.settings.APPLICATION_DETAILS_SETTINGS", android.net.Uri.parse("package:" + a.getPackageName()));
+        a.startActivity(i);
+      } catch (Exception ignored) {}
     }
   }
 
   @Override public void onRequestPermissionsResult(int code, String[] names, int[] res) {
-    if (code == 1 && !Reminder.allowed(this)) toast("Allow notifications for this app in your phone settings");
+    if (code == 1 && !Reminder.allowed(this)) new OpenSettings(this).run();
   }
 
   String readGame() {

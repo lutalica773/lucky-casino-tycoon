@@ -11,8 +11,11 @@ public class Reminder extends BroadcastReceiver {
   static final String CHANNEL = "news";
   static final long HOUR = 3600000L;
   // ure po izhodu; po 2 urah odsotnosti legendarni avto res pride takoj, po 8 urah casino res neha sluziti
-  static final int[] AFTER = {3, 8, 26, 72};
+  static final int[] AFTER = {1, 3, 8, 26, 50, 74};
   static final String[][][] TEXT = {
+    {{"Your casino is making money", "The vault is filling up. Come back and put your cash to work!"},
+     {"You are missing a chance to earn more", "Your guests keep paying. Collect the cash and buy the next upgrade."},
+     {"The tables are hot right now", "Your earnings are waiting in the vault. Collect them!"}},
     {{"A legendary car is near your casino!", "Open the game and catch it before it drives away."},
      {"Engines are roaring outside", "A legendary car is about to pass your casino. Will you catch it?"},
      {"You are about to miss a legendary car", "Tap it in time for extra cash and a new page in your collection."}},
@@ -22,6 +25,8 @@ public class Reminder extends BroadcastReceiver {
     {{"A big opportunity is slipping away", "Your cash could already be a new upgrade. Put it to work!"},
      {"The high rollers are asking for you", "Your casino is waiting, and so is your cash."},
      {"One upgrade could change everything", "Your earnings are ready to spend."}},
+    {{"Your rivals are not sleeping", "Collect your cash and upgrade before they catch up."},
+     {"Your guests are asking where the boss is", "The vault is full. Collect it and get the casino earning again."}},
     {{"Your casino misses its boss", "The vault is full and a legendary car is on its way."},
      {"Is the casino closed?", "Your guests would love to see you back. Your cash is safe."}}
   };
@@ -30,16 +35,18 @@ public class Reminder extends BroadcastReceiver {
     NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     return m != null && m.areNotificationsEnabled();
   }
-  static boolean enabled(Context c) {
-    return c.getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("notify", false) && allowed(c);
+  // Od Androida 13 je dovoljenje igralceva izrecna izbira, zato zadosca, dokler jih v igri ne izklopi.
+  static boolean wanted(Context c) {
+    return c.getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("notify", Build.VERSION.SDK_INT >= 33 && allowed(c));
   }
+  static boolean enabled(Context c) { return wanted(c) && allowed(c); }
 
-  // Casi obvestil: samo med 9. in 21. uro in vsaj 3 ure narazen.
+  // Casi obvestil: samo med 9. in 21. uro in vsaj 2 uri narazen.
   static long[] times(long now, TimeZone tz) {
     long[] out = new long[AFTER.length];
     long prev = 0;
     for (int i = 0; i < AFTER.length; i++) {
-      long t = Math.max(now + AFTER[i] * HOUR, prev == 0 ? 0 : prev + 3 * HOUR);
+      long t = Math.max(now + AFTER[i] * HOUR, prev == 0 ? 0 : prev + 2 * HOUR);
       Calendar k = Calendar.getInstance(tz);
       k.setTimeInMillis(t);
       int h = k.get(Calendar.HOUR_OF_DAY);
@@ -59,15 +66,24 @@ public class Reminder extends BroadcastReceiver {
   }
 
   static void schedule(Context c) {
+    long now = System.currentTimeMillis();
+    c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().putLong("left", now).apply();
+    plan(c, now);
+  }
+
+  // left = kdaj je igralec odsel; ze minuli casi se ob ponovnem zagonu telefona preskocijo
+  static void plan(Context c, long left) {
     if (!enabled(c)) return;
+    long now = System.currentTimeMillis();
     try {
       AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-      long[] t = times(System.currentTimeMillis(), TimeZone.getDefault());
-      for (int i = 0; i < t.length; i++) m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t[i], intent(c, i));
+      long[] t = times(left, TimeZone.getDefault());
+      for (int i = 0; i < t.length; i++) if (t[i] >= now) m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t[i], intent(c, i));
     } catch (Exception ignored) {}
   }
 
   static void cancel(Context c) {
+    c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().remove("left").apply();
     try {
       AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
       for (int i = 0; i < AFTER.length; i++) m.cancel(intent(c, i));
@@ -76,13 +92,22 @@ public class Reminder extends BroadcastReceiver {
   }
 
   @Override public void onReceive(Context c, Intent in) {
-    int i = in.getIntExtra("i", 0);
-    if (!enabled(c) || i < 0 || i >= TEXT.length) return;
+    if (in.getAction() != null) { // telefon je bil znova zagnan ali aplikacija posodobljena
+      long left = c.getSharedPreferences("app", Context.MODE_PRIVATE).getLong("left", 0);
+      if (left > 0) plan(c, left);
+      return;
+    }
+    if (enabled(c)) show(c, in.getIntExtra("i", 0));
+  }
+
+  static boolean show(Context c, int i) {
+    if (!allowed(c) || i < 0 || i >= TEXT.length) return false;
     String[] t = TEXT[i][(int) (Math.random() * TEXT[i].length)];
     NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     Notification.Builder b;
     if (Build.VERSION.SDK_INT >= 26) {
       m.createNotificationChannel(new NotificationChannel(CHANNEL, "Casino news", NotificationManager.IMPORTANCE_DEFAULT));
+      if (m.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
       b = new Notification.Builder(c, CHANNEL);
     } else b = new Notification.Builder(c);
     PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -91,5 +116,6 @@ public class Reminder extends BroadcastReceiver {
       .setColor(0xFFD8203A).setContentTitle(t[0]).setContentText(t[1])
       .setStyle(new Notification.BigTextStyle().bigText(t[1])).setContentIntent(open).setAutoCancel(true);
     m.notify(1, b.build());
+    return true;
   }
 }

@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.1';
+const VERSION='2.2';
 const CHANGES=[
+  {v:'2.2',t:['Reminders come sooner: the first one an hour after you leave','Settings show if reminders work, with a test button','Reminders need the new app version: open Settings to get it','New: build and upgrade a second parking lot across the street','Guests cross the street at a traffic light','Numbers on the floor are gone']},
   {v:'2.1',t:['New welcome back window: see how long you were away and collect your earnings','New loading screen, and guests are already inside when the game opens','Legendary cars wait while a window is open','Fixed: extra helpers walked through rooms, and a boost could double all earnings from your time away']},
   {v:'2.0.2',t:['Collected cash no longer flashes on the floor','Jackpot wheel is smaller and turns smoothly, roulette too','Helpers walk around the casino instead of chasing cash','You can now spend up to 30 chips per hour and 100 per day, and cash packs are smaller']},
   {v:'2.0.1',t:['The location list now shows all 12 worlds, not only the next few']},
@@ -102,6 +103,8 @@ const maxLvl=()=>Math.min(50,10+5*(S?S.world:1)), GATE_PRICE=30;
 const worldPrice=()=>Math.pow(1.5,S.world-1)*(1+.3*Math.pow(S.world-1,.7));
 const LOT={x0:18.4,x1:26,y0:11,y1:20.8};
 const SPOT=[];for(let k=0;k<7;k++)SPOT.push([18.95,12.55+k*1.15]);for(let k=0;k<7;k++)SPOT.push([24.05,12.55+k*1.15]);
+// drugo parkirišče čez cesto: vsaka stopnja doda 2 mesti in 3 goste
+const P2MAX=9,park2Cost=l=>Math.round(1e6*Math.pow(3,l));
 const PARKMAX=8,parkCost=l=>Math.round(800*Math.pow(2.5,l-1));
 const WORLDS=[
  {name:'Snow Land',ic:'🏔️',tx:'Snowy winter with falling snow.',bg:'#e6eff7',greens:['#eef4fa','#e6eff7','#f4f8fc','#dfe9f3'],dry:['#cdd9e6','#c5d2e0'],blade:['#b4c4d6','#ffffff'],bladeD:['#aab8c8','#e8f0f8'],pathBase:'#aeb4c0',path:['#d6d9e0','#dde0e7','#cfd3db','#e2e5ec','#c9cdd6'],pond:['#aee0f2','#bde8f7'],flowers:0,tree:['#2f6f4a','#3a7f55'],pine:'#2a6b45',snow:1},
@@ -141,7 +144,7 @@ const VAULT=8; // toliko ur casino služi brez igralca
 let guests=[],staff=[],clock=0,spawnT=1,saveT=0;
 const CAM0=[10,20.4];
 function freshState(){
-  return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
+  return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
     g:{staff:0,ticket:0},spent:[0,0,0,0],legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,last:Date.now()};
 }
@@ -153,7 +156,7 @@ function load(){
     const d=JSON.parse(raw);
     if(!d||!d.slots||d.slots.length!==SLOTS.length)return;
     S.money=Math.max(0,Math.floor(+d.money||0));
-    S.open=!!d.open;S.gatePaid=+d.gatePaid||0;S.world=Math.max(1,d.world|0||1);S.park=Math.max(1,Math.min(PARKMAX,d.park|0||1));
+    S.open=!!d.open;S.gatePaid=+d.gatePaid||0;S.world=Math.max(1,d.world|0||1);S.park=Math.max(1,Math.min(PARKMAX,d.park|0||1));S.park2=Math.max(0,Math.min(P2MAX,d.park2|0));
     S.level=Math.max(1,d.level|0||1);S.xp=Math.max(0,+d.xp||0);
     S.slots=d.slots.map(s=>({built:!!s.built,level:Math.max(1,Math.min(maxLvl(),s.level|0||1)),paid:+s.paid||0,upPaid:+s.upPaid||0,cl:(s.cl|0)&3}));
     if(Array.isArray(d.piles)&&d.piles.length===S.piles.length)S.piles=d.piles.map(v=>Math.max(0,+v||0));
@@ -279,6 +282,7 @@ function buyGlobal(k){
   S.money-=c;S.g[k]++;sfx('up');addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
 }
 function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast('🅿 Parking expanded!');save();return true;}
+function buyPark2(){if(S.park2>=P2MAX)return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}
 function getTasks(){
   const a=[];
   if(!S.open)return a;
@@ -405,14 +409,15 @@ function freeAhead(c){
       const h=carLen(o)/2-.25,ca=Math.cos(o.a)*h,sa=Math.sin(o.a)*h;
       if(Math.hypot(o.x-x,o.y-y)<.62||Math.hypot(o.x+ca-x,o.y+sa-y)<.62||Math.hypot(o.x-ca-x,o.y-sa-y)<.62){c.by=o;return d-.35;}
     }
-    if(y<23)for(const g of guests){
-      if((g.state==='walk'||g.state==='leave')&&g.x>18&&Math.hypot(g.x-x,g.y-y)<.42)return d-.25;
+    if(y<23||y>28.4)for(const g of guests){
+      if((g.state==='walk'||g.state==='leave')&&!g.hold&&(y<23?g.x>18:g.y>28.9)&&Math.hypot(g.x-x,g.y-y)<.42)return d-.25;
     }
   }
   return 99;
 }
 // odhod: del avtov zavije desno (zahod), del levo čez cesto (vzhod)
 function driveOut(c,x,y){
+  if(isP2(c)){c.state='out';c.left=true;c.yield=0;c.res='';c.from='';c.no=0;c.passed=false;setPath(c,[[x,y],[OUT2,AI2],[OUT2,LANE_E],[ROAD_E,LANE_E]],5,false);return;}
   c.state='out';c.left=true;c.east=Math.random()<.45;c.res='';c.from='';c.no=0;c.passed=false;
   setPath(c,c.east?[[x,y],[OUT_X,LANE_E],[ROAD_E,LANE_E]]:[[x,y],[OUT_X,LANE_W],[ROAD_W,LANE_W]],5,false);
 }
@@ -421,6 +426,7 @@ function driveOut(c,x,y){
 const CROSS={WR:['EL'],WT:['EL','OL','OR'],EL:['WR','WT','OL'],ET:['OL'],OR:['WT'],OL:['WT','ET','EL']};
 let waitNo=0;
 function junction(c){
+  if(isP2(c)&&c.state!=='ambient')return 99;
   const L=carLen(c)/2;let d=99,mv='';
   if(c.state==='ambient')mv=c.fromW?'ET':'WT';
   else if(c.state==='drive')mv=c.fromW?'EL':'WR';
@@ -447,10 +453,66 @@ function junction(c){
   if(no)return Math.max(0,d);
   c.res=mv;return 99;
 }
+// ----- drugo parkirišče: uvoz in izvoz z bližnjega pasu, med vrstama enosmerna pot -----
+const LOT2={x0:2.8,x1:17.4,y0:28.9,y1:35.6},IN2=4,OUT2=16.2,AI2=32.2;
+// mesta se odpirajo od sredine navzven, izmenično v severni in južni vrsti
+const SPOT2=[];[0,-1,1,-2,2,-3,3,-4,4].forEach(k=>SPOT2.push([10.2+k*1.1,30.2],[10.2+k*1.1,34.2]));
+const isP2=o=>o.p2>=0;
+const inLot2=(x,y)=>x>=LOT2.x0&&x<=LOT2.x1&&y>=28.2&&y<=LOT2.y1;
+function freeSpot2(){
+  const used=new Set();guests.forEach(g=>{if(isP2(g))used.add(g.p2);});cars.forEach(c=>{if(isP2(c)&&!c.left)used.add(c.p2);});
+  for(let k=0;k<S.park2*2;k++)if(!used.has(k))return k;return -1;
+}
+function sendCar2(g){
+  const q=rndCar(),c=newCar(q[0],q[1]===4?0:q[1],-3),s=SPOT2[g.p2];let sx=FROM_W;
+  cars.forEach(o=>{if(moving(o)&&onLane(o,LANE_E)&&o.x<10)sx=Math.min(sx,o.x-2.4);});
+  c.p2=g.p2;c.fromW=true;setPath(c,[[sx,LANE_E],[IN2,LANE_E],[IN2,AI2],[s[0],AI2],s],.25,false);
+  c.v=4;c.guest=g;g.carObj=c;cars.push(c);
+}
+// vzvratno šele, ko na poti med vrstama ni nikogar, ki bi se mu zaletel
+const clear2=x=>!cars.some(o=>{if(!moving(o)||o.y<28.4||o.x>OUT2+.5)return false;if(x<7.5&&o.x<5.2&&o.y>28.6)return true;const m=o.v>.3&&o.x<x?1.6:0;return (Math.abs(o.y-AI2)<1.75&&o.x>x-3.3-m&&o.x<x+1.7)||(o.state==='back'&&Math.abs(o.x-x)<3.4);});
+// vključitev na cesto: počaka na vrzel; če je ni dolgo, ga avti na cesti spustijo
+function merge2(c){
+  const d=c.y-carLen(c)/2-28.3;
+  if(d<-.3||d>2.5||Math.abs(c.x-OUT2)>.4)return 99;
+  if(!cars.some(o=>o!==c&&moving(o)&&onLane(o,LANE_E)&&o.x>OUT2-9&&o.x<OUT2+2.4&&(o.x+carLen(o)/2>OUT2-1.7||(OUT2-1.7-o.x-carLen(o)/2)/Math.max(.01,o.v)<1.8)))return 99;
+  return Math.max(0,d);
+}
+// ----- prehod za pešce s semaforjem: 0 avti vozijo, 1 avti se ustavljajo, 2 pešci začnejo, 3 pešci končujejo -----
+const zeb={ph:0,t:9};
+const onRoad=g=>isP2(g)&&g.y>22.95&&g.y<27.95;
+const wantCross=(g,wp)=>isP2(g)&&!onRoad(g)&&Math.abs(wp[1]-g.y)>4.5&&(g.y>27.9||wp[1]>27.9);
+// avto je na prehodu ali tik pred njim in se ne more več ustaviti
+function onZebra(o){
+  if(!moving(o)||o.y<23||o.y>27.9)return false;
+  const L=carLen(o)/2,br=o.v*o.v/(2*BRAKE);
+  if(o.x+L>9&&o.x-L<11)return true;
+  const z=onLane(o,LANE_E)?8.75-o.x-L:onLane(o,LANE_W)?o.x-L-11.25:99;return o.v>.05&&z>-.2&&z<br;
+}
+function updateZebra(dt){
+  zeb.t+=dt;
+  const legNear=leg&&Math.abs(leg.x-10+leg.d*2)<8;
+  if(zeb.ph===0){if(zeb.t>11&&!legNear&&guests.some(g=>g.hold)){zeb.ph=1;zeb.t=0;}}
+  else if(zeb.ph===1){if(!legNear&&!cars.some(onZebra)){zeb.ph=2;zeb.t=0;}}
+  else if(zeb.ph===2){if(zeb.t>2.4){zeb.ph=3;zeb.t=0;}}
+  else if(!guests.some(onRoad)){zeb.ph=0;zeb.t=0;}
+}
+// razdalja do mesta, kjer mora avto na cesti počakati (prehod ali avto, ki se vključuje)
+function roadStop(c){
+  if(isP2(c)&&c.state==='drive'&&Math.abs(c.x-IN2)<.4&&c.y<31&&cars.some(o=>o.state==='back'&&isP2(o)&&SPOT2[o.p2][0]<7.5)){const z=30-c.y-carLen(c)/2;if(z>-.4)return Math.max(0,z);}
+  if(isP2(c)&&Math.abs(c.y-AI2)<.4&&c.state!=='back'){ // na parkirišču pusti vzvratno zapeljati avto pred seboj
+    let m=99;cars.forEach(o=>{if(o.state==='back'&&isP2(o)){const z=SPOT2[o.p2][0]-2.45-c.x-carLen(c)/2;if(z>-.4)m=Math.min(m,Math.max(0,z));}});return m;
+  }
+  const L=carLen(c)/2,E=onLane(c,LANE_E),W=onLane(c,LANE_W),br=c.v*c.v/(2*BRAKE);let d=99;
+  if(zeb.ph&&(E||W)){const z=E?8.75-c.x-L:c.x-L-11.25;if(z>-.2&&(z>=br-.15||zeb.ph>1))d=Math.max(0,z);}
+  if(E&&!isP2(c)&&cars.some(o=>isP2(o)&&o.state==='out'&&o.yield>4)){const z=OUT2-1.9-c.x-L;if(z>-.1&&z>=br-.15)d=Math.min(d,Math.max(0,z));}
+  return d;
+}
 let hold=null,ambT=1;
 // je v dovozu ob mestu y kdo, ki se pred vzvratnim avtom ne more več ustaviti
 function zoneBusy(y){return cars.some(o=>{if(!moving(o)||o.x<20.4||o.x>23.8)return false;const m=o.v>.3?1.4:0;return o.y>y-3.25-(o.state==='out'?m:0)&&o.y<y+2.35+(o.state==='drive'?m:0);});}
 function updateCars(dt){
+  updateZebra(dt);
   // iz parkirišča naenkrat vzvratno zapelje le en avto, ostali ga počakajo
   if(hold&&(hold.state==='out'||cars.indexOf(hold)<0))hold=null;
   // če se dovoz dolgo ne sprosti, ta avto spusti druge naprej in poskusi kasneje
@@ -465,6 +527,10 @@ function updateCars(dt){
   }
   const hy=hold?spotCenter(hold.spot)[1]:0;
   for(const c of cars){
+    if(c.state==='wantout'&&isP2(c)){
+      const q=SPOT2[c.p2];if(c.wait>=0&&clear2(q[0])){c.state='back';c.v=0;setPath(c,[q,[q[0],AI2],[q[0]-1.35,AI2]],.2,true);}
+      continue;
+    }
     if(c.state==='wantout'&&c.spot<0){ // iz garaže
       if(!cars.some(o=>moving(o)&&o.x<OUT_X+.5&&o.x>OUT_X-1&&o.y<GAR_OUT+3)){c.hide=false;c.v=1;driveOut(c,OUT_X,GAR_OUT);}
       continue;
@@ -475,7 +541,7 @@ function updateCars(dt){
       let free=99;
       // po dolgem čakanju najprej prezre pravila prednosti, šele nato druge aute
       if(c.force>0)c.force-=dt;
-      if(!(c.force>0&&c.tries>2))free=freeAhead(c);
+      if(!(c.force>0&&c.tries>2)||(isP2(c)&&c.y>27.5))free=freeAhead(c);
       if(!(c.force>0)){
         // pred zavojem čez izvozni pas počaka, da je prost
         const turn=c.y-(c.toY+1.2);
@@ -491,7 +557,11 @@ function updateCars(dt){
         if(c.state==='drive'&&c.x<IN_X+.3&&c.x>IN_X-.3&&c.toY<hy+2.4&&c.y>=hy+2.35)held=Math.min(held,c.y-(hy+2.4));
         if(c.state==='out'&&c.x>OUT_X-.3&&c.y<=hy-3.25)held=Math.min(held,hy-3.3-c.y);
       }
-      const gate=junction(c);
+      let gate=Math.min(junction(c),roadStop(c));
+      if(c.state==='out'&&isP2(c)){
+        const m=merge2(c);gate=Math.min(gate,m);c.yield=m<.15?c.yield+dt:m<99?c.yield:0;
+        if(onLane(c,LANE_E)&&c.x>OUT2+.6)c.state='ambient'; // naprej kot navaden avto na cesti
+      }
       free=Math.min(free,held,gate);
       // čakanje na vrsto je običajno; tudi za tistega, ki stoji za čakajočim
       c.direct=held<.1||gate<.1;let q=c;for(let k=0;k<12&&q&&!q.direct;k++)q=q.v<.05?q.by:null;c.patient=!!(q&&q.direct);
@@ -504,7 +574,7 @@ function updateCars(dt){
     if(c.s>=p.len-.02){
       c.s=p.len;placeCar(c);c.v=0;
       if(c.state==='drive'){
-        c.state='parked';if(c.spot<0)c.hide=true;
+        c.state='parked';if(c.spot<0&&!isP2(c))c.hide=true;
         if(c.guest)guestFromCar(c.guest);
       }else if(c.state==='back'){
         driveOut(c,c.x,c.y);
@@ -593,6 +663,7 @@ function legPic(o){ // slika za knjigo
 }
 
 function footPath(g){ // pot med avtom in pločnikom
+  if(isP2(g)){const q=SPOT2[g.p2],x=q[0]+.55,z=9.35+(g.ph/6)*1.3;return [[x,q[1]],[x,28.6],[z,28.35],[z,22.62]];}
   if(g.foot)return [[-1,22.62]];
   if(g.spot<0)return [[20.72,11.3],[FOOT_X,13],[FOOT_X,20.8],[21.05,21.5],[20.75,22.62]];
   const q=spotCenter(g.spot),y=q[1]+.56;
@@ -614,7 +685,11 @@ function spawnGuest(){
   if(!builtIdx().length)return;
   const g=newGuest(FOOT_X,13);
   // ob gneči na cesti ali polni garaži gost pride peš po pločniku
-  if(cars.filter(c=>c.state==='drive'&&c.y>23).length>=4||cars.filter(c=>c.state!=='ambient'&&!c.left).length>=38){
+  const k2=freeSpot2();
+  if(k2>=0&&Math.random()<.6&&cars.filter(c=>isP2(c)&&c.state==='drive'&&c.y<28.5).length<2){
+    g.p2=k2;S.piles[GATE]+=gateFee();g.state='drive';guests.push(g);sendCar2(g);return;
+  }
+  if(cars.filter(c=>c.state==='drive'&&c.y>23&&!isP2(c)).length>=4||cars.filter(c=>c.state!=='ambient'&&!c.left&&!isP2(c)).length>=38){
     g.foot=true;S.piles[GATE]+=gateFee();guests.push(g);guestFromCar(g);return;
   }
   const used=new Set(guests.map(x=>x.spot));cars.forEach(c=>{if(c.spot>=0&&!c.left)used.add(c.spot);});
@@ -647,7 +722,7 @@ function arrive(g){
 }
 const parkCap=()=>14+8*S.park;
 const roomCap=()=>22+7*builtIdx().length;
-const maxGuests=()=>Math.min(roomCap(),parkCap())+mkBonus(); // kampanje začasno dvignejo največje število gostov
+const maxGuests=()=>Math.min(roomCap(),parkCap())+3*S.park2+mkBonus(); // kampanje začasno dvignejo največje število gostov
 const MKT=[{n:'News',ic:'📰',gm:6,min:30,k:.25},{n:'Radio',ic:'📻',gm:10,min:60,k:.7},{n:'Social Media',ic:'❤️',gm:13,min:120,k:1.8},{n:'TV',ic:'📺',gm:16,min:240,k:4.5}];
 function mkBonus(){let b=0;const t=Date.now();MKT.forEach((m,i)=>{if((S.mk[i]||0)>t)b+=m.gm;});return b;}
 function incMin(){let r=0;SLOTS.forEach((s,i)=>{if(S.slots[i].built)r+=cap(i)*incRide(i)/dur(i)*60;});return r;}
@@ -671,7 +746,7 @@ function autoCollect(dt){
 }
 function clampCam(){
   const fy=H*0.52,w=screenToWorld(W/2,fy,0);
-  const cx=clamp(w[0],6,16),cy=clamp(w[1],6.5,17.5);
+  const cx=clamp(w[0],6,16),cy=clamp(w[1],6.5,30);
   if(cx!==w[0]||cy!==w[1]){const p=P(cx,cy,0);cam.x=W/2-p[0]*cam.z;cam.y=fy-p[1]*cam.z;}
   cam.y=Math.min(cam.y,(GOY-10)*cam.z); // ne čez zgornji rob narisanih tal
 }
@@ -719,7 +794,8 @@ function update(dt){
     if(g.state==='walk'||g.state==='leave'){
       const wp=g.path[0];
       if(!wp){arrive(g);continue;}
-      const dx=wp[0]-g.x,dy=wp[1]-g.y,d=Math.hypot(dx,dy),step=g.spd*dt;
+      g.hold=wantCross(g,wp)&&zeb.ph!==2;if(g.hold)continue;
+      const dx=wp[0]-g.x,dy=wp[1]-g.y,d=Math.hypot(dx,dy),step=g.spd*dt*(onRoad(g)?1.9:1);
       if(d<=step){g.x=wp[0];g.y=wp[1];g.path.shift();if(!g.path.length)arrive(g);}
       else{g.x+=dx/d*step;g.y+=dy/d*step;}
     }
@@ -1168,6 +1244,33 @@ function drawStreet(){
   // prehod za pešce pred vhodom
   poly([P(9.1,23.3),P(10.9,23.3),P(10.9,27.7),P(9.1,27.7)],'#565963');
   for(let k=0;k<8;k++){const y=23.4+k*.54;poly([P(9.2,y),P(10.8,y),P(10.8,y+.28),P(9.2,y+.28)],'rgba(255,255,255,.72)');}
+}
+function drawLot2(){
+  const q=[P(LOT2.x0,28),P(LOT2.x1,28),P(LOT2.x1,LOT2.y1),P(LOT2.x0,LOT2.y1)];
+  if(!seen(q[3][0],q[0][1]-20,q[1][0],q[2][1]+20))return;
+  const w='rgba(255,255,255,.75)',R=(x0,y0,x1,y1,c)=>poly([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],c);
+  if(!S.park2){ // prazna parcela
+    R(LOT2.x0,LOT2.y0+.2,LOT2.x1,LOT2.y1,'rgba(120,85,45,.38)');
+    ctx.strokeStyle='#ffc400';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.beginPath();[[3,29.3],[17.2,29.3],[17.2,35.4],[3,35.4]].forEach((c,k)=>{const p=P(c[0],c[1]);k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+    return;
+  }
+  R(LOT2.x0-.12,LOT2.y0-.02,LOT2.x1+.12,LOT2.y1+.12,'#9a9da5');R(LOT2.x0,LOT2.y0,LOT2.x1,LOT2.y1,'#565963');
+  [IN2,OUT2].forEach(x=>{R(x-.95,27.9,x+.95,29,'#565963');});
+  // še nezgrajena mesta so zelenica
+  const n=S.park2*2;
+  SPOT2.forEach((s,k)=>{const y0=s[1]<32?29:33.25,y1=s[1]<32?31.15:35.5;
+    if(k>=n){R(s[0]-.53,y0,s[0]+.53,y1,WT.greens[k&3]);return;}
+    ctx.strokeStyle=w;ctx.lineWidth=2;ctx.beginPath();[-.55,.55].forEach(o=>{const a=P(s[0]+o,y0+.05),b=P(s[0]+o,y1);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);});ctx.stroke();});
+  // puščice za smer vožnje in ustavna črta
+  const arrow=(x,y,dx,dy)=>{const a=P(x-dx*.45,y-dy*.45),b=P(x+dx*.2,y+dy*.2);line(a,b,w,3);poly([P(x+dx*.55,y+dy*.55),P(x+dx*.15-dy*.2,y+dy*.15-dx*.2),P(x+dx*.15+dy*.2,y+dy*.15+dx*.2)],w);};
+  arrow(IN2,30,0,1);arrow(7.5,AI2,1,0);arrow(13,AI2,1,0);arrow(OUT2,30.6,0,-1);R(OUT2-.7,28.98,OUT2+.7,29.12,w);
+}
+// semafor za pešce ob prehodu
+function crossLight(x,y){
+  const b=P(x,y,0),t=P(x,y,1.35),go=zeb.ph===2;line(b,t,'#2b2f38',3);
+  ctx.fillStyle='#1a1d25';rr(t[0]-5,t[1]-9,10,18,3);ctx.fill();
+  ctx.fillStyle=go?'#4a1a1a':'#ff4a3a';ctx.beginPath();ctx.arc(t[0],t[1]-4,3,0,6.3);ctx.fill();
+  ctx.fillStyle=go?'#4dff6a':'#1a4a22';ctx.beginPath();ctx.arc(t[0],t[1]+4,3,0,6.3);ctx.fill();
 }
 function drawPondShimmer(){
   const o=P(1,19);if(!seen(o[0]-100,o[1]-60,o[0]+100,o[1]+60))return;
