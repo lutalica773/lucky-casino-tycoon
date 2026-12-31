@@ -25,10 +25,10 @@ canvas{display:block;width:100%;height:100%}
 #incbar{flex:1.4}
 #coinbar{flex:.85}
 @media (max-width:390px){#hud{gap:4px}#hud .bar b{font-size:12px;padding-right:4px}#hud .bar i{font-size:12px;margin-left:3px}}
-@media (max-width:345px){#hud{gap:3px;padding-left:5px;padding-right:5px}#gear{width:28px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{font-size:10.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:10px}}
+@media (max-width:345px){#hud{gap:3px;padding-left:5px;padding-right:5px}#gear{width:28px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{white-space:nowrap;font-size:10.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:10px}}
 #cashwrap{position:relative;flex:1.35;min-width:0}
 #cashwrap .bar{width:100%}
-#guestbox{position:absolute;left:4px;right:0;top:30px;height:22px;background:rgba(29,40,82,.9);border-radius:0 0 8px 8px;color:#f2f2ff;font-weight:800;font-size:12px;text-align:right;padding-right:8px;line-height:24px;box-sizing:border-box}
+#guestbox{white-space:nowrap;position:absolute;left:4px;right:0;top:30px;height:22px;background:rgba(29,40,82,.9);border-radius:0 0 8px 8px;color:#f2f2ff;font-weight:800;font-size:12px;text-align:right;padding-right:8px;line-height:24px;box-sizing:border-box}
 #quest{position:fixed;left:50%;top:calc(124px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(74%,340px);background:rgba(70,58,44,.78);border-radius:12px;display:flex;align-items:center;gap:8px;padding:5px 10px;box-sizing:border-box;pointer-events:auto;cursor:pointer;color:#fff}
 #quest.hide{display:none}
 #quest .qi{font-size:18px;line-height:1;width:24px;text-align:center;flex:none}
@@ -100,7 +100,10 @@ canvas{display:block;width:100%;height:100%}
 #tut button{border:0;border-radius:12px;padding:10px 14px;min-height:44px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
 #tut .skip{background:none;color:#7a6a4a;text-decoration:underline;padding:10px 4px}
 #tut .next{background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;min-width:104px}
-body.tut #toast,body.tut #quest,body.tut #qbtn{display:none}
+body.tut #toast,body.tut #quest{display:none}
+body:not(.newbie) #qbtn{display:none}
+body:not(.newbie) #boost{top:34%}
+body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #confirm{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:18px}
 #confirm .cbox{background:#fff8e8;color:#2a2418;border-radius:16px;padding:16px;width:100%;max-width:340px}
 #confirm b{font-size:19px}
@@ -229,7 +232,7 @@ body.tut #toast,body.tut #quest,body.tut #qbtn{display:none}
 <div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="ver" id="splV"></div></div>
 <script>window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
-  var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Upgrade every room to its top level to move to a new world.'],n=Math.floor(Math.random()*tips.length);
+  var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Max out all rooms, both parking lots and the garage to move to a new world.'],n=Math.floor(Math.random()*tips.length);
   // nočno mesto z osvetljenimi okni in padajoči žetoni
   (function(){var q=7,h='',R=function(){q=(q*16807)%2147483647;return q/2147483647;};
     [['#5a1a55',70,70,.25],['#2a0d36',30,75,.5]].forEach(function(l){for(var x=-10;x<410;){var w=24+R()*26,t=l[1]+R()*l[2];h+='<rect x="'+x.toFixed(1)+'" y="'+t.toFixed(1)+'" width="'+w.toFixed(1)+'" height="220" fill="'+l[0]+'"/>';
@@ -273,7 +276,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <div id="side"><div><button id="bSt" type="button">📈</button><button id="bMi" type="button">📋<em id="mDot">!</em></button><button id="bCar" type="button" aria-label="Car collection">🏎️</button></div><div><button id="bMk" type="button">📣</button><button id="bLo" type="button">📍</button><button id="bFl" type="button">🏠</button></div></div>
 <button id="mgr" type="button">🛎️ Services</button>
 <button id="rep" type="button" style="position:fixed;left:6px;bottom:6px;z-index:5;border:0;border-radius:12px;padding:6px 9px;font-weight:800;font-size:12px;background:#ffffffcc;color:#222">📨 Report</button>
-<button id="legb" type="button">🏎️ <b></b><span>Tap to look</span></button>
+<button id="legb" type="button">🏎️ <b></b><span>Tap the car to catch it!</span></button>
 <button id="upd" type="button"></button>
 <div id="toast"></div>
 <div id="panel"></div>
@@ -288,7 +291,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <li><b>Level up</b> to unlock new rooms. The ⚡ button doubles income for 30 seconds.</li>
 <li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them, up to 30 per hour and 100 per day.</li>
 <li><b>Legendary cars 🏎️</b> drive past every few minutes. Tap one to win cash and add it to your collection.</li>
-<li><b>Next world:</b> upgrade every room to its top level (15 in the first world), then tap 📍 to move on. Each world pays more, but it is harder and has more levels. Rooms and cash start over.</li>
+<li><b>Next world:</b> upgrade every room (level 15 in the first world), both parking lots and the second garage to the top level, then tap 📍 to move on. Each world pays more, but it is harder and has more levels. Rooms and cash start over.</li>
 </ol>
 <button id="hclose" type="button">Got it</button>
 </div></div>

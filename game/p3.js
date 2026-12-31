@@ -269,14 +269,14 @@ function drawOverlays(){
     ctx.fillStyle='rgba(20,30,50,.85)';rr(b2[0]-h2,b2[1]-13,h2*2,26,13);ctx.fill();ctx.strokeStyle=S.park2?'#5ad6e8':'#ffc400';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle=S.park2?'#8fe8f4':'#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t2,b2[0],b2[1]+1);
     });
-    if(S.park2<P2MAX&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
+    if(S.park2<p2Max()&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
     if(S.park2){ // napis druge garaže
       const g2=S.gar2?P(.2,32.2,2.15):P(.2,32.2,.1),t3=S.gar2?'Lv '+S.gar2:'GARAGE  💵 '+fmt(gar2Cost(0)),h3=S.gar2?28:74;
       cached(gar2Pix,t3,g2[0]-h3-3,g2[1]-17,g2[0]+h3+3,g2[1]+17,()=>{
       ctx.fillStyle='rgba(20,30,50,.85)';rr(g2[0]-h3,g2[1]-13,h3*2,26,13);ctx.fill();ctx.strokeStyle=S.gar2?'#5ad6e8':'#ffc400';ctx.lineWidth=2;ctx.stroke();
       ctx.fillStyle=S.gar2?'#8fe8f4':'#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t3,g2[0],g2[1]+1);
       });
-      if(S.gar2<G2MAX&&S.money>=gar2Cost(S.gar2))upArrow(g2[0]+h3+14,g2[1]);
+      if(S.gar2<g2Max()&&S.money>=gar2Cost(S.gar2))upArrow(g2[0]+h3+14,g2[1]);
     }
   }
 }
@@ -460,24 +460,12 @@ function missions(){
   // po zadnji nalogi se nadaljuje vsakih 2000 gostov, da žetonov nikoli ne zmanjka
   for(let n=5000;;n+=2000){const id='serv'+n;if(S.claimed[id])continue;if(S.claimed.serv3000)L.push({id:id,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:15});break;}
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
-  [1,3,6,9].forEach((k,q)=>L.push({id:'lot2'+k,t:'Across the Street',d:k===1?'Build the second parking lot.':'Upgrade the second parking lot to level '+k+'.',n:k,v:S.park2,r:10+q*8}));
-  [1,3,5].forEach((k,q)=>L.push({id:'gar2'+k,t:'Second Garage',d:k===1?'Build the garage at the second parking lot.':'Upgrade the second garage to level '+k+'.',n:k,v:S.gar2,r:15+q*10}));
+  [1,3,6,9].forEach((k,q)=>k<=p2Max()&&L.push({id:'lot2'+k,t:'Across the Street',d:k===1?'Build the second parking lot.':'Upgrade the second parking lot to level '+k+'.',n:k,v:S.park2,r:10+q*8}));
+  [1,3,5].forEach((k,q)=>k<=g2Max()&&L.push({id:'gar2'+k,t:'Second Garage',d:k===1?'Build the garage at the second parking lot.':'Upgrade the second garage to level '+k+'.',n:k,v:S.gar2,r:15+q*10}));
   Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12,20,30,40,50].filter(n=>n<=maxLvl()).forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
 }
 // osnovni zaslužek brez pospeška
-// žetoni pospešijo igro, ne preskočijo je: največ 30 na uro in 100 na dan (čas teče od prvega nakupa)
-const CHIPLIM=[[30,3600e3,'this hour'],[100,86400e3,'today']]; // S.spent = [začetek ure, porabljeno, začetek dneva, porabljeno]
-function chipLimit(){
-  const n=Date.now();
-  return CHIPLIM.map((l,k)=>{const i=k*2;
-    if(S.spent[i]>n)S.spent[i]=n; // ura telefona je prestavljena nazaj
-    if(n-S.spent[i]>=l[1])S.spent[i+1]=0;
-    return {left:Math.max(0,l[0]-S.spent[i+1]),max:l[0],n:l[2],ms:S.spent[i+1]?S.spent[i]+l[1]-n:0};});
-}
-function chipSpend(c){const n=Date.now();chipLimit();CHIPLIM.forEach((l,k)=>{const i=k*2;if(!S.spent[i+1])S.spent[i]=n;S.spent[i+1]+=c;});S.chips-=c;}
-const waitTxt=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');};
-const chipWait=c=>{const w=chipLimit().filter(l=>l.left<c).map(l=>l.ms);return w.length?Math.max(...w):0;};
 const cashPack=min=>Math.max(500,Math.floor(incMin()/(boostOn()?2:1)*0.3*min));
 const SHOP=[
   {ic:'⚡',n:'Double income',d:()=>'x2 room income for 10 minutes.',c:10,f:()=>{S.boostUntil=Math.max(Date.now(),S.boostUntil)+600000;toast('⚡ Double income for 10 minutes!');}},
@@ -487,8 +475,7 @@ const SHOP=[
 function buyShop(k){
   const o=SHOP[k];if(!o)return;
   if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Complete missions to earn chips.');return;}
-  const w=chipWait(o.c);if(w){sfx('no');toast('Chip limit reached. Available in '+waitTxt(w)+'.');return;}
-  chipSpend(o.c);sfx('coin');o.f();save();
+  S.chips-=o.c;sfx('coin');o.f();save();
 }
 function refreshPanel(){
   if(!panel)return;
@@ -513,7 +500,7 @@ function refreshPanel(){
     h+='<div class="card"><div class="row"><div class="ri">✨</div><div class="rt"><b>Look: '+TIERS[q][1]+'</b><span>'+(!nx?'Best look unlocked.':nx[0]>ML?nx[1]+' look at level '+nx[0]+', in a later world.':nx[1]+' look at level '+nx[0]+'.')+'</span></div></div><div class="tiers">'+TIERS.map((x,k)=>'<i'+(k<=q?' class="on" style="background:'+TRIM[k]+'"':'')+'></i>').join('')+'</div></div>';}
     h+='<div class="nav"><button data-a="prev">◀</button>CHANGE FLOOR<button data-a="next">▶</button></div>';
   }else if(panel.t==='park'){
-    const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!isP2(g)&&!g.foot&&g.state!=='wait').length,l2=S.park2,m2=l2>=P2MAX;
+    const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!isP2(g)&&!g.foot&&g.state!=='wait').length,l2=S.park2,m2=l2>=p2Max();
     t='PARKING';
     h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>Parking lot</h2><p>More parking lets more guests visit. Extra cars use the garage.</p></div></div>'
      +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>GUEST CAP</small><b>'+(parkCap()+3*l2+4*S.gar2)+'</b></div>'
@@ -522,8 +509,8 @@ function refreshPanel(){
      +'<div class="ring" style="border-color:#3a78b0"><small>GARAGE</small><b>'+ug+'</b></div></div>'
      +'<div class="lb"><i style="width:'+Math.max(8,S.park/PARKMAX*100)+'%"></i><span>Level '+S.park+'</span><span>Level '+PARKMAX+'</span></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>'+(roomCap()<=parkCap()&&!mx?'Build more rooms first to use more parking.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>'
-     +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+P2MAX+')':'Build a second lot')+'</b><span>'+(m2?'All '+P2MAX*2+' spots are open.':(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
-    if(l2){const q=S.gar2,m3=q>=G2MAX;h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+G2MAX+')':'Build a second garage')+'</b><span>'+(m3?'Room for '+G2MAX*4+' cars.':(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
+     +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+p2Max()+')':'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
+    if(l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+g2Max()+')':'Build a second garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
   }else if(panel.t==='st'){
     t='STATISTICS';const im=incMin(),inl=guests.filter(g=>g.spot>=0||(isP2(g)&&!isG2(g))).length;
     h+='<div class="card"><div class="top"><div class="ic">📈</div><div><p>Here you can see the overall statistics of your casino and every gaming floor you acquired.</p></div></div></div>';
@@ -541,8 +528,8 @@ function refreshPanel(){
   }else if(panel.t==='shop'){
     t='CHIP SHOP';
     h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Earn chips by completing missions 📋 and spend them here.</p></div></div>'
-     +chipLimit().map(l=>'<div class="row"><div class="rt"><b>Left '+l.n+': '+l.left+' / '+l.max+'</b>'+(l.ms?'<span>Resets in '+waitTxt(l.ms)+'</span>':'')+'</div></div>').join('')+'</div><div class="card">';
-    SHOP.forEach((o,k)=>{const w=chipWait(o.c);h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c&&!w?'':' off')+'" data-a="shop'+k+'">'+(w?'WAIT<small>'+waitTxt(w)+'</small>':'BUY<small>🪙 '+o.c+'</small>')+'</button></div>';});
+     +'</div><div class="card">';
+    SHOP.forEach((o,k)=>{h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c?'':' off')+'" data-a="shop'+k+'">BUY<small>🪙 '+o.c+'</small></button></div>';});
     h+='</div>';
   }else if(panel.t==='caught'){
     const o=LEG.find(x=>x.id===panel.id),n=legCount();t=panel.isNew?'NEW CAR!':'CAUGHT!';
@@ -577,7 +564,7 @@ function refreshPanel(){
     for(let w=1;w<=Math.max(WORLDS.length,S.world+3);w++){ // vedno vsi svetovi
       const W0=WORLDS[(w-1)%WORLDS.length],st=w<S.world?'DONE':w===S.world?'CURRENT':w===S.world+1?'BUY':'LOCKED';
       h+='<div class="loc'+(st==='CURRENT'?' cur':'')+'"><div class="ic">'+W0.ic+'</div><div style="flex:1"><h3>'+w+'. '+worldName(w).toUpperCase()+'</h3><p>'+W0.tx+' Rooms go up to level '+Math.min(50,10+5*w)+'.</p><span class="pill">Income: x'+Math.pow(1.5,w-1).toFixed(2)+'</span><div style="margin-top:8px">'
-       +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p>Upgrade every room to level '+maxLvl()+' first.</p>'):'<span class="tag" style="background:'+(st==='CURRENT'?'#c76a00':st==='DONE'?'#2b8a14':'#555')+'">'+st+'</span>')+'</div></div></div>';
+       +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p><b>Still to do:</b><br>'+worldNeeds().join('<br>')+'</p>'):'<span class="tag" style="background:'+(st==='CURRENT'?'#c76a00':st==='DONE'?'#2b8a14':'#555')+'">'+st+'</span>')+'</div></div></div>';
     }
   }else if(panel.t==='fl'){
     t='FLOOR PLANNER';
@@ -598,6 +585,10 @@ function refreshPanel(){
   const full='<div class="ph"><h1>'+t+'</h1><button class="x" data-a="close">✕</button></div>'+h;
   if(full!==pkey){pkey=full;$('panel').innerHTML=full;}
 }
+// dokler je prst na oknu, se vsebina ne zamenja, sicer bi se dotik gumba izgubil
+let pressT=0,pressH=0;const pressed=()=>performance.now()-pressT<1500;
+$('panel').addEventListener('pointerdown',()=>{clearTimeout(pressH);pressT=performance.now();});
+['pointerup','pointercancel'].forEach(n=>window.addEventListener(n,()=>{if(pressT){clearTimeout(pressH);pressH=setTimeout(()=>{pressT=0;},60);}},true));
 $('panel').addEventListener('click',e=>{
   const b=e.target.closest?e.target.closest('[data-a]'):null;if(!b||!panel)return;
   const a=b.getAttribute('data-a');
@@ -657,12 +648,12 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{
   const fg=fingers.get(e.pointerId);if(fg){fg.x=e.clientX;fg.y=e.clientY;}
   if(pinch&&fingers.size===2){
-    const n=pinchState();zoomAt(pinch.x,pinch.y,n.d/pinch.d);
+    freeCam();const n=pinchState();zoomAt(pinch.x,pinch.y,n.d/pinch.d);
     cam.x+=n.x-pinch.x;cam.y+=n.y-pinch.y;pinch=n;return;
   }
   if(!drag.active||e.pointerId!==drag.id)return;
   if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12)tap.m=true;
-  if(tap.m){cam.x+=e.clientX-drag.x;cam.y+=e.clientY-drag.y;}
+  if(tap.m){freeCam();cam.x+=e.clientX-drag.x;cam.y+=e.clientY-drag.y;}
   drag.x=e.clientX;drag.y=e.clientY;
 });
 function up(e){
@@ -678,13 +669,23 @@ function up(e){
   if(hit)handleTap(e.clientX,e.clientY);
 }
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.08:1/1.08);},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();freeCam();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.08:1/1.08);},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('resize',()=>{if(S)resize();});
 $('boost').addEventListener('click',useBoost);
 // toliko kot še ena stopnja za vse sobe
 const worldCost=()=>SLOTS.reduce((s,sl)=>s+upCost(sl.type,maxLvl()-1),0);
-const worldReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=maxLvl());
+// kaj še manjka za selitev: vse sobe, parkirišče, drugo parkirišče in garaža morajo biti na najvišji stopnji
+const roomsReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=maxLvl());
+function worldNeeds(){
+  const L=[],n=SLOTS.filter((s,i)=>!(S.slots[i].built&&S.slots[i].level>=maxLvl())).length;
+  if(n)L.push('Rooms at level '+maxLvl()+': '+(SLOTS.length-n)+' / '+SLOTS.length);
+  if(S.park<PARKMAX)L.push('Parking: level '+S.park+' / '+PARKMAX);
+  if(S.park2<p2Max())L.push('Second lot: level '+S.park2+' / '+p2Max());
+  if(S.gar2<g2Max())L.push('Second garage: level '+S.gar2+' / '+g2Max());
+  return L;
+}
+const worldReady=()=>!worldNeeds().length;
 function clearRuntime(){
   zeb.ph=0;zeb.t=9;
   guests=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
@@ -700,7 +701,7 @@ function confirmBox(title,text,yes,fn,no){
   document.body.appendChild(o);
 }
 function askNextWorld(){
-  if(!worldReady()){toast('Upgrade every room to level '+maxLvl()+' first');return;}
+  if(!worldReady()){toast('Need: '+worldNeeds()[0]);return;}
   if(S.money<worldCost()){toast('Next world costs 💵 '+fmt(worldCost()));return;}
   confirmBox('Move to '+worldName(S.world+1)+'?',
     'Your rooms and cash start over. You keep your level, chips, ticket price and parking, and every room earns 1.5x more. Prices are higher there and rooms go up to level '+Math.min(50,15+5*S.world)+'.','Move',nextWorld);
@@ -710,14 +711,15 @@ function nextWorld(){
   S.world++;S.money=Math.round(500*worldPrice());
   S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
   S.piles=new Array(SLOTS.length+1).fill(0);
-  clearRuntime();closePanel();centerCam();save();fxBurst(CAM0[0],CAM0[1],60);
+  legCam=null;clearRuntime();closePanel();centerCam();save();fxBurst(CAM0[0],CAM0[1],60);
   toast('🌍 World '+S.world+' · '+worldName(S.world)+'! Income x'+Math.pow(1.5,S.world-1).toFixed(2));
 }
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
   if($('away'))$('away').remove();
-  S=freshState();gkey='';leg=null;legBanner(false);
-  clearRuntime();closePanel();centerCam();save();toast('Game reset');
+  S=freshState();gkey='';leg=legCam=null;legBanner(false);
+  clearRuntime();closePanel();centerCam();save();
+  try{localStorage.removeItem(HELPKEY);}catch(e){}questBtn();startTut(); // nova igra se začne z vodičem
 }
 // ---------- zaslužek v odsotnosti ----------
 const VAULTPIC=(()=>{
@@ -768,9 +770,10 @@ function showNews(){
   let old=null;try{old=localStorage.getItem(VERKEY);localStorage.setItem(VERKEY,VERSION);}catch(e){return;}
   if(old!==VERSION&&helpSeen())openPanel({t:'news'});
 }
+function questBtn(){document.body.classList.toggle('newbie',!helpSeen());}
 function helpSeen(){try{return !!localStorage.getItem(HELPKEY);}catch(e){return false;}}
 function openHelp(){endDrag();$('hnow').textContent=questInfo()[1];$('help').classList.add('on');}
-function closeHelp(){$('help').classList.remove('on');$('qdot').style.display='none';try{localStorage.setItem(HELPKEY,'1');}catch(e){}}
+function closeHelp(){$('help').classList.remove('on');try{localStorage.setItem(HELPKEY,'1');}catch(e){}questBtn();}
 $('qbtn').addEventListener('click',openHelp);
 $('quest').addEventListener('click',openHelp);
 $('hclose').addEventListener('click',closeHelp);
@@ -799,7 +802,7 @@ const TUT=[
   {ic:'📋',t:'Missions',d:'Finish missions and collect chips. A red number means a reward is waiting.',el:'#bMi',all:1},
   {ic:'🏎️',t:'Car collection',d:'Legendary cars drive past every few minutes. Tap one on the road to win cash and add it here.',el:'#bCar',all:1},
   {ic:'📣',t:'Marketing',d:'Pay for a campaign to bring more guests for a while.',el:'#bMk',all:1},
-  {ic:'📍',t:'Worlds',d:'When every room is at its top level, you can move to a new and harder world here.',el:'#bLo',all:1},
+  {ic:'📍',t:'Worlds',d:'When all rooms, both parking lots and the garage are at the top level, you can move to a new and harder world here.',el:'#bLo',all:1},
   {ic:'🏠',t:'Rooms',d:'A list of all rooms and the level that opens them.',el:'#bFl',all:1},
   {ic:'⚡',t:'Double income',d:'Tap this for 30 seconds of double income. Then it needs time to recharge.',el:'#boost',all:1},
   {ic:'🛎️',t:'Services',d:'Raise the ticket price so guests pay more at the entrance.',el:'#mgr',all:1},
@@ -822,7 +825,7 @@ function startTut(){
 }
 function endTut(){
   if(!tut)return;tut.o.remove();tut=null;document.body.classList.remove('tut');closePanel();endDrag();
-  $('qdot').style.display='none';try{localStorage.setItem(HELPKEY,'1');}catch(e){}
+  try{localStorage.setItem(HELPKEY,'1');}catch(e){}questBtn();
   if(!S.open)toast('Tap the gate to open the casino!');
 }
 function nextTut(){
@@ -958,14 +961,15 @@ function questInfo(){
   }
   if(S.g.ticket===0&&S.money>=GLOBALS.ticket.cost(0))return ['🎟','Tap 🛎️ Services to raise the ticket price'];
   for(let i=0;i<SLOTS.length;i++)if(!S.slots[i].built){return ['⭐','Reach level '+Tp(i).star+' for new rooms'];}
-  if(worldReady())return ['🌍','All rooms are at the top level. Tap 📍 to move to the next world'];
+  if(worldReady())return ['🌍','Everything is at the top level. Tap 📍 to move to the next world'];
+  if(roomsReady())return ['🅿️','Rooms are done! Tap a parking lot to upgrade it to the top level'];
   return ['⬆','Tap a room to upgrade it'];
 }
 const hv={};
 function setTxt(id,v){if(hv[id]!==v){$(id).textContent=v;hv[id]=v;}}
 function hud(){
   setTxt('money',fmt(S.money));setTxt('coins',S.chips);setTxt('gems',fmt(earnRate())+'/m');
-  if(panel&&(hv.pt=(hv.pt||0)+1)%2===0)refreshPanel();
+  if(panel&&(hv.pt=(hv.pt||0)+1)%2===0&&!pressed())refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
   {const all=worldReady(),e=$('nextw');
   const t=all?'🌍 World '+(S.world+1)+'<br>💵 '+fmt(worldCost()):'';
@@ -999,7 +1003,7 @@ function frame(t){
   try{update(dt);}catch(e){console.error(e);}
   fps(raw);frameN++;
   // pod odprtim oknom zadošča vsaka tretja slika; napisi se osvežijo vsako četrto
-  try{if(tut)tutCam(dt);else clampCam();tutPlace();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
+  try{if(softT>0)softT-=dt;if(tut)tutCam(dt);else if(!followLeg(dt))clampCam();tutPlace();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
   catch(e){console.error(e);ctx=mainCtx;for(let k=0;k<16;k++)ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
@@ -1031,7 +1035,7 @@ const BOOT=[
   ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);centerCam();}],
   ['Building the casino...',()=>{WT=wt();gkey=groundKey();buildGround();}],
   ['Welcoming the guests...',warmUp],
-  ['Opening the doors...',()=>{if(helpSeen())$('qdot').style.display='none';clampCam();render();hud();}]
+  ['Opening the doors...',()=>{questBtn();clampCam();render();hud();}]
 ];
 function boot(k){
   if(upd.ready&&!skipUpd){gateUpd(()=>boot(k));return;}

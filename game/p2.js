@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.6.2';
+const VERSION='2.7';
 const CHANGES=[
+  {v:'2.7',t:['New: the camera zooms in and follows a legendary car until you catch it','New: a prize car stands next to the jackpot wheel','Better: chips have no limits, spend them whenever you want','New: the next world also needs both parking lots and the garage at the top level','Fixed: some taps on buttons in open windows were lost','The top level of the second lot and garage grows with every world','The Quest button is only shown until the tutorial is finished, a reset starts the tutorial again','Better: cars leave the second parking lot sooner','Fixed: guest numbers were cut off on some phones','Fixed: boost and campaign timers after a phone clock change']},
   {v:'2.6.2',t:['New: the update message shows what changed','Fixed: updates now work without a new app or a restart','Fixed: the update message comes on the loading screen']},
   {v:'2.6.1',t:['Updates are now installed on the loading screen, before the game opens']},
   {v:'2.6',t:['The game tells you about a new version while you play, no restart needed','New Update button, and CHECK in Settings','One-tap updates need the new app version']},
@@ -113,6 +114,8 @@ const SPOT=[];for(let k=0;k<7;k++)SPOT.push([18.95,12.55+k*1.15]);for(let k=0;k<
 const P2MAX=9,park2Cost=l=>Math.round(1e6*Math.pow(3,l));
 // garaža ob drugem parkirišču: vsaka stopnja 4 avti in 4 gostje
 const G2MAX=5,gar2Cost=l=>Math.round(5e6*Math.pow(3.5,l));
+// najvišja stopnja drugega parkirišča in garaže raste s svetom, kot pri sobah; kar je že kupljeno, ostane
+const p2Max=()=>Math.min(P2MAX,Math.max(S.park2,3*S.world)),g2Max=()=>Math.min(G2MAX,Math.max(S.gar2,2*S.world-1));
 const PARKMAX=8,parkCost=l=>Math.round(800*Math.pow(2.5,l-1));
 const WORLDS=[
  {name:'Snow Land',ic:'🏔️',tx:'Snowy winter with falling snow.',bg:'#e6eff7',greens:['#eef4fa','#e6eff7','#f4f8fc','#dfe9f3'],dry:['#cdd9e6','#c5d2e0'],blade:['#b4c4d6','#ffffff'],bladeD:['#aab8c8','#e8f0f8'],pathBase:'#aeb4c0',path:['#d6d9e0','#dde0e7','#cfd3db','#e2e5ec','#c9cdd6'],pond:['#aee0f2','#bde8f7'],flowers:0,tree:['#2f6f4a','#3a7f55'],pine:'#2a6b45',snow:1},
@@ -153,7 +156,7 @@ const CAM0=[10,20.4];
 function freshState(){
   return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,gar2:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
-    g:{staff:0,ticket:0},spent:[0,0,0,0],legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,last:Date.now()};
+    g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,last:Date.now()};
 }
 function load(){
   S=freshState();
@@ -176,8 +179,8 @@ function load(){
     }
     S.chips=Math.max(0,+d.chips||0);S.serv=+d.serv||0;S.claimed=d.claimed&&typeof d.claimed==='object'?d.claimed:{};S.mk=d.mk&&typeof d.mk==='object'?d.mk:{};
     if(d.legs&&typeof d.legs==='object')LEG.forEach(o=>{const n=d.legs[o.id]|0;if(n>0)S.legs[o.id]=n;});S.legLast=String(d.legLast||'');S.legT=clamp(+d.legT||75,5,400);
-    if(Array.isArray(d.spent))S.spent=S.spent.map((v,k)=>Math.max(0,+d.spent[k]||0));
     S.boostUntil=+d.boostUntil||0;S.boostReadyAt=+d.boostReadyAt||0;S.last=+d.last||Date.now();
+    {const n=Date.now();S.boostReadyAt=Math.min(S.boostReadyAt,n+120000);MKT.forEach((m,i)=>{if(S.mk[i])S.mk[i]=Math.min(+S.mk[i]||0,n+m.min*60000);});}
     if(d.away&&+d.away.m>0)S.away={m:Math.floor(+d.away.m),s:Math.max(0,+d.away.s||0)};
     awayEarn((Date.now()-S.last)/1000);
   }catch(e){S=freshState();try{const bad=localStorage.getItem(KEY);if(bad)localStorage.setItem(KEY+'_backup',bad);}catch(_){}} // nečitljiv zapis shrani, preden ga nova igra prepiše
@@ -290,8 +293,8 @@ function buyGlobal(k){
   S.money-=c;S.g[k]++;sfx('up');addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
 }
 function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast('🅿 Parking expanded!');save();return true;}
-function buyGar2(){if(!S.park2||S.gar2>=G2MAX)return false;const c=gar2Cost(S.gar2);if(S.money<c)return false;S.money-=c;S.gar2++;sfx('build');addXp(4);fxBurst(1,32.2,40);toast(S.gar2===1?'🏢 Second garage is open!':'🏢 Second garage expanded!');save();return true;}
-function buyPark2(){if(S.park2>=P2MAX)return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}
+function buyGar2(){if(!S.park2||S.gar2>=g2Max())return false;const c=gar2Cost(S.gar2);if(S.money<c)return false;S.money-=c;S.gar2++;sfx('build');addXp(4);fxBurst(1,32.2,40);toast(S.gar2===1?'🏢 Second garage is open!':'🏢 Second garage expanded!');save();return true;}
+function buyPark2(){if(S.park2>=p2Max())return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}
 function getTasks(){
   const a=[];
   if(!S.open)return a;
@@ -519,8 +522,11 @@ function updateCars(dt){
     }
   }
   const hy=hold?spotCenter(hold.spot)[1]:0;
+  // drugo parkirišče: kdor na izhod čaka najdlje, ima po 40 s prednost pred ostalimi
+  let old2=null;cars.forEach(c=>{if(c.state==='wantout'&&isP2(c)&&c.wait>40&&(!old2||c.wait>old2.wait))old2=c;});
   for(const c of cars){
     if(c.state==='wantout'&&isP2(c)){
+      c.wait+=dt;if(old2&&c!==old2)continue;
       if(isG2(c)){ // iz garaže šele, ko je dovoz prazen
         if(!cars.some(o=>moving(o)&&o.x<7.6&&o.y>27.4)){c.hide=false;c.v=1;driveOut(c,.2,G2OUT);}
         continue;
@@ -642,7 +648,7 @@ function drawLeg(){
 function legTap(px,py){
   if(!leg)return false;
   const p=P(leg.x,leg.y,.3),d=Math.hypot(cam.x+p[0]*cam.z-px,cam.y+p[1]*cam.z-py);
-  if(d>Math.max(44,52*cam.z))return false;
+  if(d>Math.max(48,64*cam.z))return false;
   const o=leg.o,isNew=!S.legs[o.id],v=legCash(o,isNew);
   fxBurst(leg.x,leg.y,70);spawnCoins(leg.x,leg.y,16);
   S.legs[o.id]=(S.legs[o.id]|0)+1;S.money+=v;leg=null;legBanner(false);sfx('level');save();
@@ -650,7 +656,21 @@ function legTap(px,py){
 }
 function legBanner(on){const e=$('legb');e.classList.toggle('on',on);if(on)e.querySelector('b').textContent=S.legs[leg.o.id]?leg.o.n+' is back!':'Legendary car!';}
 // kamera na cesto, proti avtu
-function lookAtLeg(){if(!leg)return;closePanel();const p=P(clamp(leg.x+leg.d*2-8,6,16),17.5,0);cam.x=W/2-p[0]*cam.z;cam.y=H*.52-p[1]*cam.z;}
+function lookAtLeg(){if(!leg)return;closePanel();leg.free=false;}
+// Približa se avtu in mu sledi, dokler ni ujet ali ne odpelje, nato se vrne na prejšnji pogled. Premik s prstom sledenje prekine (napis ga vrne).
+let legCam=null,softT=0;
+const LEGZ=1.5,legY=()=>Math.max(H*.52,Math.min(H-85,300)); // na nizkem zaslonu pod napisom
+function freeCam(){if(legCam){legCam=null;softT=.7;}if(leg)leg.free=true;}
+function followLeg(dt){
+  if(!leg&&!legCam)return false;
+  if(leg&&!leg.free&&!legCam){if(drag.active||pinch)return false;legCam={w:screenToWorld(W/2,legY(),0),z:cam.z};}
+  if(!legCam)return false;
+  const t=leg?[clamp(leg.x+leg.d*.8,0,23),leg.y,Math.max(LEGZ,legCam.z)]:[legCam.w[0],legCam.w[1],legCam.z],c=screenToWorld(W/2,legY(),0),k=1-Math.exp(-dt*(leg?4.5:6));
+  const x=c[0]+(t[0]-c[0])*k,y=c[1]+(t[1]-c[1])*k;cam.z+=(t[2]-cam.z)*k;
+  const p=P(x,y,0);cam.x=W/2-p[0]*cam.z;cam.y=legY()-p[1]*cam.z;
+  if(!leg&&Math.hypot(t[0]-x,t[1]-y)<.05&&Math.abs(cam.z-t[2])<.01){cam.z=t[2];legCam=null;}
+  return true;
+}
 const legPics={};
 function legPic(o){ // slika za knjigo
   if(legPics[o.id])return legPics[o.id];
@@ -683,7 +703,8 @@ function spawnGuest(){
   const g=newGuest(FOOT_X,13);
   // ob gneči na cesti ali polni garaži gost pride peš po pločniku
   const k2=freeSpot2();
-  if(k2>=0&&Math.random()<.6&&cars.filter(c=>isP2(c)&&c.state==='drive'&&c.y<28.5).length<2){
+  // ko avti predolgo čakajo na izhod, drugo parkirišče nekaj časa ne sprejema novih
+  if(k2>=0&&Math.random()<.6&&!cars.some(c=>isP2(c)&&c.state==='wantout'&&c.wait>45)&&cars.filter(c=>isP2(c)&&c.state==='drive'&&c.y<28.5).length<2){
     g.p2=k2;S.piles[GATE]+=gateFee();g.state='drive';guests.push(g);sendCar2(g);return;
   }
   if(cars.filter(c=>c.state==='drive'&&c.y>23&&!isP2(c)).length>=4||cars.filter(c=>c.state!=='ambient'&&!c.left&&!isP2(c)).length>=38){
@@ -742,8 +763,9 @@ function autoCollect(dt){
   for(let i=0;i<S.piles.length;i++){const v=Math.floor(S.piles[i]);if(v>=1){earn(i,v);S.piles[i]-=v;}}
 }
 function clampCam(){
-  const fy=H*0.52,w=screenToWorld(W/2,fy,0);
-  const cx=clamp(w[0],clamp(6-(w[1]-20)*.75,0,6),16),cy=clamp(w[1],6.5,30);
+  const fy=H*0.52,w=screenToWorld(W/2,fy,0),s=softT>0?.15:1; // po prekinjenem sledenju se vrne mehko
+  let cx=clamp(w[0],clamp(6-(w[1]-20)*.75,0,6),16),cy=clamp(w[1],6.5,30);
+  cx=w[0]+(cx-w[0])*s;cy=w[1]+(cy-w[1])*s;
   if(cx!==w[0]||cy!==w[1]){const p=P(cx,cy,0);cam.x=W/2-p[0]*cam.z;cam.y=fy-p[1]*cam.z;}
   cam.y=Math.min(cam.y,(GOY-10)*cam.z); // ne čez zgornji rob narisanih tal
 }
@@ -1731,18 +1753,35 @@ function jackFace(){
   g.strokeStyle='rgba(90,50,10,.7)';g.lineWidth=.6;for(let k=0;k<12;k++){const a=k*Math.PI/6;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*JR,Math.sin(a)*JR);g.stroke();}
   jface.id=id;return jface.cv=c;
 }
+// glavna nagrada: legendarni avto se počasi vrti na podstavku, v vsakem svetu drug
+const PRIZE=[.98,.96];
+function drawPrize(x,y){
+  const o=LEG[(S.world-1)%LEG.length],s=.84;
+  const p=P(x,y,.16),g=ctx.createRadialGradient(0,0,3,0,0,30);g.addColorStop(0,'rgba(255,246,200,.55)');g.addColorStop(1,'rgba(255,246,200,0)');
+  ctx.save();ctx.translate(p[0],p[1]);ctx.save();ctx.scale(1,.5);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,30,0,6.3);ctx.fill();ctx.restore();
+  ctx.scale(s,s);drawCar({x:0,y:0,a:clock*.35,k:o.k,col:o.rainbow?hexHue(clock*40):o.col,acc:o.acc,brake:false,state:'parked'});ctx.restore();
+}
+function prizeSign(x,y){ // tablica pred avtom, čez vrv
+  const b=P(x+.62,y+.72,.12);ctx.save();ctx.translate(b[0],b[1]);ctx.fillStyle='#15151c';rr(-15,-12,30,12,3);ctx.fill();ctx.strokeStyle='#f2cf6a';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle='#ffe28a';ctx.font='900 8.5px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('WIN ME',0,-5.7,27);ctx.restore();
+}
 function roomJackpot(i,sl,r){
-  const x=sl.x,y=sl.y,run=r.running,n=cap(i),R=JR,wz=1.2,wy=y+.62,cx=sl.cx,t=_t,tr=trimNow();
+  const x=sl.x,y=sl.y,run=r.running,n=cap(i),R=JR,wz=1.2,wy=y+.62,cx=x+2.88,t=_t,tr=trimNow();
   if(!PART||PART===1){
   // oder
-  castShadow(x+.45,y+.2,3.1,.95,.3);lb(x+.45,y+.2,3.1,.95,0,.2,['#7a6650','#7a1a2c','#7a1a2c','#4a1f70',dk('#1a2248')][t]);
-  poly([P(x+.45,y+1.155,.06),P(x+3.55,y+1.155,.06),P(x+3.55,y+1.155,.14),P(x+.45,y+1.155,.14)],t===4?led(0):tr);
-  if(t>=3)[.52,3.2].forEach(a=>{lb(x+a,y+.3,.24,.24,.2,1.15,t===4?dk('#242e60'):'#6a3496');for(let k=0;k<4;k++){const e=P(x+a+.12,y+.545,.35+k*.22);ctx.fillStyle=((Math.floor(clock*5)+k)&1)?'#fffbd0':tr;ctx.beginPath();ctx.arc(e[0],e[1],1.8,0,6.3);ctx.fill();}const g=P(x+a+.12,y+.42,1.3);t===4?gem(g[0],g[1],5):chipLogo(g[0],g[1],5);});
+  castShadow(x+1.98,y+.2,1.86,.95,.3);lb(x+1.98,y+.2,1.86,.95,0,.2,['#7a6650','#7a1a2c','#7a1a2c','#4a1f70',dk('#1a2248')][t]);
+  poly([P(x+1.98,y+1.155,.06),P(x+3.84,y+1.155,.06),P(x+3.84,y+1.155,.14),P(x+1.98,y+1.155,.14)],t===4?led(0):tr);
+  if(t>=3)[2,3.58].forEach(a=>{lb(x+a,y+.3,.24,.24,.2,1.15,t===4?dk('#242e60'):'#6a3496');for(let k=0;k<4;k++){const e=P(x+a+.12,y+.545,.35+k*.22);ctx.fillStyle=((Math.floor(clock*5)+k)&1)?'#fffbd0':tr;ctx.beginPath();ctx.arc(e[0],e[1],1.8,0,6.3);ctx.fill();}const g=P(x+a+.12,y+.42,1.3);t===4?gem(g[0],g[1],5):chipLogo(g[0],g[1],5);});
+  // podstavek za nagradni avto
+  const px=x+PRIZE[0],py=y+PRIZE[1],q0=['#7a6650','#8a1f30','#8a1f30','#4a1f70',dk('#1a2248')][t];
+  oval(px+.12,py+.12,0,.92,.92,'rgba(8,10,24,.28)');for(let z=0;z<=5;z++)oval(px,py,z*.032,.86,.86,z<5?shade(q0,.62+z*.04):q0);
+  oval(px,py,.16,.86,.86,null,t===4?led(0):tr,2.4);oval(px,py,.16,.66,.66,shade(q0,1.25),shade(tr,.8),1);
   // stojalo
   [-.45,.45].forEach(o=>line(P(cx+o,wy,.2),P(cx+o*.12,wy,wz),shade(tr,.7),5));
   lb(cx-.6,wy-.12,1.2,.24,.2,.28,'#a87a26');
   }
   if(!PART||PART===2){
+  drawPrize(x+PRIZE[0],y+PRIZE[1]);
   // kolo v ravnini stene
   if(t===4)onWall(cx,wy-.14,wz,()=>{ctx.fillStyle='rgba(150,235,255,.2)';for(let k=0;k<12;k++){const a=k*Math.PI/6+clock*.4;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R+12,a,a+.24);ctx.closePath();ctx.fill();}});
   onWall(cx+.1,wy-.1,wz,()=>{ctx.fillStyle=shade(tr,.5);ctx.beginPath();ctx.arc(0,0,R+3,0,6.3);ctx.fill();});
@@ -1756,9 +1795,10 @@ function roomJackpot(i,sl,r){
   }
   if(PART&&PART!==3)return;
   // nagradno zlato in voditelj
-  [[.7,.85],[.92,.95],[.72,1.02]].forEach((c,k)=>{for(let z=0;z<1+t*2-k;z++){oval(x+c[0],y+c[1],.21+z*.06,.12,.12,z&1?'#ffe07a':'#dca22a','rgba(120,70,10,.4)',.6);}});
-  person(x+3.25,y+.95,Object.assign({col:'#c4262e',vest:'#e0b04e',pants:'#15151c',skin:'#ffd9b3',hair:'#1a1a1a',z:.2,reach:run},look(0,1)));
+  [[2.2,.95],[2.4,1.02],[2.18,1.06]].forEach((c,k)=>{for(let z=0;z<1+t*2-k;z++){oval(x+c[0],y+c[1],.21+z*.06,.12,.12,z&1?'#ffe07a':'#dca22a','rgba(120,70,10,.4)',.6);}});
+  person(x+3.62,y+1.02,Object.assign({col:'#c4262e',vest:'#e0b04e',pants:'#15151c',skin:'#ffd9b3',hair:'#1a1a1a',z:.2,reach:run},look(0,1)));
   // ograja in gledalci v dveh vrstah
-  for(let k=0;k<5;k++){const a=P(x+.4+k*.8,y+1.62,0),b=P(x+.4+k*.8,y+1.62,.5);line(a,b,'#d8b24a',2.6);if(k){const c=P(x+.4+(k-1)*.8,y+1.62,.46);ctx.strokeStyle='#b81f2a';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.quadraticCurveTo((c[0]+b[0])/2,(c[1]+b[1])/2+6,b[0],b[1]+1);ctx.stroke();}}
-  for(let k=0;k<n;k++){const a=k<5;player(i,k,x+(a?.62+k*.68:.35+(k-5)*.66),y+(a?2.1:2.95),0,-1);}
+  for(let k=0;k<5;k++){const a=P(x+.4+k*.8,y+1.88,0),b=P(x+.4+k*.8,y+1.88,.5);line(a,b,'#d8b24a',2.6);if(k){const c=P(x+.4+(k-1)*.8,y+1.88,.46);ctx.strokeStyle='#b81f2a';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.quadraticCurveTo((c[0]+b[0])/2,(c[1]+b[1])/2+6,b[0],b[1]+1);ctx.stroke();}}
+  prizeSign(x+PRIZE[0],y+PRIZE[1]);
+  for(let k=0;k<n;k++){const a=k<5;player(i,k,x+(a?.62+k*.68:.35+(k-5)*.66),y+(a?2.32:3.08),0,-1);}
 }
