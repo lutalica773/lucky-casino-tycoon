@@ -277,7 +277,7 @@ function labelArt(txt,x,y,size,col){
   ctx.fillStyle=col||'#fff';ctx.fillText(txt,x,y);
 }
 const SIGN={carousel:'SLOTS',food:'BAR',ferris:'POKER',shop:'PINBALL',drop:'ROULETTE',rest:'VIP LOUNGE',coaster:'JACKPOT',bumper:'BLACKJACK'};
-const signPix=SLOTS.map(()=>({})),lotPix={},lot2Pix={},gar2Pix={};
+const airPix={},signPix=SLOTS.map(()=>({})),lotPix={},lot2Pix={},gar2Pix={};
 function upArrow(ax,ay){const yy=ay+Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();[[0,-10],[10,2],[4,2],[4,9],[-4,9],[-4,2],[-10,2]].forEach((v,k)=>k?ctx.lineTo(ax+v[0],yy+v[1]):ctx.moveTo(ax+v[0],yy+v[1]));ctx.closePath();ctx.fill();ctx.stroke();}
 function drawOverlays(){
   SLOTS.forEach((sl,i)=>{
@@ -302,6 +302,9 @@ function drawOverlays(){
     ctx.fillText('P  Lv '+S.park,lp[0],lp[1]+1);
     });
     if(S.park<PARKMAX&&S.money>=parkCost(S.park)){const bo=Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(lp[0]+50,lp[1]-8+bo);ctx.lineTo(lp[0]+60,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+4+bo);ctx.lineTo(lp[0]+40,lp[1]+4+bo);ctx.closePath();ctx.fill();ctx.stroke();}
+    if(S.open){const a=S.air?P(-.65,10.7,2.75):P(AIR.x,7,.1),t=S.air?'✈️ Lv '+S.air:'VIP AIRSTRIP  💵 '+fmt(airCost(0)),h=S.air?38:92;
+      cached(airPix,t,a[0]-h-3,a[1]-17,a[0]+h+3,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-h,a[1]-13,h*2,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});
+      if(S.air<airMax()&&S.money>=airCost(S.air))upArrow(a[0]+h+14,a[1]);}
     // napis drugega parkirišča
     const b2=P(10.2,S.park2?LOT2.y1+.35:32.2,.2),t2=S.park2?'P2  Lv '+S.park2:'BUILD PARKING  💵 '+fmt(park2Cost(0)),h2=S.park2?44:98;
     cached(lot2Pix,t2,b2[0]-h2-3,b2[1]-17,b2[0]+h2+3,b2[1]+17,()=>{
@@ -423,7 +426,7 @@ function render(){
   drawGrass();drawWild(WILD.back);
   drawStreet();
   ctx.drawImage(gcv,-GOX,-GOY,GW,GH);
-  drawLot2();
+  drawLot2();drawAirGround();if(air)jetShadow(air.k,air);
   drawPondShimmer();
   const pads=getPads(),tasks=getTasks();
   drawTaskGround(tasks);
@@ -437,6 +440,9 @@ function render(){
   tasks.forEach(t=>add(t.x+t.y,()=>drawTaskItem(t)));
   guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
   if(leg)add(leg.x+leg.y+.1,drawLeg);
+  if(S.air){const c=pixOf(990);add(10.5,()=>fixed(c,1,LOUNGE.x0,LOUNGE.y1,-60,-90,170,40,drawLounge));add(-1.8,()=>windsock(-8.1,6.3));}
+  if(air){const j=air,q=JET[j.k];add(j.x+j.y,()=>{if(j.st==='stay'&&j.t>1){const c=pixOf(991);fixed(c,'j'+j.k,j.x,j.y,-190,-190,190,150,()=>drawJet(j.k,Object.assign({},j,{lights:false}),0));}else drawJet(j.k,j,1);});
+    add(j.x+j.y+q.span/2,drawStairs);if(j.vip&&!j.vip.gone)add(Math.max(j.x+j.y+q.span/2,j.vip.x+j.vip.y)+.1,drawAirVip);}
   cars.forEach(c=>{if(!c.hide&&!c.o)add(c.x+c.y+.1,()=>drawCarC(c));});
   // nepremična okolica
   let n=0;const put=(k,ver,x,y,l,t,r,b,f)=>{const c=pixOf(n++);add(k,()=>fixed(c,ver,x,y,l,t,r,b,f));};
@@ -462,7 +468,7 @@ function render(){
   drawWild(WILD.front);
   drawBeams();
   drawOverlays();
-  {const g=vipGuest();if(g&&vipSeen(g))vipCrown(g);}
+  {const g=vipGuest();if(g&&vipSeen(g))vipCrown(g);if(air&&air.vip&&!air.vip.gone)vipCrown(air.vip);}
   drawGuide(pads,tasks);
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawSnow();
@@ -477,7 +483,7 @@ function screenToWorld(px,py,z){const X=(px-cam.x)/cam.z,Y=(py-cam.y)/cam.z+z*32
 function handleTap(px,py){
   if(panel)return;
   if(tut)return;
-  if(legTap(px,py)||vipTap(px,py))return;
+  if(legTap(px,py)||vipTap(px,py)||airTap(px,py))return;
   for(const z of [0,1,2]){
     const w=screenToWorld(px,py,z);
     for(const pd of getPads()){if(pd.kind==='gate'&&w[0]>=pd.x-1&&w[0]<=pd.x+pd.w+1&&w[1]>=pd.y-1&&w[1]<=pd.y+pd.d+1){if(!completePad(pd))toast('Need 💵 '+fmt(pd.price-pd.paid));save();return;}}
@@ -507,6 +513,7 @@ function missions(){
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
   [1,3,6,9].forEach((k,q)=>k<=p2Max()&&L.push({id:'lot2'+k,t:'Across the Street',d:k===1?'Build the second parking lot.':'Upgrade the second parking lot to level '+k+'.',n:k,v:S.park2,r:10+q*8}));
   [1,3,5].forEach((k,q)=>k<=g2Max()&&L.push({id:'gar2'+k,t:'Second Garage',d:k===1?'Build the garage at the second parking lot.':'Upgrade the second garage to level '+k+'.',n:k,v:S.gar2,r:15+q*10}));
+  [1,3,6,9].forEach((k,q)=>k<=airMax()&&L.push({id:'air'+k,t:'VIP Airstrip',d:k===1?'Build the VIP airstrip.':'Upgrade the VIP airstrip to level '+k+'.',n:k,v:S.air,r:12+q*8}));
   Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12,20,30,40,50].filter(n=>n<=maxLvl()).forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
 }
@@ -603,6 +610,14 @@ function refreshPanel(){
     h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>'+(roomCap()<=parkCap()&&!mx?'Build more rooms first to use more parking.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>'
      +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+p2Max()+')':'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
     if(l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+g2Max()+')':'Build a second garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
+  }else if(panel.t==='air'){
+    const l=S.air,k=jetOf(Math.max(1,l)),mx=l>=airMax(),nx=JETS[k+1];t='VIP AIRSTRIP';
+    h+='<div class="card jet"><h2>'+(l?JETS[k][1]:'Build a VIP airstrip')+'</h2><img src="'+jetPic(k)+'" alt="">'
+     +'<p>'+(l?'VIP guests land every few minutes and bring cash to your lounge. Tap a VIP for an extra tip.':'A VIP guest flies in with a golden plane every few minutes and brings cash.')+'</p>'
+     +'<div class="lb"><i style="width:'+Math.max(6,l/airMax()*100)+'%"></i><span>Level '+l+'</span><span>Level '+airMax()+'</span></div></div>'
+     +'<div class="card"><div class="row"><div class="ri">💰</div><div class="rt"><b>Cash per visit</b><span>💵 '+fmt(airPay(l))+(l&&!mx?' now, 💵 '+fmt(airPay(l+1))+' at the next level':'')+'</span></div></div>'
+     +'<div class="row"><div class="ri">✈️</div><div class="rt"><b>'+(l?'Upgrade':'Build')+'</b><span>'+(mx?(l<AIRMAX?'Top level in this world. The next world allows more.':'The best airstrip there is.'):nx&&l?nx[1]+' at level '+nx[0]+(nx[0]>airMax()?', in a later world.':'.'):'More cash and better planes.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(airCost(l),S.money>=airCost(l),'air',l?'UPGRADE':'BUILD'))+'</div></div>'
+     +'<div class="card"><b>Planes</b><div class="jets">'+JETS.map((q,i)=>'<div class="'+(l>=q[0]?'':'no')+'"><img src="'+jetPic(i)+'" alt=""><b>'+q[1]+'</b><span>Level '+q[0]+'</span></div>').join('')+'</div></div>';
   }else if(panel.t==='st'){
     t='STATISTICS';const im=incMin(),inl=guests.filter(g=>g.spot>=0||(isP2(g)&&!isG2(g))).length;
     h+='<div class="card"><div class="top"><div class="ic">📈</div><div><p>Here you can see the overall statistics of your casino and every room you own.</p></div></div></div>';
@@ -644,8 +659,8 @@ function refreshPanel(){
       h+='<div class="card"><div class="row"><div class="ri">🔔</div><div class="rt"><b>Reminders</b><span>'+T[1]+'</span></div><button class="btn'+(q==='off'?' off':'')+'" data-a="note" aria-pressed="'+(q==='on')+'">'+T[0]+'</button></div>'
        +(q==='on'?'<div class="row"><div class="ri">📨</div><div class="rt"><b>Test</b><span>Sends one now. If later ones never arrive, set battery use for this app to Unrestricted in your phone settings.</span></div><button class="btn" data-a="notetest">SEND</button></div>':'')+'</div>';}
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERTXT+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
-     +''+(inApp()?'<div class="row"><div class="ri">⬇️</div><div class="rt"><b>Updates</b><span>'+(upd.v||upd.ready?'A new version is ready for you.':'The game also checks by itself while you play.')+'</span></div><button class="btn" data-a="upd">'+(upd.v||upd.ready?'UPDATE':'CHECK')+'</button></div>':'')+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
-    h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by '+BYDEVS(DEVS.map(x=>'<b>'+x+'</b>'))+'</p><p>This is a beta. Things can still change or break.</p><p>For fun only. The money in the game is not real and cannot be won or paid out.</p></div>';
+     +''+'<div class="row"><div class="ri">🗓️</div><div class="rt"><b>Updates</b><span>'+(nextUpd().slice(4)||'They install by themselves when the game starts, never while you play.')+'</span></div></div>'+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
+    h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by '+BYDEVS(DEVS.map(x=>'<b>'+x+'</b>'))+'</p>'+(BETA?'<p>This is a beta. Things can still change or break.</p>':'')+'<p>For fun only. The money in the game is not real and cannot be won or paid out.</p><p><a href="https://github.com/lutalica773/lucky-casino-tycoon/blob/main/store/privacy-policy.md" target="_blank" rel="noopener">Privacy policy</a></p></div>';
     h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
@@ -692,6 +707,7 @@ $('panel').addEventListener('click',e=>{
     if(a==='up1')buyRoom(panel.i,1);else if(a==='up5')buyRoom(panel.i,5);
     else if(a==='prev'||a==='next'){const bl=builtIdx(),k=bl.indexOf(panel.i),d=a==='next'?1:-1;if(bl.length)panel.i=bl[(k+d+bl.length)%bl.length];}
   }else if(panel.t==='caught'){if(a==='legs'){openPanel({t:'legs'});return;}}
+  else if(panel.t==='air'){if(a==='air')buyAir();}
   else if(panel.t==='park'){if(a==='park')buyPark();else if(a==='park2')buyPark2();else if(a==='gar2')buyGar2();}
   else if(panel.t==='mk'){
     if(a.indexOf('mk')===0)S.mkSel=+a.slice(2);
@@ -701,7 +717,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='upd')checkUpd(true);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -710,7 +726,7 @@ $('mgr').addEventListener('click',()=>openPanel({t:'mgr'}));
 $('rep').addEventListener('click',()=>{
   endDrag();
   const o=document.createElement('div');o.id='report';
-  o.style.cssText='position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px';
+  o.style.cssText='position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:12vh 18px 18px';
   o.innerHTML='<div style="background:#fff7e0;color:#222;border-radius:18px;padding:16px;width:100%;max-width:380px;font-family:system-ui,sans-serif"><b style="font-size:17px">📨 Report a problem</b><textarea id="repTxt" rows="5" placeholder="What went wrong? What did you tap?" style="width:100%;box-sizing:border-box;margin:10px 0;border-radius:10px;border:2px solid #d9b45a;padding:8px;font-size:15px"></textarea><div style="display:flex;gap:8px"><button id="repNo" style="flex:1;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ddd">Cancel</button><button id="repGo" style="flex:2;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ffd34a">Send</button></div></div>';
   document.body.appendChild(o);
   $('repNo').onclick=()=>o.remove();
@@ -779,11 +795,12 @@ function worldNeeds(){
   if(S.park<PARKMAX)L.push('Parking: level '+S.park+' / '+PARKMAX);
   if(S.park2<p2Max())L.push('Second lot: level '+S.park2+' / '+p2Max());
   if(S.gar2<g2Max())L.push('Second garage: level '+S.gar2+' / '+g2Max());
+  if(S.air<airMax())L.push('VIP airstrip: level '+S.air+' / '+airMax());
   return L;
 }
 const worldReady=()=>!worldNeeds().length;
 function clearRuntime(){
-  zeb.ph=0;zeb.t=9;if(leg){leg=null;legBanner(false);S.legT=Math.min(S.legT,20);}
+  air=null;airCam=false;$('legb').classList.remove('on');zeb.ph=0;zeb.t=9;if(leg){leg=null;legBanner(false);S.legT=Math.min(S.legT,20);}
   guests=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
   SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
 }
@@ -807,7 +824,7 @@ function nextWorld(){
   if(!worldReady()||S.money<worldCost())return;
   S.world++;S.money=Math.round(500*worldPrice());
   S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
-  S.piles=new Array(SLOTS.length+1).fill(0);S.park=1;S.park2=0;S.gar2=0; // tudi parkirišči in garaža gredo od začetka
+  S.piles=new Array(SLOTS.length+1).fill(0);S.park=1;S.park2=0;S.gar2=0;S.air=0; // tudi parkirišči in garaža gredo od začetka
   legCam=null;clearRuntime();closePanel();centerCam();save();fxBurst(CAM0[0],CAM0[1],60);
   toast('🌍 World '+S.world+' · '+worldName(S.world)+'! Income x'+Math.pow(1.5,S.world-1).toFixed(2));
 }
@@ -881,7 +898,13 @@ $('qbtn').addEventListener('click',openHelp);
 $('quest').addEventListener('click',openHelp);
 $('hclose').addEventListener('click',closeHelp);
 $('help').addEventListener('click',e=>{if(e.target===$('help'))closeHelp();});
-$('gear').addEventListener('click',()=>openPanel({t:'set'}));
+// en gumb za vse: meni se zapre ob izbiri
+function openMenu(){endDrag();if(leg||airCam)freeCam();$('menu').classList.add('on');menuInfo();hud();}
+function closeMenu(){$('menu').classList.remove('on');}
+$('gear').addEventListener('click',openMenu);$('mclose').addEventListener('click',closeMenu);
+$('menu').addEventListener('click',e=>{if(e.target===$('menu')||e.target.closest('.mg button,#nextw'))closeMenu();},true);
+$('bSet').addEventListener('click',()=>openPanel({t:'set'}));$('bAir').addEventListener('click',()=>openPanel({t:'air'}));$('bPark').addEventListener('click',()=>openPanel({t:'park'}));
+function menuInfo(){const e=$('mnews'),t=nextUpd();e.textContent=t;e.style.display=t?'block':'none';}
 $('coinbar').addEventListener('click',()=>openPanel({t:'shop'}));
 
 // ---------- vodeni začetek ----------
@@ -901,21 +924,23 @@ const TUT=[
   {ic:'💵',t:'Your cash',d:'You build and upgrade with this. The small box below shows guests inside and the most that fit.',el:'#cashwrap',all:1},
   {ic:'📈',t:'Income',d:'How much your casino really earns every minute.',el:'#incbar',all:1},
   {ic:'🪙',t:'Chips',d:'You win chips in missions. Tap here to spend them on boosts and cash.',el:'#coinbar',all:1},
-  {ic:'📈',t:'Statistics',d:'See where your money comes from.',el:'#bSt',all:1},
-  {ic:'📋',t:'Missions',d:'Finish missions and collect chips. A red number means a reward is waiting.',el:'#bMi',all:1},
-  {ic:'🏎️',t:'Car collection',d:'Legendary cars drive past every few minutes. Tap one on the road to win cash and add it here.',el:'#bCar',all:1},
-  {ic:'🎁',t:'Rewards',d:'Collect a free gift every day and spin the lucky wheel every '+SPINH+' hours.',el:'#gift',all:1},
-  {ic:'📣',t:'Marketing',d:'Pay for a campaign to bring more guests for a while.',el:'#bMk',all:1},
-  {ic:'📍',t:'Worlds',d:'When all rooms, both parking lots and the garage are at the top level, you can move to a new and harder world here.',el:'#bLo',all:1},
-  {ic:'🏠',t:'Rooms',d:'A list of all rooms and the level that opens them.',el:'#bFl',all:1},
-  {ic:'⚡',t:'Double income',d:'Tap this for 30 seconds of double income. Then it needs time to recharge.',el:'#boost',all:1},
-  {ic:'🛎️',t:'Services',d:'Raise the ticket price so guests pay more at the entrance.',el:'#mgr',all:1},
+  {ic:'☰',t:'Menu',d:'Everything else is behind this one button. A red number means something is waiting for you.',el:'#gear',all:1},
+  {ic:'📈',t:'Statistics',d:'See where your money comes from.',el:'#bSt',menu:1,all:1},
+  {ic:'📋',t:'Missions',d:'Finish missions and collect chips. A red number means a reward is waiting.',el:'#bMi',menu:1,all:1},
+  {ic:'🏎️',t:'Car collection',d:'Legendary cars drive past every few minutes. Tap one on the road to win cash and add it here.',el:'#bCar',menu:1,all:1},
+  {ic:'🎁',t:'Rewards',d:'Collect a free gift every day and spin the lucky wheel every '+SPINH+' hours.',el:'#gift',menu:1,all:1},
+  {ic:'📣',t:'Marketing',d:'Pay for a campaign to bring more guests for a while.',el:'#bMk',menu:1,all:1},
+  {ic:'📍',t:'Worlds',d:'When all rooms, both parking lots, the garage and the VIP airstrip are at the top level, you can move to a new and harder world here.',el:'#bLo',menu:1,all:1},
+  {ic:'🏠',t:'Rooms',d:'A list of all rooms and the level that opens them.',el:'#bFl',menu:1,all:1},
+  {ic:'⚡',t:'Double income',d:'Tap this for 30 seconds of double income. Then it needs time to recharge.',el:'#boost',menu:1,all:1},
+  {ic:'🛎️',t:'Services',d:'Raise the ticket price so guests pay more at the entrance.',el:'#mgr',menu:1,all:1},
   {ic:'🅿️',t:'Parking',d:'More parking means more guests. Tap the lot to expand it. Later you can build a second one across the street.',at:()=>[(LOT.x0+LOT.x1)/2,(LOT.y0+LOT.y1)/2,.2,150],all:1},
-  {ic:'⚙️',t:'Settings',d:'Sound, reminders and this tutorial are here.',el:'#gear',all:1},
+  {ic:'✈️',t:'VIP airstrip',d:'Later you can build a runway beside the casino. VIP guests land with a golden plane and bring you cash.',el:'#bAir',menu:1,all:1},
+  {ic:'⚙️',t:'Settings',d:'Sound, reminders and this tutorial are here.',el:'#bSet',menu:1,all:1},
   {ic:'🏆',t:'You are ready!',d:'Drag to look around and pinch to zoom. Build all rooms, upgrade them to the top and move on to the next world. Good luck!',b:'Play',cam:()=>[CAM0[0],CAM0[1],0],all:1}
 ];
 function startTut(){
-  if(tut)return;closePanel();endDrag();$('help').classList.remove('on');
+  if(tut)return;closeMenu();closePanel();endDrag();$('help').classList.remove('on');
   // kdor že igra, dobi samo ogled gumbov
   const fresh=S.world===1&&S.slots.every((s,i)=>!s.built||i===0)&&S.slots[0].level<2,o=document.createElement('div');
   o.id='tut';o.setAttribute('role','dialog');o.setAttribute('aria-label','Tutorial');
@@ -928,7 +953,7 @@ function startTut(){
   nextTut();
 }
 function endTut(){
-  if(!tut)return;tut.o.remove();tut=null;document.body.classList.remove('tut');closePanel();endDrag();
+  if(!tut)return;tut.o.remove();tut=null;document.body.classList.remove('tut');closeMenu();closePanel();endDrag();
   try{localStorage.setItem(HELPKEY,'1');}catch(e){}questBtn();
   if(!S.open)toast('Tap the gate to open the casino!');
 }
@@ -937,8 +962,8 @@ function nextTut(){
   do{tut.i++;}while(tut.i<tut.steps.length&&tut.steps[tut.i].do&&tut.steps[tut.i].do());
   if(tut.i>=tut.steps.length){endTut();return;}
   tut.t0=Date.now();
-  const s=tut.steps[tut.i];endDrag();if(s.pre)s.pre();
-  if(s.el){const e=document.querySelector(s.el);if(e&&panel)e.scrollIntoView({block:'center'});}
+  const s=tut.steps[tut.i];endDrag();if(s.pre)s.pre();$('menu').classList.toggle('on',!!s.menu);
+  if(s.el){const e=document.querySelector(s.el);if(e&&(panel||s.menu))e.scrollIntoView({block:'center'});}
   tut.q('.ico').textContent=s.ic;tut.q('h3').textContent=s.t;tut.q('p').textContent=typeof s.d==='function'?s.d():s.d;
   tut.q('.ft span').textContent=(tut.i+1)+' / '+tut.steps.length;
   const n=tut.q('.next');n.textContent=s.b||'Next';n.style.display=s.do?'none':'';
@@ -991,6 +1016,7 @@ setInterval(()=>{if(S&&clock>25)askNote();},5000);
 window.__back=()=>{
   if($('away')&&!$('confirm')){takeAway();return true;}
   if(tut&&!$('confirm'))return false;
+  if($('menu').classList.contains('on')&&!$('confirm')){closeMenu();return true;}
   const o=$('confirm')||$('report');
   if(o){o.remove();return true;}
   if($('help').classList.contains('on')){closeHelp();return true;}
@@ -998,80 +1024,46 @@ window.__back=()=>{
   return false;
 };
 // ---------- posodobitve (samo v aplikaciji) ----------
-// upd: v najnovejša različica, ready že prenesena, asked že ponujena, busy se prenaša
-const VERREF=['main','refs/heads/main','HEAD'],VERURL=r=>REPORAW+r+'/game/version.json',UPDEVERY=60000,VERAPI='https://api.github.com/repos/lutalica773/lucky-casino-tycoon/contents/game/version.json?ref=main';
-const REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/',mono=()=>performance.now(); // mono: prestavljena ura telefona ne ustavi preverjanja
-const upd={ref:0,self:false,gate:null,news:[],msg:'',apiT:-1e9,v:'',ready:false,asked:false,busy:false,t:-1e9,guard:0};
+// Nameščajo se same: na loading zaslonu in v ozadju, med igranjem nikoli. release.json pove, katera različica velja (live)
+// in katera pride (next) ob času at; sha je commit z deli igre, zato delo na veji main igralcev ne doseže pred časom.
+const VERREF=['main','refs/heads/main','HEAD'],REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/',RELAPI='https://api.github.com/repos/lutalica773/lucky-casino-tycoon/contents/game/release.json?ref=main';
+const upd={next:null,t:-1e9},mono=()=>performance.now(); // mono: prestavljena ura telefona ne ustavi preverjanja
 const newer=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let k=0;k<3;k++){const d=(x[k]|0)-(y[k]|0);if(d)return d>0;}return false;};
-const canUpd=()=>!!(window.App&&window.App.update);
-function updBtn(){const e=$('upd');const on=!!(upd.v||upd.ready);e.style.display=on?'block':'none';document.body.classList.toggle('updon',on);e.textContent=upd.busy?'⏳ Updating...':'🎁 Update'+(upd.v?' '+upd.v:'');}
-const askVer=(u,o)=>fetch(u,Object.assign({cache:'no-store'},o)).then(q=>{if(!q.ok)throw 0;return q.json();}).then(q=>q&&/^\d+(\.\d+){1,2}$/.test(q.v)?q:{v:''});
-// raw.githubusercontent.com vsak naslov do 5 minut vrača iz predpomnilnika (dodatek ?t= tega ne obide), API pa ima omejitev na uro.
-// Zato ob zagonu, vrnitvi in na zahtevo vpraša vse tri naslove iste veje in API, med igro pa jih menjava.
-function getVer(now){
-  const q=(now?VERREF:[VERREF[upd.ref++%3]]).map(r=>askVer(VERURL(r)));
-  if(now||mono()-upd.apiT>300000){upd.apiT=mono();q.push(askVer(VERAPI,{headers:{Accept:'application/vnd.github.raw+json'}}));}
-  return new Promise((ok,no)=>{
-    let left=q.length,best=null;
-    const end=a=>{left--;if(a&&(!best||newer(a.v,best.v)))best=a;if(best&&(newer(best.v,VERSION)||!left)){take(best);ok(best.v);}else if(!left)no(0);};
-    q.forEach(p=>p.then(end,()=>end(null)));
+const goodRel=q=>!!q&&/^\d+(\.\d+){1,2}$/.test(q.v)&&/^[0-9a-f]{40}$/.test(q.sha);
+const relAt=q=>{const t=q&&/^\d+(\.\d+){1,2}$/.test(q.v)?Date.parse(q.at):NaN;return isNaN(t)?0:t;};
+const askRel=(u,o)=>fetch(u,Object.assign({cache:'no-store'},o)).then(q=>{if(!q.ok)throw 0;return q.json();});
+// raw.githubusercontent.com vsak naslov do 5 minut vrača iz predpomnilnika, API pa ima omejitev na uro: vpraša vse in vzame najnovejše
+function getRel(){
+  upd.t=mono();
+  return Promise.all(VERREF.map(r=>askRel(REPORAW+r+'/game/release.json')).concat(askRel(RELAPI,{headers:{Accept:'application/vnd.github.raw+json'}})).map(p=>p.catch(()=>null))).then(L=>{
+    let best=null;L.forEach(q=>{if(q&&typeof q==='object'&&(!best||(q.n|0)>(best.n|0)))best=q;});if(!best)throw 0;
+    const now=Date.now(),nx=best.next,at=relAt(nx);let rel=goodRel(best.live)?best.live:null;
+    if(at&&now>=at&&goodRel(nx)&&(!rel||newer(nx.v,rel.v)))rel=nx;
+    upd.next=at&&now<at&&newer(nx.v,VERSION)?{v:nx.v,at:at,m:String(nx.m||'').slice(0,300)}:null;
+    return rel&&newer(rel.v,VERSION)?rel:null;
   });
 }
-function take(q){upd.news=(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>String(x).slice(0,160));upd.msg=typeof q.m==='string'?q.m.slice(0,600):'';}
-function checkUpd(manual,all){
-  if(!inApp()||upd.busy||upd.gate)return;
-  upd.t=mono();
-  getVer(manual||all).then(v=>{
-    if(v&&newer(v,VERSION)){if(v!==upd.v){upd.v=v;upd.asked=false;sfx('up');if(!manual&&(panel||leg))toast('🎁 Version '+v+' is out! Tap the green Update button.');}updBtn();if(manual)offerUpd();else tryOffer();}
-    else if(manual){if(upd.ready)offerUpd();else toast('You have the latest version ('+VERSION+')');}
-  }).catch(()=>{if(manual)toast('Could not check. Are you online?');});
+const whenTx=t=>{try{return new Date(t).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}catch(e){return new Date(t).toString().slice(0,21);}};
+const nextUpd=()=>upd.next&&upd.next.at>Date.now()?'🗓️ Update '+upd.next.v+' comes on '+whenTx(upd.next.at)+'.':'';
+// napoved se v igri pokaže enkrat na različico, potem pa ostane v meniju in nastavitvah
+const TOLDKEY='parkTycoon_told';
+function tellNext(){
+  if(!booted||!nextUpd()||panel||leg||busy()||!helpSeen())return;const id=upd.next.v+'|'+upd.next.at;
+  try{if(localStorage.getItem(TOLDKEY)===id)return;localStorage.setItem(TOLDKEY,id);}catch(e){return;}
+  confirmBox('Update '+upd.next.v+' is coming!',whenTx(upd.next.at)+'. It installs by itself when you open the game after that. You can keep playing until then.'+(upd.next.m?' '+upd.next.m:''),'OK',()=>{});
 }
-// ponudi enkrat na različico, ko igralec nima odprtega ničesar drugega; gumb ostane
-function tryOffer(){if(!upd.gate&&S&&(upd.v||upd.ready)&&!upd.asked&&!upd.busy&&!panel&&!leg&&!busy())offerUpd();}
-function offerUpd(){
-  if($('confirm')||upd.busy)return;upd.asked=true;
-  confirmBox((upd.v?'Version '+upd.v:'A new version')+' is here!','Update now? It takes a few seconds and your progress is saved.','Update',doUpd,null,[upd.news.map(fixTxt),upd.msg]);
-}
-function doUpd(){
-  if(S)save();
-  if(canUpd()){
-    upd.busy=true;updBtn();if(!upd.gate)toast('Downloading the update...');clearTimeout(upd.guard);upd.guard=setTimeout(window.__updateFail,60000);
-    try{window.App.update();}catch(e){window.__updateFail();}
-  }else if(upd.gate&&!upd.ready){
-    upd.busy=true;selfLoad().catch(()=>window.__updateFail());
-  }else{ // igro zažene znova, loading zaslon pa naloži novo različico
-    try{localStorage.setItem(AUTOKEY,'1');}catch(e){}
-    location.href='https://lucky-casino.local/reload';
-  }
-}
-// Starejša aplikacija ne pozna ukaza za posodobitev: igra prenese vse dele istega commita in se zamenja sama, še preden se naloži napredek.
-// Aplikacija isto različico medtem shrani zase, zato ob naslednjem zagonu velja tudi brez interneta.
-const AUTOKEY='parkTycoon_autoupd';
-async function selfLoad(){
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),30000),get=async(u,o)=>{const q=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o));if(!q.ok)throw 0;return q.text();};
-  let sha='';
-  try{sha=(await get('https://api.github.com/repos/lutalica773/lucky-casino-tycoon/commits/main',{headers:{Accept:'application/vnd.github.sha'}})).trim();}catch(e){}
-  // brez API-ja poskusi vse naslove veje, dokler eden ne vrne nove različice
-  let html='',good=false;
-  for(const r of /^[0-9a-f]{40}$/.test(sha)?[sha]:VERREF){
-    try{html=(await Promise.all(['p1.html','p2.js','p3.js','p4.html'].map(f=>get(REPORAW+r+'/game/'+f)))).join('');}catch(e){if(c.signal.aborted)break;continue;}
-    const m=html.match(/const VERSION='([\d.]+)'/);
-    if(html.length>5000&&html.includes('</html>')&&m&&(m[1]===upd.v||newer(m[1],upd.v||VERSION))){good=true;break;}
-  }
-  clearTimeout(t);if(!good)throw 0;
+// Igra prenese vse dele istega commita in se zamenja sama, še preden se naloži napredek.
+async function selfLoad(rel){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);let html='';
+  try{html=(await Promise.all(['p1.html','p2.js','p3.js','p4.html'].map(async f=>{const q=await fetch(REPORAW+rel.sha+'/game/'+f,{signal:c.signal});if(!q.ok)throw 0;return q.text();}))).join('');}finally{clearTimeout(t);}
+  const m=html.match(/const VERSION='([\d.]+)'/);
+  if(html.length<5000||!html.includes('</html>')||!m||m[1]!==rel.v)throw 0;
   for(let i=setTimeout(()=>{},0);i>0;i--)clearTimeout(i); // ustavi vse časovnike stare igre
-  window.__selfUpdated=true;document.open();document.write(html);document.close();
+  document.open();document.write(html);document.close();
 }
-// klica iz aplikacije: posodobitev je prenesena / prenos ni uspel
-window.__update=()=>{if(window.__selfUpdated)return;upd.ready=true;updBtn();if(upd.gate)upd.gate('ready');else if(booted)tryOffer();};
-window.__updateFail=()=>{
-  if(!upd.busy)return;clearTimeout(upd.guard);
-  if(upd.gate&&canUpd()&&!upd.self){upd.self=true;selfLoad().catch(()=>window.__updateFail());return;} // aplikaciji ni uspelo: igra prenese sama
-  upd.busy=false;updBtn();if(upd.gate)upd.gate('fail');else toast('The update did not download. Try again in a few minutes.');};
-$('upd').addEventListener('click',offerUpd);
-setInterval(()=>{if(!S||document.hidden)return;if(mono()-upd.t>UPDEVERY)checkUpd();tryOffer();},5000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;upd.asked=false;if(mono()-upd.t>5000)checkUpd(false,true);}); // ob vrnitvi vedno preveri in znova ponudi
-addEventListener('online',()=>{if(S&&!document.hidden)checkUpd(false,true);});
+// starejša aplikacija po prenosu pokliče igro; nova različica se uporabi ob naslednjem zagonu
+window.__update=()=>{};window.__updateFail=()=>{};
+setInterval(()=>{if(!S||document.hidden||!inApp())return;if(mono()-upd.t>18e5)getRel().catch(()=>{});tellNext();},5000);
 // ---------- HUD in zanka ----------
 function questInfo(){
   if(!S.open)return ['🚪',(waitingCount()>0?'Guests are waiting! ':'')+'Tap the gate to open the casino (cost '+GATE_PRICE+')'];
@@ -1081,9 +1073,9 @@ function questInfo(){
     if(!slotOpen(i))continue;
     return clearedCount(i)<2?['🌿','Tap a junk room to clear it']:[Tp(i).icon,'Build: '+Tp(i).name];
   }
-  if(S.g.ticket===0&&S.money>=GLOBALS.ticket.cost(0))return ['🎟','Tap 🛎️ Services to raise the ticket price'];
+  if(S.g.ticket===0&&S.money>=GLOBALS.ticket.cost(0))return ['🎟','Open ☰ Menu and Services to raise the ticket price'];
   for(let i=0;i<SLOTS.length;i++)if(!S.slots[i].built){return ['⭐','Reach level '+Tp(i).star+' for new rooms'];}
-  if(worldReady())return ['🌍','Everything is at the top level. Tap 📍 to move to the next world'];
+  if(worldReady())return ['🌍','Everything is at the top level. Open ☰ Menu to move to the next world'];
   if(roomsReady())return ['🅿️','Rooms are done! Tap a parking lot to upgrade it to the top level'];
   return ['⬆','Tap a room to upgrade it'];
 }
@@ -1094,13 +1086,16 @@ function setTxt(id,v){
   const k=v.length+'|'+W;if(fitW[id]===k)return;fitW[id]=k;e.style.fontSize='';
   let s=parseFloat(getComputedStyle(e).fontSize);for(let n=0;n<8&&s>9&&e.scrollWidth>e.clientWidth+1;n++)e.style.fontSize=(s-=1)+'px';
 }
+// skupno število stvari, ki čakajo
+function mdot(all){const n=(+$('mDot').textContent||0)*($('mDot').style.display==='block')+(hv.gift>>1)+(all?1:0),d=$('gearDot');if(hv.md!==n){hv.md=n;d.textContent=n;d.style.display=n?'block':'none';}}
 function hud(){
   setTxt('money',fmt(S.money));setTxt('coins',S.chips<1e4?S.chips:fmt(S.chips).replace(/\.\d+/,''));setTxt('gems',fmt(earnRate())+'/m');
   if(panel&&(hv.pt=(hv.pt||0)+1)%2===0&&!pressed())refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
   if(S.spin.win>=0&&!spinning&&!busy())endSpin(); // vrtenje, prekinjeno z zaprtjem igre
-  {const g=(S.open?1:0)+(giftReady()?2:0)+(spinReady()?2:0);if(hv.gift!==g){hv.gift=g;$('gift').style.display=S.open?'block':'none';$('gDot').style.display=g>1?'block':'none';$('gDot').textContent=g>>1;}}
+  {const g=(S.open?1:0)+(giftReady()?2:0)+(spinReady()?2:0);if(hv.gift!==g){hv.gift=g;$('gDot').style.display=g>1?'block':'none';$('gDot').textContent=g>>1;}}
   {const all=worldReady(),e=$('nextw');
+  mdot(all);
   const t=all?'🌍 World '+(S.world+1)+'<br>💵 '+fmt(worldCost()):'';
   if(hv.nw!==t){hv.nw=t;e.innerHTML=t;e.style.display=all?'block':'none';}}
   if(hv.lvnum!==String(S.level))$('lvnum').style.fontSize=S.level>99?'11px':'';
@@ -1114,7 +1109,7 @@ function hud(){
   if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
   else if(n<S.boostReadyAt)b='⚡ in '+Math.ceil((S.boostReadyAt-n)/1000)+' s';
   else b='⚡ x2';
-  if(hv.boost!==b){const e=$('boost');e.textContent=b;e.className=(n<S.boostReadyAt)?'off':'';hv.boost=b;}
+  if(hv.boost!==b){const e=$('boost'),on=n<S.boostUntil,q=$('bpill');$('bTx').textContent=on?b.slice(2):n<S.boostReadyAt?b.slice(2):'2x cash';e.className=(n<S.boostReadyAt)?'off':'';q.textContent=b+' · 2x cash';q.style.display=on?'block':'none';hv.boost=b;}
 }
 let lastT=0,lastWall=0,frameN=0,fpsN=0,fpsT=0,slow=0;
 // če je pod približno 38 slik na sekundo tri sekunde zapored, se zniža ločljivost risanja
@@ -1133,7 +1128,7 @@ function frame(t){
   try{update(dt);}catch(e){console.error(e);}
   fps(raw);frameN++;
   // pod odprtim oknom zadošča vsaka tretja slika; napisi se osvežijo vsako četrto
-  try{if(softT>0)softT-=dt;if(tut)tutCam(dt);else if(!followLeg(dt))clampCam();tutPlace();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
+  try{if(softT>0)softT-=dt;if(tut)tutCam(dt);else if(!followLeg(dt)&&!followAir(dt))clampCam();tutPlace();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
   catch(e){console.error(e);ctx=mainCtx;for(let k=0;k<16;k++)ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
@@ -1141,25 +1136,18 @@ window.addEventListener('pagehide',()=>{if(S)save();});
 
 // zagon po korakih: vrstica napredka kaže, kaj je dejansko že končano
 const splash=window.__splash;
-// Ob zagonu se igra ne naloži naprej, dokler ni posodobljena. Brez interneta ali ob neuspelem prenosu se vseeno odpre.
-let booted=false,skipUpd=false;
-function gateUpd(next){
-  const n=upd.v?'Version '+upd.v:'A new version';
-  const go=()=>{upd.gate=null;upd.asked=skipUpd=true;splash.resume();next();};
-  const start=()=>{upd.self=false;splash.hold('Updating...','The game restarts by itself in a moment.',[]);doUpd();};
-  let auto=false;try{auto=!!localStorage.getItem(AUTOKEY);localStorage.removeItem(AUTOKEY);}catch(e){}
-  upd.gate=k=>{
-    if(upd.busy)return;
-    if(k==='fail')splash.hold('The update did not download','Check your internet connection and try again.',[['Try again',start],['Play without it',go]]);
-    else splash.hold(n+' is here!','Update the game to continue. Your progress stays.',[['Update',start]],upd.news.map(fixTxt),upd.msg,BYDEVS(DEVS));
-  };
-  if(auto)start();else upd.gate('ask'); // igralec je posodobitev potrdil že v igri
-}
+// Ob zagonu se nova različica namesti sama. Brez interneta ali ob neuspelem prenosu se odpre dosedanja.
+let booted=false;
 function preBoot(){
   if(!inApp()||navigator.onLine===false){boot(0);return;}
   splash.step(.05,'Checking for updates...');
-  let done=false;const end=v=>{if(done)return;done=true;clearTimeout(tm);if(v&&newer(v,VERSION)){upd.v=v;upd.t=mono();updBtn();gateUpd(()=>boot(0));}else boot(0);};
-  const tm=setTimeout(end,4000);getVer(true).then(end,()=>end());
+  let done=false;const end=q=>{
+    if(done)return;done=true;clearTimeout(tm);
+    if(!q){if(nextUpd())splash.note(nextUpd());boot(0);return;}
+    splash.hold('Updating to '+q.v,'The game starts by itself in a moment. Your progress stays.',[],(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>fixTxt(String(x).slice(0,160))),String(q.m||'').slice(0,600),BYDEVS(DEVS));
+    selfLoad(q).catch(()=>{splash.resume();boot(0);});
+  };
+  const tm=setTimeout(end,4000);getRel().then(end,()=>end());
 }
 const BOOT=[
   ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);centerCam();}],
@@ -1168,7 +1156,6 @@ const BOOT=[
   ['Opening the doors...',()=>{questBtn();clampCam();render();hud();}]
 ];
 function boot(k){
-  if(upd.ready&&!skipUpd){gateUpd(()=>boot(k));return;}
   if(k<BOOT.length){
     splash.step(k/BOOT.length,BOOT[k][0]);
     setTimeout(()=>{try{BOOT[k][1]();}catch(e){splash.fail();throw e;}boot(k+1);},60);

@@ -10,8 +10,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#58b238;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;width:100%;height:100%}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(10,30,10,0) 42vmin,rgba(10,30,10,.3) 78vmax),linear-gradient(135deg,rgba(255,238,190,.1),rgba(255,238,190,0) 50%,rgba(40,40,90,.08))}
-#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:5px;padding:calc(9px + env(safe-area-inset-top,0px)) 8px 0;pointer-events:none;align-items:flex-start}
-#gear{pointer-events:auto;width:34px;height:34px;flex:none;border:2px solid #7b8497;border-radius:8px;background:#c9cfdb;font-size:18px;line-height:1;padding:0;color:#4a5160;box-shadow:0 2px 0 #7b8497}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:5px;padding:calc(7px + var(--st,0px)) 8px 0;pointer-events:none;align-items:flex-start}
+
 .bar{position:relative;height:32px;box-sizing:border-box;border:2px solid #8a93a8;border-radius:7px;background:#eef0f7;display:flex;align-items:center;overflow:visible;box-shadow:0 2px 0 rgba(60,70,95,.55)}
 .bar b{flex:1;text-align:right;font-size:15px;color:#1d2230;padding-right:6px;position:relative;z-index:2}
 .bar i{font-style:normal;font-size:15px;margin-left:5px;position:relative;z-index:2}
@@ -25,21 +25,18 @@ canvas{display:block;width:100%;height:100%}
 #incbar{flex:1.4}
 #coinbar{flex:.85}
 @media (max-width:390px){#hud{gap:4px}#hud .bar b{font-size:12px;padding-right:4px}#hud .bar i{font-size:12px;margin-left:3px}}
-@media (max-width:345px){#hud{gap:3px}#gear{width:28px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{white-space:nowrap;font-size:11.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:11px}}
+@media (max-width:345px){#hud{gap:3px}#hud .bar b{font-size:11px;padding-right:3px}#hud .sm i,#cashwrap i{display:none}#guestbox{white-space:nowrap;font-size:11.5px;padding-right:4px;left:0;white-space:nowrap}#hud #xptxt{font-size:11px}}
 #cashwrap{position:relative;flex:1.35;min-width:0}
 #cashwrap .bar{width:100%}
 #guestbox{white-space:nowrap;position:absolute;left:4px;right:0;top:30px;height:22px;background:rgba(29,40,82,.9);border-radius:0 0 8px 8px;color:#f2f2ff;font-weight:800;font-size:12px;text-align:right;padding-right:8px;line-height:24px;box-sizing:border-box}
-#quest{position:fixed;left:50%;top:calc(124px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(74%,340px);background:rgba(70,58,44,.78);border-radius:12px;display:flex;align-items:center;gap:8px;padding:5px 10px;box-sizing:border-box;pointer-events:auto;cursor:pointer;color:#fff}
+#quest{position:fixed;left:50%;top:calc(74px + var(--st,0px));transform:translateX(-50%);width:min(74%,340px);background:rgba(70,58,44,.78);border-radius:12px;display:flex;align-items:center;gap:8px;padding:5px 10px;box-sizing:border-box;pointer-events:auto;cursor:pointer;color:#fff}
 #quest.hide{display:none}
 #quest .qi{font-size:18px;line-height:1;width:24px;text-align:center;flex:none}
 #quest .qt{font-weight:800;font-size:13px;line-height:1.2;text-align:center;flex:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #qbtn{position:fixed;right:6px;top:34%;width:44px;padding:4px 0 3px;border:0;font-family:inherit;z-index:5;cursor:pointer;background:rgba(70,58,44,.6);border-radius:8px;text-align:center;color:#fff;font-weight:800;font-size:10px;pointer-events:auto;text-shadow:0 1px 0 #000}
 #qbtn span{display:block;font-size:16px}
 #qbtn em{position:absolute;right:-4px;top:-8px;background:#ff2a2a;border:2px solid #fff;border-radius:50%;width:14px;height:14px;font-style:normal;font-size:11px;line-height:14px;color:#fff}
-#boost{position:fixed;right:6px;top:calc(34% + 58px);border:0;border-radius:16px;padding:5px 9px;font-weight:800;font-size:12px;background:#ffcf33;color:#3a2a00;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-#nextw{position:fixed;right:6px;top:calc(34% + 92px);display:none;border:0;border-radius:14px;padding:6px 9px;font-family:inherit;font-weight:800;font-size:12px;background:#5ad06a;color:#07310f;box-shadow:0 2px 6px rgba(0,0,0,.3);text-align:center;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{transform:scale(1.07)}}
-#boost.off{background:#9aa3b2;color:#fff}
 #coinbar{pointer-events:auto;cursor:pointer}
 .rico{width:1.05em;height:1.05em;vertical-align:-.16em}
 #toast{position:fixed;z-index:60;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(20,30,50,.92);color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:86%;box-sizing:border-box;text-align:center}
@@ -53,7 +50,7 @@ canvas{display:block;width:100%;height:100%}
 #help li{margin-bottom:5px}
 #hclose{display:block;width:100%;border:0;border-radius:12px;padding:11px;font-family:inherit;font-weight:800;font-size:16px;background:#ffcf33;color:#3a2a00;box-shadow:0 3px 0 #b88a00;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#panel{position:fixed;inset:0;display:none;z-index:30;background:linear-gradient(#2d3a78e6,#1b2260f2);touch-action:pan-y;overflow:auto;padding:calc(70px + env(safe-area-inset-top,0px)) 10px 24px;box-sizing:border-box;color:#1d2230}
+#panel{position:fixed;inset:0;display:none;z-index:30;background:linear-gradient(#2d3a78e6,#1b2260f2);touch-action:pan-y;overflow:auto;padding:calc(12px + var(--st,0px)) 10px 24px;box-sizing:border-box;color:#1d2230}
 #panel.on{display:block}
 #panel .ph{display:flex;align-items:center;justify-content:space-between;margin:0 4px 14px}
 #panel .ph h1{margin:0;font-size:30px;color:#fff;letter-spacing:1px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
@@ -82,7 +79,26 @@ canvas{display:block;width:100%;height:100%}
 #panel .btn small{display:block;font-size:14px}
 #panel .btn.off{background:#8a8a8a;box-shadow:0 4px 0 #5a5a5a}
 #panel .btn.red{background:#e8301f;box-shadow:0 4px 0 #8a1a10}
-#upd{position:fixed;right:8px;bottom:96px;z-index:35;border:3px solid #fff!important;display:none;border:0;border-radius:14px;padding:9px 13px;min-height:40px;font-weight:900;font-size:14px;font-family:inherit;background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;animation:pulse 1.2s infinite;cursor:pointer}
+/* en gumb za vse */
+#gear{position:relative;pointer-events:auto;width:40px;height:36px;flex:none;border:2px solid #fff3c4;border-radius:10px;background:linear-gradient(#f2b92e,#d9801e);color:#3a1c00;font-family:inherit;font-weight:900;font-size:21px;line-height:1;padding:0;box-shadow:0 2px 0 #8a4a08}
+#gear em,#menu em{position:absolute;right:-5px;top:-6px;display:none;min-width:14px;height:18px;padding:0 2px;border:2px solid #fff;border-radius:11px;background:#e01f1f;color:#fff;font-style:normal;font-weight:800;font-size:12px;line-height:18px;z-index:4}
+#menu em{right:4px;top:4px}
+#menu{position:fixed;inset:0;z-index:28;display:none;align-items:flex-end;justify-content:center;background:rgba(8,10,28,.55)}
+#menu.on{display:flex}
+#menu .box{width:100%;max-width:460px;max-height:calc(100% - 56px - var(--st,0px));overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;border-top:3px solid #f2c14a;background:linear-gradient(#34407c,#1d2350);color:#fff}
+#menu .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#menu h2{margin:0 4px;font-size:23px}
+#mclose{width:44px;height:44px;border:0;border-radius:10px;background:#e8301f;color:#fff;font-size:24px;font-weight:900;box-shadow:0 3px 0 #8a1a10}
+#menu .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#menu .mg button{position:relative;min-width:0;min-height:72px;border:0;border-radius:14px;padding:7px 2px;background:#4a5aa6;box-shadow:0 3px 0 #161b42;color:#fff;font-family:inherit;font-weight:800;font-size:13.5px}
+#menu .mg i{display:block;font-style:normal;font-size:27px;line-height:1.2}
+#menu .mg #rep{grid-column:1/-1;min-height:46px;padding:8px}#menu .mg #rep i{display:inline;font-size:18px;margin-right:7px;vertical-align:-1px}#menu .mg #boost{background:#8238c4}#menu .mg #boost.off{background:#6c7288}
+#nextw{display:none;width:100%;margin:0 0 10px;border:0;border-radius:14px;padding:10px;font-family:inherit;font-weight:900;font-size:16px;background:#5ad06a;color:#07310f;box-shadow:0 3px 0 #2a7a38}
+#mnews{display:none;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#fff3c4;color:#4a2c00;font-weight:700;font-size:14px;line-height:1.35}
+#bpill{position:fixed;left:50%;top:calc(76px + var(--st,0px));transform:translateX(-50%);display:none;z-index:5;padding:4px 12px;border-radius:14px;background:#6a2fa0;color:#fff;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none}
+#legb.on~#bpill,#legb.on+#bpill{top:calc(136px + var(--st,0px))}
+#panel .jet{text-align:center}#panel .jet h2{margin:0;font-size:20px}#panel .jet img{display:block;width:min(100%,330px);margin:0 auto}#panel .jet p{margin:0 0 10px;font-size:14px;font-weight:700;color:#5a6786}
+#panel .jets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#panel .jets div{min-width:0;padding:6px;border-radius:12px;background:#e8ecf6;text-align:center}#panel .jets img{width:100%;display:block}#panel .jets b{display:block;font-size:13px}#panel .jets span{font-size:12px;font-weight:700;color:#5a6786}#panel .jets .no img{filter:brightness(0);opacity:.35}
+#splash .note{position:relative;margin:8px 18px 0;color:#ffe28a;font-weight:800;font-size:14px;text-align:center}
 /* vodeni začetek */
 #tut{position:fixed;inset:0;z-index:45;pointer-events:none;color:#2a2418}
 #tut .s,#tut .cov{position:fixed;pointer-events:auto;touch-action:none}
@@ -103,8 +119,6 @@ canvas{display:block;width:100%;height:100%}
 #tut .next{background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;min-width:104px}
 body.tut #toast,body.tut #quest{display:none}
 body:not(.newbie) #qbtn,body:not(.newbie) #quest{display:none}
-body:not(.newbie) #boost{top:34%}
-body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #confirm{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:18px}
 #confirm .cbox{background:#fff8e8;color:#2a2418;border-radius:16px;padding:16px;width:100%;max-width:340px}
 #confirm b{font-size:19px}
@@ -115,11 +129,6 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #panel .ok{width:46px;height:46px;border-radius:50%;background:#2fae12;color:#fff;font-size:30px;text-align:center;line-height:46px}
 #panel .nav{display:flex;align-items:center;justify-content:space-between;margin-top:6px;color:#fff;font-weight:900;font-size:22px}
 #panel .nav button{width:64px;height:50px;border:0;border-radius:10px;background:#2f5f94;color:#fff;font-size:26px;box-shadow:0 3px 0 #1c3a60}
-#mgr{position:fixed;left:8px;bottom:96px;z-index:6;border:0;border-radius:14px;padding:8px 12px;font-weight:900;font-size:14px;background:#2f5f94;color:#fff;box-shadow:0 3px 0 #1c3a60;font-family:inherit}
-#side{position:fixed;left:8px;right:8px;top:calc(67px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;z-index:6;pointer-events:none}
-#side div{display:flex;gap:6px}
-#side button{pointer-events:auto;width:46px;height:46px;border:0;border-radius:10px;background:#2f5f94;color:#fff;font-size:24px;box-shadow:0 3px 0 #1c3a60;position:relative;padding:0}
-#side button em{position:absolute;right:-4px;top:-6px;background:#ff2a2a;border:2px solid #fff;border-radius:50%;min-width:14px;height:14px;font-style:normal;font-size:10px;line-height:14px;color:#fff;display:none}
 #panel .sub{font-size:13px;font-weight:800;color:#5a6786}
 #panel .mk{display:flex;gap:8px;margin:8px 0}
 #panel .mk button{flex:1;height:64px;border:3px solid transparent;border-radius:10px;background:#2f5f94;font-size:30px;box-shadow:0 3px 0 #1c3a60}
@@ -141,8 +150,7 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #panel .tiers i.on{box-shadow:inset 0 0 0 2px rgba(20,30,60,.55)}
 #panel .pill{display:inline-block;background:#222e4a;border-radius:16px;padding:4px 14px;font-weight:900;font-size:17px;color:#32e83a}
 #panel.dark{background:linear-gradient(#4a6aa8,#2c3468 40%,#2b2f60)}
-#boost{background:#6a2fa0;color:#fff}
-#legb{position:fixed;left:50%;top:calc(166px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:none;border:2px solid #fff3c4;border-radius:14px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:15px;white-space:nowrap;background:linear-gradient(#f2b92e,#d9801e);color:#3a1c00;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#legb{position:fixed;left:50%;top:calc(76px + var(--st,0px));transform:translateX(-50%);z-index:6;display:none;border:2px solid #fff3c4;border-radius:14px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:15px;white-space:nowrap;background:linear-gradient(#f2b92e,#d9801e);color:#3a1c00;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 #legb.on{display:block;animation:legp .7s ease-in-out infinite alternate}
 #legb span{display:block;font-size:12px;font-weight:700}
 @keyframes legp{to{transform:translateX(-50%) scale(1.06)}}
@@ -202,7 +210,6 @@ body:not(.newbie) #nextw{top:calc(34% + 36px)}
 #splU button+button{background:#ddd;color:#222;box-shadow:0 3px 0 #999;font-size:15px}
 #splash.hold .lbar,#splash.hold .stat,#splash.hold .tip{display:none}
 #splash .ver{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
-body.updon #panel{padding-bottom:160px}
 .devm{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#e4ecff;color:#22305c;text-align:left;font-size:14px;line-height:1.4}
 .devm b{display:block;font-size:14px!important;color:#3a55b8}.devm p{margin:3px 0 0!important;font-size:15px!important;font-weight:600}.devm i{display:block;margin-top:5px;font-size:13px;font-weight:800}
 #splash.hold #splU{display:flex;flex-direction:column;width:380px;max-height:100%}
@@ -245,9 +252,6 @@ body.updon #panel{padding-bottom:160px}
 @media (max-height:660px){#away svg{width:84px}}
 @media (max-height:600px){#away svg{display:none}#away p:first-of-type{margin-top:8px}#away button{margin-top:8px}}
 @media (max-width:400px){#panel .row .ri{width:46px;font-size:32px}}
-#rep{position:fixed;left:8px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;border:0;border-radius:14px;padding:8px 12px;font-family:inherit;font-weight:800;font-size:13px;background:rgba(255,255,255,.88);color:#222;box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#gift{position:fixed;left:8px;top:34%;z-index:6;display:none;width:46px;height:46px;border:0;border-radius:12px;padding:0;background:linear-gradient(#f2b92e,#d9801e);font-size:25px;box-shadow:0 3px 0 #8a4a08}
-#gift em{position:absolute;right:-5px;top:-7px;min-width:16px;height:16px;border:2px solid #fff;border-radius:50%;background:#ff2a2a;color:#fff;font-style:normal;font-weight:800;font-size:11px;line-height:16px;font-family:inherit}
 #panel .gh{margin:0;font-size:20px}
 #panel .gp{margin:4px 0 10px;font-size:14px;font-weight:600;color:#36405c}
 #panel .days{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
@@ -270,7 +274,11 @@ body.updon #panel{padding-bottom:160px}
 <div class="sign"><svg aria-hidden="true"><rect rx="15" stroke="#a8641a" stroke-dasharray="0 12"/><rect class="on" rx="15" stroke="#fff3b8" stroke-dasharray="0 24"/></svg><h1>LUCKY<br>CASINO<span>TYCOON</span></h1></div>
 <div class="slot"><div class="reel"><div class="strip"><i class="s">7</i><i>🍒</i><i>💎</i><i>🔔</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>🔔</i><i>🍋</i><i>🍒</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>💎</i><i>🍒</i><i>🍋</i><i class="s">7</i></div></div><div class="knob"></div></div>
 <div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="foot"><div class="dev">Developed by <b>lutalica773</b>, <b>jemburek45</b> &amp; <b>sebastian23</b></div><div class="ver" id="splV"></div><div>&copy; 2026 Lucky Casino Tycoon. All rights reserved.<br>For fun only. No real money and no real prizes.</div></div></div>
-<script>// sporočilo razvijalcev in seznam novosti (loading zaslon in okno v igri)
+<script>
+(function(){var d=document.documentElement;function f(){var e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)';d.appendChild(e);var i=e.offsetHeight;e.remove();
+  if(i>56)i=i/(window.devicePixelRatio||1);if(screen.height-innerHeight>i*.6&&screen.height-innerHeight<200)i=0;d.style.setProperty('--st',Math.round(Math.min(i,38))+'px');}
+  window.__inset=f;f();addEventListener('resize',f);})();
+// sporočilo razvijalcev in seznam novosti (loading zaslon in okno v igri)
 function __news(z,news,msg,by){
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e;}
   if(msg){var d=el('div','devm');d.appendChild(el('b','','Message from the developers'));d.appendChild(el('p','',msg));if(by)d.appendChild(el('i','',by));z.appendChild(d);}
@@ -280,7 +288,7 @@ function __news(z,news,msg,by){
 function __more(z){function f(){z.classList.toggle('more',z.scrollHeight-z.scrollTop-z.clientHeight>6);}if(!z.onscroll)z.onscroll=f;f();setTimeout(f,300);}
 window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
-  var tips=['Catch legendary cars on the road for extra cash.','Come back every day for a better gift.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Max out all rooms, both parking lots and the garage to move to a new world.'],n=Math.floor(Math.random()*tips.length);
+  var tips=['Catch legendary cars on the road for extra cash.','Come back every day for a better gift.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Raise the ticket price in Services to earn more at the entrance.','Max out all rooms, both parking lots, the garage and the VIP airstrip to move to a new world.'],n=Math.floor(Math.random()*tips.length);
   // nočno mesto z osvetljenimi okni in padajoči žetoni
   (function(){var q=7,h='',R=function(){q=(q*16807)%2147483647;return q/2147483647;};
     [['#5a1a55',70,70,.25],['#2a0d36',30,75,.5]].forEach(function(l){for(var x=-10;x<410;){var w=24+R()*26,t=l[1]+R()*l[2];h+='<rect x="'+x.toFixed(1)+'" y="'+t.toFixed(1)+'" width="'+w.toFixed(1)+'" height="220" fill="'+l[0]+'"/>';
@@ -300,6 +308,7 @@ window.__splash=(function(){
     hold:function(title,text,btns,news,msg,by){if(over)return;clearTimeout(guard);var u=$('splU'),e=document.createElement('b'),q=document.createElement('p'),z=document.createElement('div');u.textContent='';e.textContent=title;q.textContent=text;u.appendChild(e);u.appendChild(z);
       z.className='scr';__news(z,news,msg,by);z.appendChild(q);
       btns.forEach(function(k){var x=document.createElement('button');x.type='button';x.textContent=k[0];x.onclick=k[1];u.appendChild(x);});sp.classList.add('hold');__more(z);},
+    note:function(t){var e=document.createElement('div');e.className='note';e.textContent=t;$('splS').after(e);},
     resume:function(){sp.classList.remove('hold');clearTimeout(guard);guard=setTimeout(fail,15000);},
     done:function(cb){
       if(over)return;over=true;clearTimeout(guard);
@@ -312,7 +321,7 @@ window.__splash=(function(){
 window.addEventListener('error',function(){window.__splash.fail();});</script>
 <canvas id="c"></canvas><div id="vig"></div>
 <div id="hud">
-  <button id="gear">⚙</button>
+  <button id="gear" type="button" aria-label="Menu">☰<em id="gearDot"></em></button>
   <div class="bar" id="lvl"><div id="xpfill"></div><div id="star">★<span id="lvnum">1</span></div><b id="xptxt">0 / 7</b></div>
   <div class="bar sm" id="incbar"><i>📈</i><b id="gems">0</b></div>
   <div class="bar sm" id="coinbar"><i>🪙</i><b id="coins">0</b></div>
@@ -320,31 +329,26 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 </div>
 <div id="quest"><div class="qi" id="qi">🚪</div><div class="qt" id="qt"></div></div>
 <button id="qbtn" type="button"><span>📋</span>Quest<em id="qdot">!</em></button>
-<button id="boost">⚡ x2</button>
-<button id="nextw" type="button"></button>
-<div id="side"><div><button id="bSt" type="button">📈</button><button id="bMi" type="button">📋<em id="mDot">!</em></button><button id="bCar" type="button" aria-label="Car collection">🏎️</button></div><div><button id="bMk" type="button">📣</button><button id="bLo" type="button">📍</button><button id="bFl" type="button">🏠</button></div></div>
-<button id="gift" type="button" aria-label="Rewards">🎁<em id="gDot"></em></button>
-<button id="mgr" type="button">🛎️ Services</button>
-<button id="rep" type="button">📨 Report</button>
-<button id="legb" type="button">🏎️ <b></b><span>Tap the car to catch it!</span></button>
-<button id="upd" type="button"></button>
-<div id="toast"></div>
+<button id="legb" type="button"><b></b><span>Tap the car to catch it!</span></button>
+<div id="menu" role="dialog" aria-label="Menu"><div class="box"><div class="mh"><h2>Menu</h2><button id="mclose" type="button" aria-label="Close">✕</button></div><div id="mnews"></div><button id="nextw" type="button"></button><div class="mg"><button id="bMi" type="button"><i>📋</i><span>Missions</span><em id="mDot"></em></button><button id="gift" type="button"><i>🎁</i><span>Rewards</span><em id="gDot"></em></button><button id="boost" type="button"><i>⚡</i><span id="bTx">2x cash</span></button><button id="bFl" type="button"><i>🏠</i><span>Rooms</span></button><button id="bPark" type="button"><i>🅿️</i><span>Parking</span></button><button id="bAir" type="button"><i>✈️</i><span>VIP airstrip</span></button><button id="bCar" type="button"><i>🏎️</i><span>Cars</span></button><button id="bMk" type="button"><i>📣</i><span>Marketing</span></button><button id="mgr" type="button"><i>🛎️</i><span>Services</span></button><button id="bLo" type="button"><i>📍</i><span>Worlds</span></button><button id="bSt" type="button"><i>📈</i><span>Statistics</span></button><button id="bSet" type="button"><i>⚙️</i><span>Settings</span></button><button id="rep" type="button"><i>📨</i><span>Report</span></button></div></div></div>
+<div id="bpill"></div><div id="toast"></div>
 <div id="panel"></div>
 <div id="help"><div class="card">
 <h2>How to play</h2>
 <div class="scr">
 <p class="now">Now: <span id="hnow"></span></p>
 <ol>
+<li><b>Menu ☰</b> at the top left holds all the buttons.</li>
 <li><b>Look around:</b> drag the screen, pinch to zoom. Tap a room, the parking lot or the gate to use it. Cash is collected automatically.</li>
 <li><b>Open the casino:</b> tap the gate (costs 30).</li>
 <li><b>Build:</b> tap a junk room to clear it, then tap again to build.</li>
-<li><b>Grow:</b> tap a room to upgrade it. Tap the parking lot to let in more guests, and tap 🛎️ Services to raise the ticket price. The VIP lounge boosts all rooms.</li>
+<li><b>Grow:</b> tap a room to upgrade it. Tap the parking lot to let in more guests, and open 🛎️ Services in the menu to raise the ticket price. The VIP lounge boosts all rooms.</li>
 <li><b>Level up</b> to unlock new rooms. The ⚡ button doubles income for 30 seconds.</li>
 <li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them whenever you want.</li>
 <li><b>Legendary cars 🏎️</b> drive past every few minutes. Tap one to win cash and add it to your collection.</li>
 <li><b>Rewards 🎁</b> A free gift every day and a free spin of the lucky wheel every 4 hours.</li>
-<li><b>VIP guests 👑</b> wear gold. Tap them for a big tip before they leave.</li>
-<li><b>Next world:</b> upgrade every room (level 15 in the first world), both parking lots and the second garage to the top level, then tap 📍 to move on. Each world pays more, but it is harder and has more levels. Rooms, parking, garage and cash start over.</li>
+<li><b>VIP guests 👑</b> wear gold. Tap them for a tip. Build the VIP airstrip ✈️ beside the casino and they fly in with a golden plane full of cash.</li>
+<li><b>Next world:</b> upgrade every room (level 15 in the first world), both parking lots, the second garage and the VIP airstrip to the top level, then open 📍 Worlds to move on. Each world pays more, but it is harder and has more levels. Rooms, parking, garage, airstrip and cash start over.</li>
 </ol>
 </div>
 <button id="hclose" type="button">Got it</button>

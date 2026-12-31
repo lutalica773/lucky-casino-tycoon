@@ -31,19 +31,8 @@ public class Reminder extends BroadcastReceiver {
      {"Is the casino closed?", "Your guests would love to see you back. Your cash is safe."}}
   };
 
-  // Preverjanje nove razlicice v ozadju; ena sporocila na razlicico.
+  // Nova razlicica se v ozadju prenese sama; obvestilo jo napove in pove, ko je pripravljena (enkrat na razlicico).
   static final int CHECK = 100, NEWS_ID = 2;
-  static final String VERSION_URL = MainActivity.UPDATE_BASE + "version.json";
-
-  static boolean newer(String a, String b) {
-    String[] x = a.split("\\."), y = b.split("\\.");
-    for (int i = 0; i < 3; i++) {
-      int d = (i < x.length ? Integer.parseInt(x[i]) : 0) - (i < y.length ? Integer.parseInt(y[i]) : 0);
-      if (d != 0) return d > 0;
-    }
-    return false;
-  }
-
   static String find(String text, String regex) {
     java.util.regex.Matcher m = java.util.regex.Pattern.compile(regex).matcher(text);
     return m.find() ? m.group(1) : "";
@@ -52,19 +41,25 @@ public class Reminder extends BroadcastReceiver {
   // naslednje preverjanje cez 2 uri, ponoci pocaka do jutra; po 30 dneh odsotnosti se ustavi
   static void planCheck(Context c, long left) {
     long now = System.currentTimeMillis();
-    if (!enabled(c) || now - left > 30 * 24 * HOUR) return;
+    if (now - left > 30 * 24 * HOUR) return;
     try {
       ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, daytime(now + 2 * HOUR, TimeZone.getDefault()), intent(c, CHECK));
     } catch (Exception ignored) {}
   }
 
-  static boolean offerNews(Context c, String json, String have) {
-    String v = find(json, "\"v\"\\s*:\\s*\"(\\d{1,4}(?:\\.\\d{1,4}){1,2})\"");
+  // enkratno obvestilo; key loci napoved od izida
+  static boolean tell(Context c, String key, String id, String title, String text) {
     SharedPreferences p = c.getSharedPreferences("app", Context.MODE_PRIVATE);
-    if (v.isEmpty() || have.isEmpty() || !newer(v, have) || v.equals(p.getString("told", ""))) return false;
-    if (!post(c, NEWS_ID, "New update " + v + " is here!", "Open the game to see what is new and update. Your progress stays.")) return false;
-    p.edit().putString("told", v).apply();
+    if (!enabled(c) || id.equals(p.getString(key, "")) || !post(c, NEWS_ID, title, text)) return false;
+    p.edit().putString(key, id).apply();
     return true;
+  }
+
+  static boolean announce(Context c, org.json.JSONObject next, String have, long now) {
+    long t = Updates.at(next);
+    if (t <= now || have.isEmpty() || !Updates.newer(next.optString("v"), have)) return false;
+    String v = next.optString("v"), when = new java.text.SimpleDateFormat("EEEE, d MMMM 'at' HH:mm", java.util.Locale.ENGLISH).format(new java.util.Date(t));
+    return tell(c, "soon", v + "|" + t, "Update " + v + " is coming", "It comes out on " + when + " and installs by itself.");
   }
 
   static class Check extends Thread {
@@ -72,8 +67,11 @@ public class Reminder extends BroadcastReceiver {
     Check(Context c, PendingResult r) { this.c = c; this.r = r; }
     public void run() {
       try {
-        offerNews(c, MainActivity.Updater.get(VERSION_URL + "?t=" + System.currentTimeMillis(), null),
-          find(MainActivity.readGame(c), "const VERSION='([0-9.]+)'"));
+        long now = System.currentTimeMillis();
+        org.json.JSONObject all = Updates.fetch();
+        String v = Updates.install(c, Updates.due(all, now));
+        if (!v.isEmpty()) tell(c, "told", v, "Update " + v + " is ready!", "It is already installed. Open the game to see what is new.");
+        else if (all != null) announce(c, all.optJSONObject("next"), Updates.versionOf(MainActivity.readGame(c)), now);
       } catch (Exception ignored) {} finally { if (r != null) r.finish(); }
     }
   }
@@ -122,8 +120,8 @@ public class Reminder extends BroadcastReceiver {
 
   // left = kdaj je igralec odsel; ze minuli casi se ob ponovnem zagonu telefona preskocijo
   static void plan(Context c, long left) {
-    if (!enabled(c)) return;
     planCheck(c, left);
+    if (!enabled(c)) return;
     long now = System.currentTimeMillis();
     try {
       AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
@@ -148,9 +146,8 @@ public class Reminder extends BroadcastReceiver {
       if (left > 0) plan(c, left);
       return;
     }
-    if (!enabled(c)) return;
     int i = in.getIntExtra("i", 0);
-    if (i != CHECK) { show(c, i); return; }
+    if (i != CHECK) { if (enabled(c)) show(c, i); return; }
     long left = c.getSharedPreferences("app", Context.MODE_PRIVATE).getLong("left", 0);
     if (left == 0) return; // igra je odprta in preverja sama
     planCheck(c, left);

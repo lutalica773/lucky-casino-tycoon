@@ -1,0 +1,7 @@
+android/out/
+android/assets/
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig

@@ -1,28 +1,19 @@
 package com.luckycasino.tycoon;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.*;
-import java.net.HttpURLConnection;
-import java.net.URL;
 
 public class MainActivity extends Activity {
-  // Ko je GitHub repozitorij pripravljen, tu vpisemo URL do index.html (prazno = samo vgrajena igra).
-  static final String UPDATE_BASE = "https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/main/game/";
-  static final String GAME_AT = "https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/";
-  static final String COMMIT_URL = "https://api.github.com/repos/lutalica773/lucky-casino-tycoon/commits/main";
-  static final long CHECK_EVERY = 2 * 60 * 1000L;
-  static final String[] PARTS = {"p1.html", "p2.js", "p3.js", "p4.html"};
-  static final String UPDATE_URL = UPDATE_BASE;
   static final String BASE = "https://lucky-casino.local/";
   WebView web;
-  volatile boolean pending, checking, install;
-  long lastCheck;
+  String loaded = ""; // razlicica igre, ki tece
+  long pausedAt;
+  static final long AWAY = 5 * 60 * 1000L;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -40,25 +31,15 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(this), "App");
     setContentView(web);
     hideBars();
-    dropOldDownload();
+    Updates.dropOld(this);
     loadGame();
-    checkUpdate();
+    new Fetcher(this).start();
   }
 
   void loadGame() {
-    pending = install = false;
-    web.loadDataWithBaseURL(BASE, readGame(), "text/html", "utf-8", null);
-  }
-
-  // Po namestitvi novega APK-ja velja vgrajena igra, ne stara prenesena.
-  void dropOldDownload() {
-    try {
-      int code = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-      SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
-      if (p.getInt("apk", 0) == code) return;
-      new File(getFilesDir(), "index.html").delete();
-      p.edit().putInt("apk", code).remove("sha").apply();
-    } catch (Exception ignored) {}
+    String game = readGame();
+    loaded = Updates.versionOf(game);
+    web.loadDataWithBaseURL(BASE, game, "text/html", "utf-8", null);
   }
 
   static class Ext extends WebViewClient {
@@ -86,9 +67,13 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String notifyState() { return !Reminder.wanted(a) ? "off" : Reminder.allowed(a) ? "on" : "blocked"; }
     // poslje pravo obvestilo takoj, da se vidi, ali jih telefon prikaze
     @JavascriptInterface public boolean testNotify() { return Reminder.show(a, 0); }
-    // igralec je potrdil posodobitev: prenesi jo in takoj zazeni
-    @JavascriptInterface public void update() { a.runOnUiThread(new StartUpdate(a)); }
+    // namescena iz trgovine Play: brez oznake beta
+    @JavascriptInterface public boolean store() { return fromStore(a); }
     @JavascriptInterface public void notifySettings() { a.runOnUiThread(new OpenSettings(a)); }
+  }
+
+  static boolean fromStore(android.content.Context c) {
+    try { return "com.android.vending".equals(c.getPackageManager().getInstallerPackageName(c.getPackageName())); } catch (Exception e) { return false; }
   }
 
   static class AskPermission implements Runnable {
@@ -137,34 +122,11 @@ public class MainActivity extends Activity {
     return o.toString("UTF-8");
   }
 
-  void checkUpdate() {
-    if (UPDATE_URL.length() == 0 || checking || pending) return;
-    checking = true;
-    lastCheck = System.currentTimeMillis();
-    new Updater(this).start();
-  }
-
-  static class StartUpdate implements Runnable {
-    final MainActivity a;
-    StartUpdate(MainActivity a) { this.a = a; }
-    public void run() {
-      a.install = true;
-      if (a.pending) new Restart(a).run(); else a.checkUpdate(); // ce prenos ze tece, ga pocaka
-    }
-  }
-
-  // Igra najprej shrani napredek, nato se zazene nova razlicica.
-  static class Restart implements Runnable, ValueCallback<String> {
-    final MainActivity a;
-    Restart(MainActivity a) { this.a = a; }
-    public void run() { a.web.evaluateJavascript("try{window.dispatchEvent(new Event('pagehide'))}catch(e){}", this); }
-    @Override public void onReceiveValue(String v) { if (a.pending) a.loadGame(); }
-  }
-
-  static class Failed implements Runnable {
-    final MainActivity a;
-    Failed(MainActivity a) { this.a = a; }
-    public void run() { a.install = false; a.web.evaluateJavascript("window.__updateFail&&window.__updateFail()", null); }
+  // Ob zagonu tiho prenese novo razlicico; uporabi se ob naslednjem nalaganju igre.
+  static class Fetcher extends Thread {
+    final android.content.Context c;
+    Fetcher(MainActivity a) { c = a.getApplicationContext(); }
+    public void run() { try { Updates.install(c, Updates.due(Updates.fetch(), System.currentTimeMillis())); } catch (Exception ignored) {} }
   }
 
   void toast(String t) { runOnUiThread(new Toaster(this, t)); }
@@ -175,83 +137,29 @@ public class MainActivity extends Activity {
     public void run() { Toast.makeText(a, t, Toast.LENGTH_LONG).show(); }
   }
 
-  // Pove igri, da je nova različica pripravljena; stara igra tega klica nima, zato takrat le obvestilo.
-  static class Ready implements Runnable, ValueCallback<String> {
-    final MainActivity a;
-    Ready(MainActivity a) { this.a = a; }
-    public void run() {
-      a.pending = true;
-      if (a.install) { new Restart(a).run(); return; }
-      a.web.evaluateJavascript("(function(){if(!window.__update)return false;window.__update();return true;})()", this);
-    }
-    @Override public void onReceiveValue(String v) {
-      if (!"true".equals(v)) a.toast("Update ready - it starts the next time you open the app");
-    }
-  }
-
   static class Back implements ValueCallback<String> {
     final MainActivity a;
     Back(MainActivity a) { this.a = a; }
     @Override public void onReceiveValue(String v) { if (!"true".equals(v)) a.moveTaskToBack(true); }
   }
 
-  static class Updater extends Thread {
-    final MainActivity a;
-    boolean ready;
-    Updater(MainActivity a) { this.a = a; }
-
-    static String get(String url, String accept) throws IOException {
-      HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-      c.setConnectTimeout(8000); c.setReadTimeout(15000);
-      c.setRequestProperty("Cache-Control", "no-cache");
-      if (accept != null) c.setRequestProperty("Accept", accept);
-      try {
-        if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
-        return readAll(c.getInputStream());
-      } finally { c.disconnect(); }
-    }
-
-    public void run() {
-      try { update(); } catch (Exception ignored) {} finally { a.checking = false; }
-      if (!ready && a.install) a.runOnUiThread(new Failed(a));
-    }
-
-    void update() throws Exception {
-      SharedPreferences p = a.getSharedPreferences("app", MODE_PRIVATE);
-      // Vsi deli iz istega commita, da se stari in novi ne pomesajo.
-      String sha = "";
-      try { sha = get(COMMIT_URL, "application/vnd.github.sha").trim(); } catch (IOException ignored) {}
-      boolean known = sha.matches("[0-9a-f]{40}");
-      if (known && sha.equals(p.getString("sha", ""))) return;
-      StringBuilder sb = new StringBuilder();
-      for (String part : PARTS)
-        sb.append(get(known ? GAME_AT + sha + "/game/" + part : UPDATE_BASE + part + "?t=" + System.currentTimeMillis(), null));
-      String html = sb.toString();
-      if (html.length() < 5000 || !html.contains("<canvas") || !html.contains("</html>")) return;
-      if (!html.equals(a.readGame())) {
-        File tmp = new File(a.getFilesDir(), "index.tmp");
-        FileOutputStream o = new FileOutputStream(tmp);
-        try { o.write(html.getBytes("UTF-8")); } finally { o.close(); }
-        if (!tmp.renameTo(new File(a.getFilesDir(), "index.html"))) return;
-        ready = true;
-        a.runOnUiThread(new Ready(a));
-      }
-      if (known) p.edit().putString("sha", sha).apply();
-    }
-  }
-
   void hideBars() {
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+      WindowManager.LayoutParams p = getWindow().getAttributes();
+      p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+      getWindow().setAttributes(p);
+    }
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
       | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
   }
   @Override public void onWindowFocusChanged(boolean h) { super.onWindowFocusChanged(h); if (h) hideBars(); }
-  @Override protected void onPause() { super.onPause(); Reminder.schedule(this); web.onPause(); web.evaluateJavascript("try{window.dispatchEvent(new Event('pagehide'))}catch(e){}", null); }
+  @Override protected void onPause() { super.onPause(); pausedAt = android.os.SystemClock.elapsedRealtime(); Reminder.schedule(this); web.onPause(); web.evaluateJavascript("try{window.dispatchEvent(new Event('pagehide'))}catch(e){}", null); }
   @Override protected void onResume() {
     super.onResume(); web.onResume();
     Reminder.cancel(this);
-    // nova razlicica je ze prenesena: igra jo pokaze in vprasa, ne zamenja se potihem
-    if (pending) new Ready(this).run();
-    else if (System.currentTimeMillis() - lastCheck > CHECK_EVERY) checkUpdate();
+    // Po daljsi odsotnosti se prenesena nova razlicica zazene sama; kratek skok iz igre je ne prekine.
+    if (pausedAt > 0 && android.os.SystemClock.elapsedRealtime() - pausedAt > AWAY && Updates.newerReady(this, loaded)) loadGame();
+    pausedAt = 0;
   }
   @Override public void onBackPressed() { web.evaluateJavascript("!!(window.__back&&window.__back())", new Back(this)); }
 }

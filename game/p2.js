@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.9.6',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0',m:"Welcome to the VIP life! Guests now land beside your casino with a golden plane. The screen is much cleaner too: all buttons are in one menu.",t:["New: a VIP airstrip with 10 levels and 4 golden planes", "New: VIP guests land and bring cash to your casino", "New: one menu button for everything", "New: updates install by themselves, with the date announced first", "Fixed: the top row was too low on some phones"]},
   {v:'2.9.6',m:"Legendary cars now follow the traffic rules. That gives you a little more time to catch them!",t:['Fixed: legendary cars drive in their own lane, not in the middle', 'Fixed: legendary cars no longer drive through other cars']},
   {v:'2.9.5',m:"The game now tells you about new versions much sooner. Enjoy the clearer view of your casino!",t:['Fixed: a new version was sometimes not shown for minutes', 'Fixed: a tutorial hint stayed on the screen after the tutorial']},
   {v:'2.9.4',m:"Thank you for your reports! We fixed the things you found. Keep them coming.",t:['Fixed: the wheels of the cars now turn while they drive', 'Fixed: the Report button is in line with the other buttons']},
@@ -174,7 +175,7 @@ let guests=[],clock=0,spawnT=1,saveT=0;
 const CAM0=[10,20.4];
 const SPINH=4,dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);};
 function freshState(){
-  return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,gar2:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
+  return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,gar2:0,air:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
     g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,gift:{day:0,n:0},spin:{at:0,win:-1},vipT:50,last:Date.now()};
 }
@@ -186,7 +187,7 @@ function load(){
     const d=JSON.parse(raw);
     if(!d||!d.slots||d.slots.length!==SLOTS.length)return;
     S.money=Math.max(0,Math.floor(+d.money||0));
-    S.open=!!d.open;S.gatePaid=+d.gatePaid||0;S.world=Math.max(1,d.world|0||1);S.park=Math.max(1,Math.min(PARKMAX,d.park|0||1));S.park2=Math.max(0,Math.min(P2MAX,d.park2|0));S.gar2=S.park2?Math.max(0,Math.min(G2MAX,d.gar2|0)):0;
+    S.open=!!d.open;S.gatePaid=+d.gatePaid||0;S.world=Math.max(1,d.world|0||1);S.park=Math.max(1,Math.min(PARKMAX,d.park|0||1));S.park2=Math.max(0,Math.min(P2MAX,d.park2|0));S.gar2=S.park2?Math.max(0,Math.min(G2MAX,d.gar2|0)):0;S.air=Math.max(0,Math.min(AIRMAX,d.air|0));
     S.level=Math.max(1,d.level|0||1);S.xp=Math.max(0,+d.xp||0);
     S.slots=d.slots.map(s=>({built:!!s.built,level:Math.max(1,Math.min(maxLvl(),s.level|0||1)),paid:+s.paid||0,upPaid:+s.upPaid||0,cl:(s.cl|0)&3}));
     if(Array.isArray(d.piles)&&d.piles.length===S.piles.length)S.piles=d.piles.map(v=>Math.max(0,+v||0));
@@ -708,9 +709,9 @@ function legNext(){
   const fresh=LEG.filter(o=>!S.legs[o.id]),all=fresh.length?fresh:LEG,L=all.filter(o=>o.id!==S.legLast);
   return L.length?L[(Math.random()*L.length)|0]:all[0];
 }
-const busy=()=>!!($('tut')||$('away')||$('confirm')||$('report')||$('help').classList.contains('on'));
+const busy=()=>!!($('tut')||$('away')||$('confirm')||$('report')||$('menu').classList.contains('on')||$('help').classList.contains('on'));
 function updateLeg(dt){
-  const halt=!!(panel||!S.open||busy());if(leg)leg.halt=halt;
+  const halt=!!(panel||!S.open||busy()||!leg&&air&&air.st==='in');if(leg)leg.halt=halt;
   if(halt)return; // ne beži, ko je odprto okno
   if(!leg){
     S.legT-=dt;if(S.legT>0)return;
@@ -746,13 +747,13 @@ function legTap(px,py){
   S.legs[o.id]=(S.legs[o.id]|0)+1;S.money+=v;cars.splice(cars.indexOf(leg),1);leg=null;legBanner(false);sfx('level');save();
   openPanel({t:'caught',id:o.id,isNew:isNew,v:v});return true;
 }
-function legBanner(on){const e=$('legb');e.classList.toggle('on',on);if(on)e.querySelector('b').textContent=S.legs[leg.o.id]?leg.o.n+' is back!':'Legendary car!';}
+function legBanner(on){const e=$('legb');e.classList.toggle('on',on);if(on){e.querySelector('b').textContent='🏎️ '+(S.legs[leg.o.id]?leg.o.n+' is back!':'Legendary car!');e.querySelector('span').textContent='Tap the car to catch it!';}}
 // kamera na cesto, proti avtu
-function lookAtLeg(){if(!leg)return;closePanel();leg.free=false;}
+function lookAtLeg(){if(!leg){if(air){closePanel();airCam=true;}return;}airCam=false;closePanel();leg.free=false;}
 // Približa se avtu in mu sledi, dokler ni ujet ali ne odpelje, nato se vrne na prejšnji pogled. Premik s prstom sledenje prekine (napis ga vrne).
 let legCam=null,softT=0;
 const LEGZ=1.5,legY=()=>Math.max(H*.52,Math.min(H-85,300)); // na nizkem zaslonu pod napisom
-function freeCam(){if(legCam){legCam=null;softT=.7;}if(leg)leg.free=true;}
+function freeCam(){if(airCam){airCam=false;softT=.7;}if(legCam){legCam=null;softT=.7;}if(leg)leg.free=true;}
 function followLeg(dt){
   if(!leg&&!legCam)return false;
   if(leg&&!leg.free&&!legCam){if(drag.active||pinch)return false;legCam={w:screenToWorld(W/2,legY(),0),z:cam.z};}
@@ -801,7 +802,7 @@ const walkBehind=y=>guests.some(g=>(g.state==='walk'||g.state==='leave')&&g.x>19
 // čas do naslednjega se shrani, zato ga ponovni zagon ne prikliče prej
 const vipGuest=()=>guests.find(g=>g.vip&&!g.dead);
 function makeVip(g){
-  if(S.vipT>0||panel||busy()||leg||vipGuest())return;
+  if(S.air||S.vipT>0||panel||busy()||leg||vipGuest())return; // z letališčem pride VIP z letalom
   S.vipT=200+Math.random()*100;g.vip=true;g.col='#f2c14a';g.pants='#fffaf0';g.hat='#1d1f27';g.stops=5;
   toast('👑 A VIP guest is coming! Tap them for a big tip.');sfx('up');
 }
@@ -894,7 +895,7 @@ function autoCollect(dt){
 }
 function clampCam(){
   const fy=H*0.52,w=screenToWorld(W/2,fy,0),s=softT>0?.15:1; // po prekinjenem sledenju se vrne mehko
-  let cx=clamp(w[0],clamp(6-(w[1]-20)*.75,0,6),16),cy=clamp(w[1],6.5,30);
+  let cx=clamp(w[0],w[1]<20?Math.max(-3,6-(20-w[1])*1.4):clamp(6-(w[1]-20)*.75,0,6),16),cy=clamp(w[1],6.5,30);
   cx=w[0]+(cx-w[0])*s;cy=w[1]+(cy-w[1])*s;
   if(cx!==w[0]||cy!==w[1]){const p=P(cx,cy,0);cam.x=W/2-p[0]*cam.z;cam.y=fy-p[1]*cam.z;}
 }
@@ -907,7 +908,7 @@ function updateSpin(dt){
     s.bv+=((on?-5:s.v)-s.bv)*k;s.b=(s.b+s.bv*dt)%T;s.br+=((on?.41:.3)-s.br)*k;});
 }
 function update(dt){
-  clock+=dt;if(S.open&&S.vipT>0&&!panel&&!$('splash'))S.vipT-=dt;updateLeg(dt);earnTick(dt);ensureStart();autoCollect(dt);updateSpin(dt);
+  clock+=dt;if(S.open&&S.vipT>0&&!panel&&!$('splash'))S.vipT-=dt;updateLeg(dt);updateAir(dt);earnTick(dt);ensureStart();autoCollect(dt);updateSpin(dt);
   const bl=builtIdx();
   spawnT-=dt;
   if(spawnT<=0){
@@ -1585,6 +1586,191 @@ function drawGrass(){
   ctx.save();ctx.scale(1/1.5,1/1.5);ctx.fillStyle=grass;
   const k=1.5/SC;ctx.fillRect(-OX*k,-OY*k,cv.width*k,cv.height*k);ctx.restore();
 }
+// ----- letalska steza za VIP goste -----
+// Leži na travniku ob zahodni steni. Letalo pristane v smeri +y, VIP gost odnese denar v svoj salon, nato letalo odleti.
+const AIRMAX=10,AIR={x:-5.6,y0:-8,y1:14.6,w:1.75,stop:8.6,touch:-3.5},LOUNGE={x0:-1.8,x1:.5,y0:9.2,y1:12.2,h:1.35};
+const airCost=l=>lotCost(l,Math.min(AIRMAX,2+2*S.world),2e6,.03),airMax=()=>Math.min(AIRMAX,Math.max(S.air,2+2*S.world));
+const JETS=[[1,'Golden Propeller'],[3,'Golden Jet'],[6,'Golden Long-Range Jet'],[9,'Royal Golden Airliner']],jetOf=l=>{let k=0;JETS.forEach((q,i)=>{if(l>=q[0])k=i;});return k;};
+const airPay=l=>cashPack(.5+.08*(Math.max(1,l)-1));
+// mere letal: dolžina, polmer trupa, razpon kril, višina podvozja, naklon kril nazaj, mesto motorjev
+const JET=[{L:3.5,r:.33,span:4.3,g:.3,sweep:.05,eng:'prop',win:4},{L:4.3,r:.34,span:4,g:.28,sweep:.13,eng:'rear',win:5},{L:5.6,r:.41,span:5,g:.36,sweep:.16,eng:'rear',win:8},{L:7,r:.56,span:6.6,g:.5,sweep:.17,eng:'wing',win:13}];
+const jetMesh=[];
+// Letalo je sestavljeno iz delov s ploskvami v lokalnih merah: u naprej, v desno, z gor; o je smer navzven.
+function buildJet(k){
+  if(jetMesh[k])return jetMesh[k];
+  const J=JET[k],L=J.L,R=J.r,zc=J.g+R,parts=[],U=t=>(t-.5)*L,part=()=>{const a=[];parts.push(a);return a;};
+  const tube=(a,rings,seg,col)=>{for(let i=0;i<rings.length-1;i++)for(let s=0;s<seg;s++){
+    const q=(r,h)=>{const e=h*Math.PI*2/seg;return [r[0],(r[3]||0)+Math.sin(e)*r[1],r[2]+Math.cos(e)*r[1]];},A=rings[i],B=rings[i+1],m=(s+.5)*Math.PI*2/seg,sl=(B[1]-A[1])/((A[0]-B[0])||1);
+    a.push({p:[q(A,s),q(A,s+1),q(B,s+1),q(B,s)],o:[sl,Math.sin(m),Math.cos(m)],c:col(i,m)});}};
+  // trup
+  const F=[[1,.05,-.22],[.985,.24,-.18],[.96,.44,-.12],[.93,.62,-.07],[.895,.78,-.03],[.85,.92,0],[.79,1,0],[.6,1,0],[.4,1,0],[.3,.95,.03],[.2,.77,.14],[.1,.5,.32],[.03,.26,.48],[0,.1,.54]].map(f=>[U(f[0]),f[1]*R,zc+f[2]*R]);
+  const body=part();
+  tube(body,F,20,(i,m)=>{const a=Math.min(m,Math.PI*2-m);return i>=3&&i<=4&&a>.2&&a<1.25?'glass':a>1.62&&a<1.95&&i>1&&i<12?'red':a>=1.95?'dark':'gold';});
+  // okna in vrata na obeh straneh
+  [-1,1].forEach(s=>{const n=J.win,a=1.22,w=.045+R*.05,h=.05+R*.09;
+    for(let e=0;e<n;e++){const u=U(.75)-(U(.75)-U(.33))*e/(n-1||1),c=[u,s*Math.sin(a)*R*1.012,zc+Math.cos(a)*R*1.012];body.push({p:[[c[0]-w,c[1]+s*.01,c[2]-h],[c[0]+w,c[1]+s*.01,c[2]-h],[c[0]+w,c[1]-s*.03,c[2]+h],[c[0]-w,c[1]-s*.03,c[2]+h]],o:[0,s,.35],c:'win',top:1});}
+    const d=U(.82),z0=zc-R*.42,z1=zc+R*.62,y0=Math.sqrt(R*R-(z0-zc)*(z0-zc))*1.012,y1=Math.sqrt(R*R-(z1-zc)*(z1-zc))*1.012;
+    body.push({p:[[d-.13,s*y0,z0],[d+.13,s*y0,z0],[d+.13,s*R*1.012,zc],[d+.13,s*y1,z1],[d-.13,s*y1,z1],[d-.13,s*R*1.012,zc]],o:[0,s,.2],c:'door',top:1,door:s});});
+  // ravna ploskev z debelino: spredaj in zadaj ob trupu ter na koncu
+  const slab=(a,q,t,c)=>{const up=q.map(e=>[e[0],e[1],e[2]+t/2]),dn=q.map(e=>[e[0],e[1],e[2]-t/2]);a.push({p:up,o:[0,0,1],c:c},{p:dn,o:[0,0,-1],c:'dark'});
+    for(let e=0;e<4;e++){const f=(e+1)%4,mu=(q[e][0]+q[f][0])/2-(q[0][0]+q[2][0])/2,mv=(q[e][1]+q[f][1])/2-(q[0][1]+q[2][1])/2;a.push({p:[up[e],up[f],dn[f],dn[e]],o:[mu,mv,0],c:c});}};
+  [-1,1].forEach(s=>{
+    const w=part(),tp=J.span/2,rf=U(.6),rb=U(.38),tf=rf-J.sweep*L-.06*L,tb=tf-.075*L,zr=zc-R*.55,zt=zr+J.span*.045,V=e=>s*e;
+    // notranji in zunanji del krila z zakrilci
+    const mid=.45,mf=rf+(tf-rf)*mid,mb=rb+(tb-rb)*mid*1.05,zm=zr+(zt-zr)*mid,mv=R*.6+(tp-R*.6)*mid;
+    slab(w,[[rf,V(R*.6),zr],[mf,V(mv),zm],[mb,V(mv),zm],[rb,V(R*.6),zr]],.07,'gold');slab(w,[[mf,V(mv),zm],[tf,V(tp),zt],[tb,V(tp),zt],[mb,V(mv),zm]],.05,'gold');
+    w.push({p:[[rb+.1,V(R*.9),zr+.045],[mb+.09,V(mv),zm+.045],[mb+.03,V(mv),zm+.045],[rb+.03,V(R*.9),zr+.045]],o:[0,0,1],c:'line',top:1});
+    if(k){const z2=zt+.1+J.span*.055;w.push({p:[[tf,V(tp),zt],[tb,V(tp),zt],[tb-.1,V(tp+.09),z2],[tb+.02,V(tp+.09),z2]],o:[0,s,.2],c:'red',two:1});}
+    const e=part(),en=(uf,ub,v,z,r)=>{tube(e,[[uf,r*.86,z,v],[uf-.05,r,z,v],[uf-(uf-ub)*.5,r*1.02,z,v],[ub+.08,r*.8,z,v],[ub,r*.55,z,v]],12,(i,m)=>i===0?'lip':'gold');
+      const ring=[];for(let h=0;h<12;h++){const x=h*Math.PI/6;ring.push([uf,v+Math.sin(x)*r*.8,z+Math.cos(x)*r*.8]);}e.push({p:ring,o:[1,0,0],c:'intake',top:1});
+      e.push({p:ring.map(q=>[ub,v+(q[1]-v)*.6,z+(q[2]-z)*.6]),o:[-1,0,0],c:'intake',top:1});};
+    if(J.eng==='rear'){en(U(.36),U(.17),V(R*1.42),zc+R*.42,R*.4);slab(e,[[U(.31),V(R*.7),zc+R*.4],[U(.31),V(R*1.1),zc+R*.42],[U(.21),V(R*1.1),zc+R*.42],[U(.21),V(R*.7),zc+R*.4]],.05,'gold');}
+    else if(J.eng==='wing')en(U(.63),U(.46),V(tp*.38),zr-R*.3,R*.42);
+    else{en(U(.7),U(.44),V(tp*.36),zr+.05,R*.44);e.prop=[U(.7)+.03,V(tp*.36),zr+.05,.42];}
+    // vodoravni rep
+    const h=part(),T=J.eng==='rear',hz=T?zc+R*2.55:zc+R*.5,ho=J.span*.2;
+    slab(h,[[U(T?.06:.13),V(.02),hz],[U(T?-.005:.06),V(ho),hz+.03],[U(T?-.045:.015),V(ho),hz+.03],[U(T?-.05:.02),V(.02),hz]],.045,'gold');
+  });
+  const f=part(),z0=zc+R*.55,z1=zc+R*2.6;
+  [-1,1].forEach(s=>{const v=s*.03;f.push({p:[[U(.25),v,z0],[U(.055),v,z1],[U(-.045),v,z1],[U(.03),v,z0-.05]],o:[0,s,.1],c:'gold'},{p:[[U(.115),s*.034,zc+R*1.95],[U(.055),s*.034,z1],[U(-.045),s*.034,z1],[U(-.022),s*.034,zc+R*1.95]],o:[0,s,.1],c:'red',top:1});});
+  f.push({p:[[U(.25),-.03,z0],[U(.055),-.03,z1],[U(.055),.03,z1],[U(.25),.03,z0]],o:[1,0,.5],c:'gold'});
+  parts.forEach(a=>{let n=0;a.m=[0,0,0];a.forEach(e=>e.p.forEach(q=>{n++;for(let i=0;i<3;i++)a.m[i]+=q[i];}));a.m=a.m.map(e=>e/n);});
+  return jetMesh[k]={J:J,parts:parts,zc:zc,U:U};
+}
+const GOLDS=[[70,40,6],[128,82,14],[196,138,30],[236,184,62],[255,224,130],[255,250,222]];
+function goldAt(i){const q=clamp(i,0,.999)*5,k=q|0,f=q-k,a=GOLDS[k],b=GOLDS[k+1];return 'rgb('+[0,1,2].map(e=>Math.round(a[e]+(b[e]-a[e])*f)).join()+')';}
+// položaj j: x, y, z, a smer, p naklon; spin zavrti propeler
+function drawJet(k,j,spin){
+  const M=buildJet(k),ca=Math.cos(j.a),sa=Math.sin(j.a),cp=Math.cos(j.p||0),sp=Math.sin(j.p||0);
+  const T=q=>{const u=q[0]*cp-q[2]*sp,z=q[0]*sp+q[2]*cp;return [j.x+u*ca-q[1]*sa,j.y+u*sa+q[1]*ca,j.z+z];},N=o=>{const u=o[0]*cp-o[2]*sp,z=o[0]*sp+o[2]*cp;return [u*ca-o[1]*sa,u*sa+o[1]*ca,z];};
+  const J=M.J,U=M.U,R=J.r;
+  // podvozje: vidno pri tleh
+  if(j.z<4){const leg=(u,v)=>{const a=T([u,v,M.zc-R*.7]),b=T([u,v,.1]),p=P(a[0],a[1],a[2]),q=P(b[0],b[1],b[2]);line(p,q,'#8d95a1',2.6);[-.05,.05].forEach(e=>{const w=T([u,v+e,.1]),c=P(w[0],w[1],w[2]);ctx.fillStyle='#17191f';ctx.beginPath();ctx.ellipse(c[0],c[1],3.6+R*2,4.2+R*2,0,0,6.3);ctx.fill();ctx.fillStyle='#aab1bc';ctx.beginPath();ctx.arc(c[0],c[1],1.5,0,6.3);ctx.fill();});};
+    leg(U(.86),0);[-1,1].forEach(s=>leg(U(.45),s*(R+.22)));}
+  const face=f=>{
+    let n=N(f.o),l=Math.hypot(n[0],n[1],n[2])||1;n=n.map(e=>e/l);
+    if(n[0]+n[1]+n[2]<=.02){if(!f.two)return;n=n.map(e=>-e);}
+    const li=Math.max(0,-.28*n[0]+.42*n[1]+.86*n[2]),i=.2+.62*li+Math.pow(li,14)*.5+(n[2]<-.2?-.08:0);
+    const c=f.c==='gold'?goldAt(i):f.c==='dark'?goldAt(i*.55+.02):f.c==='red'?shade('#a3162c',Math.round((.6+li*.75)*20)/20):f.c==='glass'?shade('#24384c',Math.round((.55+li*1.1)*20)/20):f.c==='win'?'#1c2b3c':f.c==='lip'?shade('#eef1f5',Math.round((.6+li*.5)*20)/20):f.c==='intake'?'#1a1d25':f.c==='line'?'rgba(90,54,8,.55)':goldAt(i+.1);
+    poly(f.p.map(q=>{const w=T(q);return P(w[0],w[1],w[2]);}),c,f.c==='door'?'#7a4d08':f.c==='win'?'#fff0b8':f.top?null:c,f.top?.8:.7);
+  };
+  M.parts.map(a=>{const m=T(a.m);return [m[0]+m[1]+m[2],a];}).sort((a,b)=>a[0]-b[0]).forEach(e=>{
+    const a=e[1],L=a.filter(f=>!f.top).map(f=>{let d=0;f.p.forEach(q=>{const w=T(q);d+=w[0]+w[1]+w[2];});return [d/f.p.length,f];}).sort((x,y)=>x[0]-y[0]);
+    L.forEach(f=>face(f[1]));a.forEach(f=>{if(f.top)face(f);});
+    if(a.prop){const q=a.prop,ring=[];for(let h=0;h<16;h++){const x=h*Math.PI/8,w=T([q[0],q[1]+Math.sin(x)*q[3],q[2]+Math.cos(x)*q[3]]);ring.push(P(w[0],w[1],w[2]));}
+      if(spin>.3)poly(ring,'rgba(255,240,190,.24)','rgba(255,255,255,.4)',1);
+      for(let h=0;h<4;h++){const x=h*Math.PI/2+(j.prop||0),w=T([q[0],q[1]+Math.sin(x)*q[3],q[2]+Math.cos(x)*q[3]]),c=T([q[0],q[1],q[2]]);line(P(c[0],c[1],c[2]),P(w[0],w[1],w[2]),spin>.3?'rgba(30,30,36,.35)':'#23262e',3);}
+      const c=T([q[0]+.06,q[1],q[2]]),p=P(c[0],c[1],c[2]);ctx.fillStyle='#ffe28a';ctx.beginPath();ctx.arc(p[0],p[1],3.4,0,6.3);ctx.fill();}
+  });
+  // utripajoče luči na koncih kril in repu
+  if(j.lights){const on=(clock*1.4)%1<.16;[[U(.38)-J.sweep*J.L,-J.span/2,'#4dff6a'],[U(.38)-J.sweep*J.L,J.span/2,'#ff4a3a']].forEach(q=>{const w=T([q[0],q[1],M.zc-J.r*.3]),p=P(w[0],w[1],w[2]);ctx.fillStyle=q[2];ctx.beginPath();ctx.arc(p[0],p[1],on?3.4:1.8,0,6.3);ctx.fill();});}
+}
+function jetShadow(k,j){
+  const J=JET[k],L=J.L,ca=Math.cos(j.a),sa=Math.sin(j.a),o=j.z*.55,s=clamp(.32-j.z*.03,.05,.32),Q=(u,v)=>P(j.x+o+u*ca-v*sa,j.y+o*.7+u*sa+v*ca);ctx.fillStyle='rgba(8,10,26,'+s.toFixed(3)+')';
+  const w=J.span/2,sw=J.sweep*L,a=[[.5,0],[.46,J.r*.7],[.3,J.r],[.1,J.r],[.1-sw/L-.06,w],[-.03-sw/L,w],[-.12,J.r],[-.4,J.r*.5],[-.46,w*.4],[-.52,w*.4],[-.5,0]];
+  ctx.beginPath();a.concat(a.slice().reverse().map(e=>[e[0],-e[1]])).forEach((e,h)=>{const p=Q(e[0]*L,e[1]);h?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();ctx.fill();
+}
+const jetPics={};
+function jetPic(k){
+  if(jetPics[k])return jetPics[k];
+  const c=document.createElement('canvas'),old=ctx;c.width=520;c.height=360;ctx=c.getContext('2d');
+  try{const s=5.4/Math.max(4.6,JET[k].L)*1.75;ctx.setTransform(s,0,0,s,262,214);const j={x:0,y:0,z:0,a:Math.PI/2,p:0};jetShadow(k,j);drawJet(k,j,0);}finally{ctx=old;}
+  return jetPics[k]=c.toDataURL();
+}
+// tla: steza, ploščad, rdeča preproga; prazna parcela, dokler ni zgrajena
+function drawAirGround(){
+  const A=AIR,a=P(A.x-A.w-1.3,A.y1+.5),b=P(1.2,A.y0),t=P(A.x-A.w,A.y0-.5),d=P(1,A.y1+.5);if(!seen(a[0],t[1]-10,b[0]+20,d[1]+10))return;
+  const Rc=(x0,y0,x1,y1,c)=>poly([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],c);
+  if(!S.air){
+    Rc(A.x-A.w,-2,A.x+A.w,A.y1-.4,'rgba(120,85,45,.38)');ctx.strokeStyle='#ffc400';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.beginPath();
+    [[A.x-A.w+.2,-1.8],[A.x+A.w-.2,-1.8],[A.x+A.w-.2,A.y1-.6],[A.x-A.w+.2,A.y1-.6]].forEach((c,k)=>{const p=P(c[0],c[1]);k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();ctx.stroke();ctx.setLineDash([]);return;
+  }
+  const x0=A.x-A.w,x1=A.x+A.w,W='rgba(255,255,255,.86)';
+  Rc(x0-1.25,5.6,.75,A.y1+.25,'#a4a7ae');Rc(x0-1.1,5.75,.6,A.y1+.1,'#7d818b');               // ploščad
+  for(let x=-8;x<.6;x+=1.4)line(P(x,5.75),P(x,A.y1+.1),'rgba(40,44,54,.22)',1);for(let y=7;y<A.y1;y+=1.4)line(P(x0-1.1,y),P(.6,y),'rgba(40,44,54,.22)',1);
+  Rc(x0-.12,A.y0,x1+.12,A.y1+.1,'#b4b7bd');Rc(x0,A.y0,x1,A.y1,'#3d4049');                       // steza
+  Rc(x0+.14,A.y0+.1,x0+.21,A.y1-.1,W);Rc(x1-.21,A.y0+.1,x1-.14,A.y1-.1,W);
+  for(let k=0;k<8;k++){const x=x0+.42+k*.35;Rc(x,A.y0+.3,x+.17,A.y0+1.7,W);}
+  for(let y=A.y0+3.4;y<A.y1-1.4;y+=1.7)Rc(A.x-.05,y,A.x+.05,y+.95,W);
+  [-1,1].forEach(s=>Rc(A.x+s*.75-.16,A.touch-1.4,A.x+s*.75+.16,A.touch+.2,W));
+  for(let k=0;k<5;k++){const y=A.touch+k*.8;Rc(A.x-.62,y,A.x-.5,y+2.1,'rgba(12,13,18,.16)');Rc(A.x+.5,y,A.x+.62,y+2.1,'rgba(12,13,18,.16)');} // sledi gum
+  // zlata obroba in preproga do salona
+  const C='#a91b2e',G='#e8bf55';Rc(-3.62,9.3,-2.78,13.62,G);Rc(-3.62,12.78,-.33,13.62,G);Rc(-1.07,12.2,-.33,13.62,G);
+  Rc(-3.55,9.37,-2.85,13.55,C);Rc(-3.55,12.85,-.4,13.55,C);Rc(-1,12.2,-.4,13.55,C);
+  const f=(clock*1.5)%6|0;for(let y=A.y0+.4,k=0;y<A.y1;y+=1.5,k++)[x0-.2,x1+.2].forEach(x=>{const p=P(x,y,.06);ctx.fillStyle=air&&k%6===f?'#fff8c8':'#ffd36a';ctx.beginPath();ctx.arc(p[0],p[1],air?2.8:2,0,6.3);ctx.fill();});
+}
+// VIP salon: marmor, zlate obrobe, steklo in krona
+function drawLounge(){
+  const q=LOUNGE,G='#e8bf55',y=q.y1,x=q.x1,cx=(q.x0+q.x1)/2;
+  box(q.x0-.12,q.y0-.12,q.x1-q.x0+.24,y-q.y0+.24,0,.08,'#cfc5b4');box(q.x0,q.y0,q.x1-q.x0,y-q.y0,.08,q.h,'#f3ece0');
+  const Fy=(a,b,z0,z1,c)=>poly([P(a,y,z0),P(b,y,z0),P(b,y,z1),P(a,y,z1)],c),Fx=(a,b,z0,z1,c)=>poly([P(x,a,z0),P(x,b,z0),P(x,b,z1),P(x,a,z1)],c);
+  Fy(q.x0+.1,-1.12,.2,.86,'#22364c');Fy(-.28,q.x1-.1,.2,.86,'#22364c');[[q.x0+.1,-1.12],[-.28,q.x1-.1]].forEach(e=>{const w=(e[1]-e[0]);poly([P(e[0]+w*.15,y,.2),P(e[0]+w*.4,y,.2),P(e[0]+w*.75,y,.86),P(e[0]+w*.5,y,.86)],'rgba(190,225,255,.22)');});
+  Fy(-1.06,-.34,.08,.98,G);Fy(-1,-.4,.08,.92,'#2a1210');Fy(-1,-.72,.08,.92,'rgba(255,210,120,.28)');line(P(-.7,y,.08),P(-.7,y,.92),G,1.4);
+  for(let k=0;k<3;k++){const a=q.y0+.25+k*.93;Fx(a,a+.7,.24,.86,G);Fx(a+.05,a+.65,.28,.82,'#1b2a3c');}
+  Fy(q.x0,q.x1,1.27,q.h,G);Fx(q.y0,y,1.27,q.h,'#b98a2a');Fy(q.x0,q.x1,.08,.15,G);Fx(q.y0,y,.08,.15,'#b98a2a');
+  box(q.x0-.1,q.y0-.1,q.x1-q.x0+.2,y-q.y0+.2,q.h,q.h+.12,'#f0c763');box(q.x0+.12,q.y0+.12,q.x1-q.x0-.24,y-q.y0-.24,q.h+.12,q.h+.17,'#d9cdb8');
+  // nadstrešek nad vrati
+  poly([P(-1.14,y,1.02),P(-.26,y,1.02),P(-.26,y+.42,.95),P(-1.14,y+.42,.95)],'#a91b2e');poly([P(-1.14,y+.42,.95),P(-.26,y+.42,.95),P(-.26,y+.42,.89),P(-1.14,y+.42,.89)],G);
+  onWall(cx,y,1.5,()=>{ctx.fillStyle='#7a0e26';rr(-30,-13,60,22,4);ctx.fill();ctx.strokeStyle='#ffd86a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='900 17px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('VIP',0,-1.4);});
+}
+function windsock(x,y){
+  const a=P(x,y,0),b=P(x,y,1.5);line(a,b,'#c9ced6',2.6);for(let k=0;k<4;k++){const w=Math.sin(clock*3+k*.7)*1.6;ctx.fillStyle=k&1?'#fff':'#e8541f';ctx.beginPath();ctx.moveTo(b[0]+k*8,b[1]-5+k*.7+w*k*.3);ctx.lineTo(b[0]+k*8+8,b[1]-4.3+k*.7+w*(k+1)*.3);ctx.lineTo(b[0]+k*8+8,b[1]+3.6+w*(k+1)*.3);ctx.lineTo(b[0]+k*8,b[1]+5+w*k*.3);ctx.closePath();ctx.fill();}
+}
+// ----- pristanek, obisk in vzlet -----
+let air=null,airCam=false;
+function airStart(){
+  const k=jetOf(S.air);air={k:k,st:'in',t:0,x:AIR.x,y:-46,z:12,a:Math.PI/2,p:0,v:6.6,door:0,prop:0,lights:true,vip:null,tip:false};
+  airBanner(true);sfx('up');
+}
+function airBanner(on){if(leg)return;const e=$('legb');e.classList.toggle('on',on);if(on){e.querySelector('b').textContent='👑 VIP jet is landing!';e.querySelector('span').textContent='Tap here to watch.';}}
+const jetDoor=j=>[j.x+JET[j.k].r+.42,j.y+(.82-.5)*JET[j.k].L];
+function updateAir(dt){
+  if(!air){if(S.air&&S.open&&S.vipT<=0&&!busy()&&!leg&&!$('splash')&&!vipGuest())airStart();return;}
+  const j=air;j.t+=dt;j.prop+=dt*(j.st==='stay'&&j.t>1?0:26);
+  if(j.st==='in'){
+    const d=AIR.stop-j.y;j.v=j.y<AIR.touch?6.6:Math.min(6.6,Math.sqrt(2*1.8*Math.max(0,d))+.12);j.y+=j.v*dt;
+    const h=AIR.touch-j.y;j.z=h>0?(h>5?h*.3-.6:h*h*.018*2):0;j.p=h>5?-.02:h>0?.09*(1-h/5)+.0:Math.max(0,.09-(-h)*.03);
+    if(j.y>=AIR.stop-.02){j.y=AIR.stop;j.v=j.p=0;j.st='stay';j.t=0;airBanner(false);}
+  }else if(j.st==='stay'){
+    j.door=clamp(j.leave?1-j.t/.9:j.t/.9,0,1);const v=j.vip;
+    if(!v&&!j.leave&&j.t>1.2){const d=jetDoor(j);j.vip={x:d[0]-.3,y:d[1],col:'#f2c14a',pants:'#fffaf0',skin:'#e8b48a',hair:'#3a2a1c',hat:'#1d1f27',spd:1.55,ph:0,path:[[-3.2,d[1]],[-3.2,13.2],[-.7,13.2],[-.7,LOUNGE.y1+.12]],bag:true,to:true};}
+    if(v&&!v.gone){const w=v.path[0],dx=w[0]-v.x,dy=w[1]-v.y,q=Math.hypot(dx,dy),s=v.spd*dt;if(q<=s){v.x=w[0];v.y=w[1];v.path.shift();
+        if(!v.path.length){if(v.to){v.gone=true;v.w=4.5;airPaid(v);}else{j.vip=null;j.leave=true;j.t=0;}}}else{v.x+=dx/q*s;v.y+=dy/q*s;}}
+    else if(v&&v.gone&&(v.w-=dt)<=0){const d=jetDoor(j);v.gone=v.bag=v.to=false;v.path=[[-.7,13.2],[-3.2,13.2],[-3.2,d[1]],[d[0]-.3,d[1]]];}
+    if(j.leave&&j.t>1.3){j.st='turn';j.t=0;}
+  }else if(j.st==='turn'){
+    const q=Math.min(1,j.t/4),e=q*q*(3-2*q);j.a=Math.PI/2+Math.PI*e;j.x=AIR.x-Math.sin(e*Math.PI)*.35;if(q>=1){j.st='out';j.t=0;j.v=0;j.x=AIR.x;}
+  }else{
+    j.v=Math.min(9.5,j.v+3.1*dt);j.y-=j.v*dt;const h=-4-j.y;j.p=clamp((h+1.4)*.07,0,.24);j.z=h>0?h*h*.022/(1+h*.06):0;
+    if(j.y<-48)air=null;
+  }
+}
+function airPaid(v){
+  const m=airPay(S.air);S.money+=m;S.vipT=200+Math.random()*100;spawnCoins(-.7,LOUNGE.y1+.6,14);fxBurst(-.7,LOUNGE.y1+.6,40);sfx('coin');toast('👑 Your VIP brought 💵 '+fmt(m));save();
+}
+// dotik na VIP gosta doda napitnino, dotik letala, steze ali salona odpre okno
+function airTap(px,py){
+  const at=(x,y,z,r)=>{const p=P(x,y,z);return Math.hypot(cam.x+p[0]*cam.z-px,cam.y+p[1]*cam.z-py)<r;};
+  if(air&&air.vip&&!air.vip.gone&&!air.tip&&at(air.vip.x,air.vip.y,.4,Math.max(36,28*cam.z))){air.tip=true;const m=Math.max(100,Math.floor(airPay(S.air)*.25));S.money+=m;spawnCoins(air.vip.x,air.vip.y,8);sfx('coin');toast('👑 VIP tip: 💵 +'+fmt(m));save();return true;}
+  if(!S.open)return false;
+  const w=screenToWorld(px,py,0),u=screenToWorld(px,py,.8);
+  if((w[0]>AIR.x-AIR.w-.4&&w[0]<AIR.x+AIR.w+.3&&w[1]>-3&&w[1]<AIR.y1)||(S.air&&u[0]>LOUNGE.x0-.3&&u[0]<LOUNGE.x1+.3&&u[1]>LOUNGE.y0-.3&&u[1]<LOUNGE.y1+.6)){openPanel({t:'air'});return true;}
+  return false;
+}
+function buyAir(){if(S.air>=airMax())return false;const c=airCost(S.air);if(S.money<c)return false;const a=S.air?jetOf(S.air):-1;S.money-=c;S.air++;sfx('build');addXp(4);fxBurst(AIR.x,8,50);if(S.air===1)S.vipT=Math.min(S.vipT,12);const n=jetOf(S.air);toast(S.air===1?'✈️ The airstrip is open! Your first VIP jet is on its way.':n!==a?'✨ New jet: '+JETS[n][1]+'!':'✈️ Airstrip upgraded!');save();return true;}
+// stopnice in gost so risani posebej, da stojijo pred letalom
+function drawAirVip(){
+  const v=air.vip;if(!v||v.gone)return;vipGlow(v);drawFolk(v,v.x,v.y,true,0,heading(v,null));
+  if(v.bag){const p=P(v.x,v.y,.2),x=p[0]+7,y=p[1]-1;ctx.fillStyle='#3b2412';rr(x-5,y-4,11,8,1.5);ctx.fill();ctx.strokeStyle='#e8bf55';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#5ad06a';ctx.fillRect(x-3,y-6,7,2.4);}
+}
+function drawStairs(){
+  const j=air,d=jetDoor(j),M=buildJet(j.k),h=(M.zc-M.J.r*.42)*j.door;if(j.door<=0)return;const x=d[0]-.42,n=5;
+  for(let k=0;k<n;k++){const a=k/n,z=h*(1-a);box(x+a*.75*j.door,d[1]-.16,.75/n*j.door+.01,.32,Math.max(0,z-.07),z+.01,'#e8bf55');}
+}
+function followAir(dt){
+  if(!airCam)return false;if(!air||air.st==='out'&&air.y<-14){airCam=false;softT=.7;return false;}
+  const c=screenToWorld(W/2,legY(),0),k=1-Math.exp(-dt*3.2),tx=air.x+1.6,ty=clamp(air.y,-3,9.5),x=c[0]+(tx-c[0])*k,y=c[1]+(ty-c[1])*k,p=P(x,y,0);cam.z+=(clamp(W/430,.8,1.3)-cam.z)*k;const q=P(x,y,0);cam.x=W/2-q[0]*cam.z;cam.y=legY()-q[1]*cam.z;return true;
+}
 // gozd in skale okoli casina; blizu je redko, da casina nič ne moti, proti robu gosteje
 const WILD=(()=>{
   const back=[],front=[],h=(a,b,c)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v);};
@@ -1593,6 +1779,7 @@ const WILD=(()=>{
     if(y>20.6&&y<30)continue; // pločnik in cesta
     if(x>-13&&x<3&&y>15.2&&y<21)continue; // jezero
     if(x>-4.4&&x<20.6&&y>29&&y<38.4)continue; // drugo parkirišče
+    if(x>-9.4&&x<2&&y>-15&&y<16||x>-8.4&&x<-3&&y>-32&&y<0)continue; // letalska steza in prilet
     if(x>.5&&x<28&&y>-1.5&&y<21&&!(x>21.6&&y<6.6))continue; // casino in parkirišče
     const far=y>=30?Math.max(y-38.4,-4.4-x,x-20.6,0):y<0||x<.5?Math.max(x<.5?-x:0,-y)-3.5:x-28;
     if(far<0)continue;
