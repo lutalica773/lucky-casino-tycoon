@@ -3,15 +3,16 @@ function queuePosts(i){
   const ys=[sl.y+0.3,sl.y+1.4,sl.y+2.5,sl.y+3.6];
   for(let k=0;k<ys.length-1;k++){
     const a=P(x,ys[k],.6),b=P(x,ys[k+1],.6);
-    ctx.strokeStyle='#b81f2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+6,b[0],b[1]);ctx.stroke();
+    ctx.strokeStyle=['#6f6a66','#2f5fa8','#b81f2a','#7a35b0','#1f9ac0'][_t];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+6,b[0],b[1]);ctx.stroke();
   }
   ys.forEach(y=>{
     const f=P(x,y,0);ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(f[0],f[1],5,2.4,0,0,6.3);ctx.fill();
-    line(f,P(x,y,.75),'#d8b24a',4.5);ctx.fillStyle='#ffd34a';const p=P(x,y,.8);ctx.beginPath();ctx.arc(p[0],p[1],4,0,6.3);ctx.fill();
+    line(f,P(x,y,.75),shade(TRIM[_t],.88),4.5);ctx.fillStyle=TRIM[_t];const p=P(x,y,.8);ctx.beginPath();ctx.arc(p[0],p[1],4,0,6.3);ctx.fill();
   });
 }
 function drawBuilding(i){
-  const sl=SLOTS[i],r=rt[i];
+  const sl=SLOTS[i],r=rt[i];_t=tier(i);
+  if(_t>=3)line(P(sl.x+.02,sl.y+.05,1.02),P(sl.x+3.98,sl.y+.05,1.02),_t===4?led(sl.x*30):TRIM[3],3);
   switch(sl.type){
     case 'carousel':roomSlots(i,sl,r);break;
     case 'food':roomBar(i,sl,r);break;
@@ -22,6 +23,7 @@ function drawBuilding(i){
     case 'coaster':roomJackpot(i,sl,r);break;
     case 'bumper':roomBlackjack(i,sl,r);break;
   }
+  if(_t===4)sparkles(sl);
   queuePosts(i);
 }
 
@@ -224,15 +226,16 @@ function drawOverlays(){
     const n=SIGN[sl.type],mx=S.slots[i].level>=MAXLVL,lt=mx?'MAX':'Lv '+S.slots[i].level,up=!mx&&S.money>=upCost(sl.type,S.slots[i].level);
     ctx.font='bold 12px system-ui,sans-serif';const w1=ctx.measureText(n).width+16,w2=ctx.measureText(lt).width+14,w=w1+w2,p=P(sl.type==='coaster'?sl.cx-.3:sl.x+1,sl.y-.1,sl.type==='coaster'?2.75:1.35),x0=p[0]-w/2,y0=p[1]-11;
     ctx.fillStyle='rgba(15,15,30,.9)';rr(x0,y0,w,22,7);ctx.fill();
-    ctx.save();rr(x0,y0,w,22,7);ctx.clip();ctx.fillStyle=mx?'#ffd34a':'#33406a';ctx.fillRect(x0+w1,y0,w2,22);ctx.restore();
+    ctx.save();rr(x0,y0,w,22,7);ctx.clip();ctx.fillStyle=tier(i)?TRIM[tier(i)]:'#33406a';ctx.fillRect(x0+w1,y0,w2,22);ctx.restore();
     ctx.strokeStyle=NEONC[sl.type];ctx.lineWidth=2;rr(x0,y0,w,22,7);ctx.stroke();
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(n,x0+w1/2,p[1]+.5);ctx.fillStyle=mx?'#3a2600':'#ffe14d';ctx.fillText(lt,x0+w1+w2/2,p[1]+.5);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(n,x0+w1/2,p[1]+.5);ctx.fillStyle=tier(i)?'#2a2010':'#ffe14d';ctx.fillText(lt,x0+w1+w2/2,p[1]+.5);
     if(up){const bo=Math.sin(clock*6)*2,ax=x0+w+13,yy=p[1]+bo;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();[[0,-10],[10,2],[4,2],[4,9],[-4,9],[-4,2],[-10,2]].forEach((v,k)=>k?ctx.lineTo(ax+v[0],yy+v[1]):ctx.moveTo(ax+v[0],yy+v[1]));ctx.closePath();ctx.fill();ctx.stroke();}
     const q=rt[i].queue.length;
     if(q>0){const pp=P(sl.cx+(sl.side<0?2.7:-2.7),sl.cy,0.2);label(String(q),pp[0],pp[1]+20,14,'#fff');}
   });
   for(let i=0;i<S.piles.length;i++){
     if(S.piles[i]<1)continue;
+    if(i===GATE)continue; // napis bi prekril tablo nad vhodom
     const p=pilePos(i),q=P(p[0],p[1],1.3);
     label('$'+fmt(S.piles[i]),q[0],q[1],15,'#7dff9b');
   }
@@ -427,6 +430,8 @@ function btn(cost,on,act,label){return '<button class="btn'+(on?'':' off')+'" da
 function missions(){
   const L=[];
   [25,100,300,1000,3000].forEach((n,k)=>L.push({id:'serv'+n,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:5+k*5}));
+  // po zadnji nalogi se nadaljuje vsakih 2000 gostov, da žetonov nikoli ne zmanjka
+  for(let n=5000;;n+=2000){const id='serv'+n;if(S.claimed[id])continue;if(S.claimed.serv3000)L.push({id:id,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:15});break;}
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
   Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12].forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
@@ -462,6 +467,8 @@ function refreshPanel(){
     h+='<div class="card"><div class="row"><div class="ri">🪙</div><div class="rt"><b>Upgrade</b><span>'+(sl.type==='rest'?'Also adds +12% income to all rooms.':T.time===30?'Increases income of this room.':'Increases income and speed of this room.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c1,S.money>=c1,'up1'))+'</div>'
      +'<div class="row"><div class="ri">💰</div><div class="rt"><b>Upgrade x5</b><span>Buy up to 5 levels at once.</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c5,S.money>=c5,'up5','UPGRADE x5'))+'</div>'
      +'<div class="row"><div class="ri">🪑</div><div class="rt"><b>Expand room</b>'+(nsl>MAXLVL?'<span>All seats unlocked.</span>':'<span>+1 seat at level '+nsl+'.</span>')+'</div>'+(nsl>MAXLVL?'<div class="ok">✓</div>':'<div class="ok" style="background:#8a8a8a">🔒</div>')+'</div></div>';
+    {const q=tierOf(st.level),nx=TIERS[q+1];
+    h+='<div class="card"><div class="row"><div class="ri">✨</div><div class="rt"><b>Look: '+TIERS[q][1]+'</b><span>'+(nx?nx[1]+' look at level '+nx[0]+'.':'Best look unlocked.')+'</span></div><div class="tiers">'+TIERS.map((x,k)=>'<i'+(k<=q?' class="on" style="background:'+TRIM[k]+'"':'')+'></i>').join('')+'</div></div></div>';}
     h+='<div class="nav"><button data-a="prev">◀</button>CHANGE FLOOR<button data-a="next">▶</button></div>';
   }else if(panel.t==='park'){
     const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!g.foot&&g.state!=='wait').length;
@@ -482,7 +489,7 @@ function refreshPanel(){
     });
   }else if(panel.t==='mi'){
     const L=missions().filter(m=>!S.claimed[m.id]).sort((a,b)=>b.v/b.n-a.v/a.n).slice(0,4);
-    t='MISSIONS '+Object.keys(S.claimed).length+'/'+missions().length;
+    t='MISSIONS';
     h+='<div class="card"><div class="top"><div class="ic">📋</div><div><p>Complete missions to get awesome rewards!</p></div></div></div>';
     L.forEach(m=>{const ok=m.v>=m.n;
       h+='<div class="card"><div class="row"><div class="ri" style="color:#f59a1a">❗</div><div class="rt"><b>'+m.t+'</b><span>'+m.d+'</span><b style="color:#c78a10;font-size:16px">Reward: 🪙 '+m.r+'</b></div><button class="btn'+(ok?'':' off')+'" data-a="claim:'+m.id+'">Collect</button></div><div class="prog"><i style="width:'+Math.min(100,m.v/m.n*100)+'%"></i><b>'+Math.min(m.v,m.n)+' / '+m.n+'</b></div></div>';});

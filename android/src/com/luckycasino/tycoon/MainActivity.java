@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
       File f = new File(getFilesDir(), "index.html");
       InputStream in = f.exists() ? new FileInputStream(f) : getAssets().open("index.html");
       return readAll(in);
-    } catch (Exception e) { return "<h1>Napaka: " + e + "</h1>"; }
+    } catch (Exception e) { return "<h1>Error: " + e + "</h1>"; }
   }
 
   static String readAll(InputStream in) throws IOException {
