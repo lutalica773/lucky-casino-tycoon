@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.0.2';
+const VERSION='2.1';
 const CHANGES=[
+  {v:'2.1',t:['New welcome back window: see how long you were away and collect your earnings','New loading screen, and guests are already inside when the game opens','Legendary cars wait while a window is open','Fixed: extra helpers walked through rooms, and a boost could double all earnings from your time away']},
   {v:'2.0.2',t:['Collected cash no longer flashes on the floor','Jackpot wheel is smaller and turns smoothly, roulette too','Helpers walk around the casino instead of chasing cash','You can now spend up to 30 chips per hour and 100 per day, and cash packs are smaller']},
   {v:'2.0.1',t:['The location list now shows all 12 worlds, not only the next few']},
   {v:'2.0',t:['12 different worlds instead of 4, and new ones keep coming after that','More upgrades: rooms go up to level 15 in world 1 and up to level 50 later','Every world is harder and takes longer than the last','4 new room looks: Ruby, Emerald, Amethyst and Legend','More helpers and ticket upgrades','If your rooms were at the top level, you can now upgrade them further']},
@@ -136,13 +137,13 @@ const xpNeed=l=>5+2*l;
 const KEY='parkTycoon_v3';
 let S=null;
 const rt=SLOTS.map(()=>({queue:[],riders:[],running:false,t:0}));
-let welcome='';
+const VAULT=8; // toliko ur casino služi brez igralca
 let guests=[],staff=[],clock=0,spawnT=1,saveT=0;
 const CAM0=[10,20.4];
 function freshState(){
   return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
-    g:{staff:0,ticket:0},spent:[0,0,0,0],legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,last:Date.now()};
+    g:{staff:0,ticket:0},spent:[0,0,0,0],legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,last:Date.now()};
 }
 function load(){
   S=freshState();
@@ -167,17 +168,21 @@ function load(){
     if(d.legs&&typeof d.legs==='object')LEG.forEach(o=>{const n=d.legs[o.id]|0;if(n>0)S.legs[o.id]=n;});S.legLast=String(d.legLast||'');S.legT=clamp(+d.legT||75,5,400);
     if(Array.isArray(d.spent))S.spent=S.spent.map((v,k)=>Math.max(0,+d.spent[k]||0));
     S.boostUntil=+d.boostUntil||0;S.boostReadyAt=+d.boostReadyAt||0;S.last=+d.last||Date.now();
+    if(d.away&&+d.away.m>0)S.away={m:Math.floor(+d.away.m),s:Math.max(0,+d.away.s||0)};
     awayEarn((Date.now()-S.last)/1000);
   }catch(e){S=freshState();try{const bad=localStorage.getItem(KEY);if(bad)localStorage.setItem(KEY+'_backup',bad);}catch(_){}} // nečitljiv zapis shrani, preden ga nova igra prepiše
 }
 // zaslužek, ko igra ne teče (zaprta ali v ozadju): največ 8 ur, 15 % polne zasedenosti (med igranjem je približno 25 %)
 function awayEarn(secs){
   if(secs>7200)S.legT=Math.min(S.legT,12); // po daljši odsotnosti legendarni avto pride takoj, kot obljubi obvestilo
-  secs=Math.max(0,Math.min(secs,8*3600));
   if(!(secs>60)||!S.open)return;
+  const gone=secs,now=Date.now();secs=Math.min(secs,VAULT*3600);
+  // pospešek velja le za čas, ko je še tekel
+  const st=now-gone*1000,x2=clamp((S.boostUntil-st)/1000,0,secs);
   let r=0;SLOTS.forEach((s,i)=>{if(S.slots[i].built)r+=cap(i)*incRide(i)/dur(i)*0.15;});
-  const earned=Math.floor(r*secs);
-  if(earned>0){S.money+=earned;welcome='Welcome back! Your casino earned 💵 '+fmt(earned);}
+  const m=Math.floor(r/(boostOn()?2:1)*(secs+x2));if(!(m>0))return;
+  // denar čaka v S.away, dokler ga igralec ne pobere, tudi če vmes zapre igro
+  S.away={m:(S.away?S.away.m:0)+m,s:(S.away?S.away.s:0)+gone};
 }
 function save(){try{S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
@@ -271,7 +276,7 @@ function buyRoom(i,n){
 function roomCost(i,n){const st=S.slots[i];let c=0;for(let k=0;k<n&&st.level+k<maxLvl();k++)c+=upCost(SLOTS[i].type,st.level+k);return c;}
 function buyGlobal(k){
   const G=GLOBALS[k],l=S.g[k];if(l>=G.max)return false;const c=G.cost(l);if(S.money<c)return false;
-  S.money-=c;S.g[k]++;if(k==='staff')addStaff();sfx('up');addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
+  S.money-=c;S.g[k]++;sfx('up');addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
 }
 function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast('🅿 Parking expanded!');save();return true;}
 function getTasks(){
@@ -542,8 +547,9 @@ function legNext(){
   const fresh=LEG.filter(o=>!S.legs[o.id]),all=fresh.length?fresh:LEG,L=all.filter(o=>o.id!==S.legLast);
   return L.length?L[(Math.random()*L.length)|0]:all[0];
 }
+const busy=()=>!!($('away')||$('confirm')||$('report')||$('help').classList.contains('on'));
 function updateLeg(dt){
-  if(panel||!S.open)return; // ne beži, ko je odprto okno
+  if(panel||!S.open||busy())return; // ne beži, ko je odprto okno
   if(!leg){
     S.legT-=dt;if(S.legT>0)return;
     const o=legNext(),d=Math.random()<.5?1:-1;S.legLast=o.id;S.legT=240+Math.random()*120;

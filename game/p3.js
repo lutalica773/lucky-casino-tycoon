@@ -490,7 +490,7 @@ function refreshPanel(){
      +'<div class="row"><div class="ri">💰</div><div class="rt"><b>Upgrade x5</b><span>Buy up to 5 levels at once.</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c5,S.money>=c5,'up5','UPGRADE x5'))+'</div>'
      +'<div class="row"><div class="ri">🪑</div><div class="rt"><b>Expand room</b>'+(nsl>SEATLVL?'<span>All seats unlocked.</span>':'<span>+1 seat at level '+nsl+'.</span>')+'</div>'+(nsl>SEATLVL?'<div class="ok">✓</div>':'<div class="ok" style="background:#8a8a8a">🔒</div>')+'</div></div>';
     {const q=tierOf(st.level),nx=TIERS[q+1];
-    h+='<div class="card"><div class="row"><div class="ri">✨</div><div class="rt"><b>Look: '+TIERS[q][1]+'</b><span>'+(!nx?'Best look unlocked.':nx[0]>ML?nx[1]+' look at level '+nx[0]+', in a later world.':nx[1]+' look at level '+nx[0]+'.')+'</span></div><div class="tiers">'+TIERS.map((x,k)=>'<i'+(k<=q?' class="on" style="background:'+TRIM[k]+'"':'')+'></i>').join('')+'</div></div></div>';}
+    h+='<div class="card"><div class="row"><div class="ri">✨</div><div class="rt"><b>Look: '+TIERS[q][1]+'</b><span>'+(!nx?'Best look unlocked.':nx[0]>ML?nx[1]+' look at level '+nx[0]+', in a later world.':nx[1]+' look at level '+nx[0]+'.')+'</span></div></div><div class="tiers">'+TIERS.map((x,k)=>'<i'+(k<=q?' class="on" style="background:'+TRIM[k]+'"':'')+'></i>').join('')+'</div></div>';}
     h+='<div class="nav"><button data-a="prev">◀</button>CHANGE FLOOR<button data-a="next">▶</button></div>';
   }else if(panel.t==='park'){
     const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!g.foot&&g.state!=='wait').length;
@@ -690,8 +690,52 @@ function nextWorld(){
 }
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
+  if($('away'))$('away').remove();
   S=freshState();gkey='';staff=[];leg=null;legBanner(false);
   clearRuntime();closePanel();centerCam();save();toast('Game reset');
+}
+// ---------- zaslužek v odsotnosti ----------
+const VAULTPIC=(()=>{
+  let s='<svg viewBox="0 0 220 150" aria-hidden="true"><ellipse cx="112" cy="141" rx="96" ry="8" fill="rgba(60,30,0,.22)"/>'
+   +'<rect x="62" y="12" width="126" height="122" rx="14" fill="#6d7890" stroke="#39425a" stroke-width="4"/><rect x="75" y="25" width="100" height="96" rx="8" fill="#1d2233" stroke="#f2c14a" stroke-width="4"/>'
+   +'<rect x="74" y="134" width="20" height="8" rx="3" fill="#39425a"/><rect x="156" y="134" width="20" height="8" rx="3" fill="#39425a"/>';
+  // svežnji bankovcev in kovanci v trezorju
+  [[84,102],[114,102],[144,102],[98,88],[129,88],[113,74]].forEach(q=>{s+='<rect x="'+q[0]+'" y="'+q[1]+'" width="27" height="13" rx="2" fill="#3fae4a" stroke="#1c6a2a" stroke-width="1.6"/><rect x="'+(q[0]+10)+'" y="'+q[1]+'" width="7" height="13" fill="#f4f7d0"/>';});
+  [[46,136,4],[70,139,3],[160,139,3],[184,137,5],[205,139,2]].forEach(q=>{for(let k=0;k<q[2];k++)s+='<ellipse cx="'+q[0]+'" cy="'+(q[1]-k*6)+'" rx="13" ry="5.5" fill="#ffd34a" stroke="#a86a0c" stroke-width="1.6"/>';});
+  // odprta vrata s kolesom
+  s+='<path d="M62 14L22 28V126L62 132Z" fill="#8b97b0" stroke="#39425a" stroke-width="4" stroke-linejoin="round"/><path d="M55 25L29 35V118L55 123Z" fill="none" stroke="#c4cde0" stroke-width="2.5"/><g stroke="#f2c14a" stroke-width="4" stroke-linecap="round">';
+  for(let k=0;k<3;k++){const a=k*Math.PI/3+.3,x=Math.cos(a)*11,y=Math.sin(a)*19;s+='<path d="M'+(42-x).toFixed(1)+' '+(77-y).toFixed(1)+'L'+(42+x).toFixed(1)+' '+(77+y).toFixed(1)+'"/>';}
+  return s+'</g><ellipse cx="42" cy="77" rx="5" ry="8" fill="#ffe28a" stroke="#a86a0c" stroke-width="2"/></svg>';
+})();
+const awayTxt=s=>{const m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24);return d?d+' d'+(h%24?' '+h%24+' h':''):h?h+' h'+(m%60?' '+m%60+' min':''):m+' min';};
+function showAway(){
+  const a=S.away;if(!a)return;
+  if(a.s<300){S.money+=a.m;S.away=null;save();toast('Welcome back! +💵 '+fmt(a.m));return;} // kratek odhod: brez okna
+  let e=$('away');if(e)e.remove();
+  endDrag();e=document.createElement('div');e.id='away';
+  const full=a.s>=VAULT*3600,p=Math.min(100,a.s/VAULT/36);
+  e.innerHTML='<div class="rw"><div class="rays"></div></div><div class="box" role="dialog" aria-label="Welcome back"><h2>WELCOME BACK!</h2>'+VAULTPIC+'<p>You were away for '+awayTxt(a.s)+'.<br>Your casino earned:</p><b class="sum">💵 '+fmt(a.m)+'</b>'
+   +'<div class="vb"><i style="width:'+Math.max(5,p)+'%"></i><span>'+(full?'VAULT FULL':'Vault '+Math.floor(p)+'% full')+'</span></div>'
+   +'<p class="full">'+(full?'The vault holds '+VAULT+' hours of earnings. Come back sooner to earn more!':'The vault holds up to '+VAULT+' hours of earnings.')+'</p><button type="button">COLLECT</button></div>';
+  document.body.appendChild(e);
+  e.querySelector('button').onclick=takeAway;
+  // znesek se prešteje navzgor
+  const n=e.querySelector('.sum'),t0=performance.now();
+  (function tick(){if(!n.isConnected)return;const k=Math.min(1,(performance.now()-t0)/1100);n.textContent='💵 '+fmt(a.m*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(tick);})();
+}
+function takeAway(){
+  const e=$('away');if(e)e.remove();
+  if(!S.away)return;
+  S.money+=S.away.m;const m=S.away.m;S.away=null;save();sfx('coin');toast('+💵 '+fmt(m));
+  for(let k=0;k<26;k++)parts.push({k:'coin',sx:W/2+(Math.random()-.5)*150,sy:H*.55+(Math.random()-.5)*60,t:0,dur:.7+Math.random()*.35,delay:k*.035,off:(Math.random()-.5)*130});
+}
+// ob zagonu odigra zadnjo minuto in pol, da casino ni prazen; denar in čas ostaneta nespremenjena
+function warmUp(){
+  if(!S.open||!builtIdx().length)return;
+  const k=[S.money,S.serv,S.legT,S.piles.slice()],t=performance.now();
+  S.legT=1e9;saveT=-1e9;
+  try{for(let i=0;i<1800&&performance.now()-t<900;i++)update(.05);}
+  finally{S.money=k[0];S.serv=k[1];S.legT=k[2];S.piles=k[3];saveT=0;clock=0;}
 }
 const HELPKEY='parkTycoon_help',VERKEY='parkTycoon_version';
 // po posodobitvi enkrat pokaži novosti (novim igralcem ne)
@@ -716,12 +760,13 @@ function noteOn(){try{return !!window.App.notifyOn();}catch(e){return false;}}
 function setNote(on){try{window.App.setNotify(on);}catch(e){}}
 // enkrat vpraša, ko igralec že igra in ni odprto nič drugega
 function askNote(){
-  if(!window.App||!S.open||panel||leg||$('confirm')||$('report')||$('help').classList.contains('on'))return;
+  if(!window.App||!S.open||panel||leg||busy())return;
   try{if(localStorage.getItem(NOTEKEY))return;localStorage.setItem(NOTEKEY,'1');}catch(e){return;}
   confirmBox('Get reminders?','We can tell you when your vault is full or a legendary car is near your casino. A few messages at most, never at night. You can turn them off in Settings.','Turn on',()=>setNote(true));
 }
 setInterval(()=>{if(S&&clock>25)askNote();},5000);
 window.__back=()=>{
+  if($('away')&&!$('confirm')){takeAway();return true;}
   const o=$('confirm')||$('report');
   if(o){o.remove();return true;}
   if($('help').classList.contains('on')){closeHelp();return true;}
@@ -777,7 +822,7 @@ function fps(raw){
 }
 function frame(t){
   const wall=Date.now();
-  if(lastWall&&wall-lastWall>60000){welcome='';awayEarn((wall-lastWall)/1000);save();if(welcome)toast(welcome);}
+  if(lastWall&&wall-lastWall>60000){awayEarn((wall-lastWall)/1000);save();showAway();}
   lastWall=wall;
   const raw=lastT?t-lastT:16,dt=Math.min(0.05,raw/1000);lastT=t;
   requestAnimationFrame(frame); // najprej, da napaka v eni sliki ne ustavi igre
@@ -795,6 +840,7 @@ const splash=window.__splash;
 const BOOT=[
   ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);for(let i=0;i<Math.min(5,S.g.staff);i++)addStaff();centerCam();}],
   ['Building the casino...',()=>{WT=wt();gkey=groundKey();buildGround();}],
+  ['Welcoming the guests...',warmUp],
   ['Opening the doors...',()=>{if(helpSeen())$('qdot').style.display='none';else openHelp();clampCam();render();hud();}]
 ];
 function boot(k){
@@ -805,7 +851,7 @@ function boot(k){
   }
   splash.done(()=>{
     requestAnimationFrame(frame);showNews();
-    if(welcome)toast(welcome);else if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
+    showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   });
 }
 window.__G={LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,staff:()=>staff,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};

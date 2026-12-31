@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     super.onCreate(b);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     web = new WebView(this);
-    web.setBackgroundColor(0xFF0B1020);
+    web.setBackgroundColor(0xFF150A2E);
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
