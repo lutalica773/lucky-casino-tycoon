@@ -437,7 +437,7 @@ function render(){
   tasks.forEach(t=>add(t.x+t.y,()=>drawTaskItem(t)));
   guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
   if(leg)add(leg.x+leg.y+.1,drawLeg);
-  cars.forEach(c=>{if(!c.hide)add(c.x+c.y+.1,()=>drawCarC(c));});
+  cars.forEach(c=>{if(!c.hide&&!c.o)add(c.x+c.y+.1,()=>drawCarC(c));});
   // nepremična okolica
   let n=0;const put=(k,ver,x,y,l,t,r,b,f)=>{const c=pixOf(n++);add(k,()=>fixed(c,ver,x,y,l,t,r,b,f));};
   TREES.concat(STREET_TREES).forEach(t=>{if(t.x>=2||t.y>22)put(t.x+t.y,w,t.x,t.y,-24,-58,26,12,()=>drawTree(t));});
@@ -783,7 +783,7 @@ function worldNeeds(){
 }
 const worldReady=()=>!worldNeeds().length;
 function clearRuntime(){
-  zeb.ph=0;zeb.t=9;
+  zeb.ph=0;zeb.t=9;if(leg){leg=null;legBanner(false);S.legT=Math.min(S.legT,20);}
   guests=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
   SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
 }
