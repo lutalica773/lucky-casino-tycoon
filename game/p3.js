@@ -128,7 +128,7 @@ function person(x,y,o){
 // kam gleda: med hojo proti naslednji točki, v vrsti proti njenemu začetku
 function heading(o,rest){const w=o.path&&o.path[0];if(w&&Math.abs(w[0]-o.x)+Math.abs(w[1]-o.y)>.02)o.look=look(w[0]-o.x,w[1]-o.y);else if(rest)o.look=rest;return o.look||{back:false,sg:-1};}
 const REST={back:true,sg:1};
-function drawGuest(g){const w=(g.state==='walk'||g.state==='leave'||g.state==='wait'&&g.path.length>0)&&!g.hold;drawFolk(g,g.x,g.y,w&&!g.halt,g.ph,heading(g,w?null:REST));}
+function drawGuest(g){const w=(g.state==='walk'||g.state==='leave'||g.state==='wait'&&g.path.length>0)&&!g.hold;if(g.vip)vipGlow(g);drawFolk(g,g.x,g.y,w&&!g.halt,g.ph,heading(g,w?null:REST));}
 // ----- okolica -----
 const TREES=[];
 (function(){
@@ -462,6 +462,7 @@ function render(){
   drawWild(WILD.front);
   drawBeams();
   drawOverlays();
+  {const g=vipGuest();if(g&&vipSeen(g))vipCrown(g);}
   drawGuide(pads,tasks);
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawSnow();
@@ -476,7 +477,7 @@ function screenToWorld(px,py,z){const X=(px-cam.x)/cam.z,Y=(py-cam.y)/cam.z+z*32
 function handleTap(px,py){
   if(panel)return;
   if(tut)return;
-  if(legTap(px,py))return;
+  if(legTap(px,py)||vipTap(px,py))return;
   for(const z of [0,1,2]){
     const w=screenToWorld(px,py,z);
     for(const pd of getPads()){if(pd.kind==='gate'&&w[0]>=pd.x-1&&w[0]<=pd.x+pd.w+1&&w[1]>=pd.y-1&&w[1]<=pd.y+pd.d+1){if(!completePad(pd))toast('Need 💵 '+fmt(pd.price-pd.paid));save();return;}}
@@ -516,6 +517,49 @@ const SHOP=[
   {ic:'💵',n:'Cash pack',d:()=>'Get 💵 '+fmt(cashPack(15))+' now.',c:10,f:()=>{const v=cashPack(15);S.money+=v;toast('💵 +'+fmt(v));}},
   {ic:'💰',n:'Big cash pack',d:()=>'Get 💵 '+fmt(cashPack(60))+' now.',c:30,f:()=>{const v=cashPack(60);S.money+=v;toast('💵 +'+fmt(v));}}
 ];
+// ----- dnevno darilo in kolo sreče -----
+const DAILY=[['💵',10],['🪙',3],['💵',20],['🪙',5],['💵',30],['🪙',8],['🎁',15]];
+const SPIN=[['💵',5],['🪙',3],['⚡',5],['💵',10],['🪙',5],['💵',30],['⚡',10],['🪙',10]],SPINC=['#c4243a','#f2b92e','#2f7fd0','#2f9e4a','#8a3fc0','#e2702a','#1f9aa8','#d8408a'];
+let spinning=0,spinRot=0;
+const giftReady=()=>S.open&&dayNo()>S.gift.day,spinReady=()=>S.open&&!spinning&&Date.now()>=S.spin.at;
+// darila v nizu: izpuščen dan začne znova
+const giftStep=()=>(dayNo()===S.gift.day?S.gift.n-1:dayNo()===S.gift.day+1?S.gift.n:0)%7;
+const prizeTxt=q=>q[0]==='💵'?'💵 '+fmt(cashPack(q[1])):q[0]==='🪙'?'🪙 '+q[1]:q[0]==='⚡'?'⚡ x2 for '+q[1]+' min':'🪙 '+q[1]+' + ⚡ x2 for 10 min';
+function givePrize(q){
+  const t=prizeTxt(q);
+  if(q[0]==='💵')S.money+=cashPack(q[1]);
+  if(q[0]==='🪙'||q[0]==='🎁')S.chips+=q[1];
+  if(q[0]==='⚡'||q[0]==='🎁')S.boostUntil=Math.max(Date.now(),S.boostUntil)+(q[0]==='⚡'?q[1]:10)*60000;
+  sfx('level');save();return t;
+}
+function takeGift(){
+  if(!giftReady())return;const k=giftStep();
+  S.gift={day:dayNo(),n:k+1};toast('🎁 Day '+(k+1)+': '+givePrize(DAILY[k]));
+}
+function endSpin(){const w=S.spin.win;clearTimeout(spinning);spinning=0;if(w<0)return;S.spin.win=-1;const t=givePrize(SPIN[w]);toast('🎡 You won '+t+'!');pkey='';refreshPanel();}
+function startSpin(){
+  if(!spinReady())return;
+  // nagrada je izbrana in shranjena takoj, zato je ne izgubiš, če igro med vrtenjem zapreš
+  const w=Math.floor(Math.random()*8);S.spin={at:Date.now()+SPINH*36e5,win:w};save();
+  spinRot+=1800+((360-w*45-spinRot%360)+360)%360+(Math.random()*30-15|0);
+  const e=$('wheel'),b=document.querySelector('#panel [data-a=spin]');if(e)e.style.transform='rotate('+spinRot+'deg)';if(b){b.textContent='GOOD LUCK!';b.classList.add('off');}
+  spinning=setTimeout(endSpin,4300);
+}
+function wheelPic(){
+  let s='';SPIN.forEach((q,k)=>{const a=(k*45-22.5)*Math.PI/180,b=a+Math.PI/4,c=x=>(100+90*Math.sin(x)).toFixed(1)+' '+(100-90*Math.cos(x)).toFixed(1);
+    s+='<path d="M100 100L'+c(a)+'A90 90 0 0 1 '+c(b)+'Z" fill="'+SPINC[k]+'" stroke="#fff3c4" stroke-width="1.5"/><g transform="rotate('+k*45+' 100 100)" text-anchor="middle"><text x="100" y="37" font-size="21">'+q[0]+'</text><text x="100" y="54" font-size="'+(q[0]==='💵'?10.5:13)+'" font-weight="900" fill="#fff" stroke="#0007" stroke-width="2.4" paint-order="stroke">'+(q[0]==='💵'?fmt(cashPack(q[1])):q[0]==='⚡'?q[1]+' min':q[1])+'</text></g>';});
+  let d='';for(let k=0;k<16;k++){const a=k*Math.PI/8;d+='<circle cx="'+(100+95*Math.sin(a)).toFixed(1)+'" cy="'+(100-95*Math.cos(a)).toFixed(1)+'" r="2.4" fill="#fff6c8"/>';}
+  return '<div class="wh"><svg id="wheel" viewBox="0 0 200 200" style="transform:rotate('+spinRot+'deg)" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="#a8641a"/><circle cx="100" cy="100" r="97" fill="#f2c14a"/>'+s+d+'<circle cx="100" cy="100" r="17" fill="#f2c14a" stroke="#8a5a0c" stroke-width="2"/><text x="100" y="107" font-size="19" font-weight="900" text-anchor="middle" fill="#8d1222">★</text></svg><i></i></div>';
+}
+const waitTxt=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min';};
+function giftPanel(){
+  const k=giftStep(),on=giftReady(),sp=spinReady(),n=new Date(),mid=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;
+  return '<div class="card"><h2 class="gh">🎁 Daily gift</h2><p class="gp">Come back every day. The gifts get better for 7 days in a row.</p><div class="days">'
+    +DAILY.map((q,i)=>'<div class="'+(i<k||(i===k&&!on)?'got':i===k?'now':'')+'"><small>DAY '+(i+1)+'</small><i>'+(i<k||(i===k&&!on)?'✅':q[0])+'</i><b>'+(q[0]==='💵'?fmt(cashPack(q[1])):q[0]==='🎁'?q[1]+' 🪙 + ⚡':q[1]+' chips')+'</b></div>').join('')+'</div>'
+    +'<button class="btn wide'+(on?'':' off')+'" data-a="gift">'+(on?'COLLECT':'NEXT IN '+waitTxt(mid))+'</button></div>'
+    +'<div class="card"><h2 class="gh">🎡 Lucky wheel</h2><p class="gp">One free spin every '+SPINH+' hours. Every field has the same chance.</p>'+wheelPic()
+    +'<button class="btn wide'+(sp?'':' off')+'" data-a="spin">'+(spinning?'GOOD LUCK!':sp?'SPIN':'NEXT IN '+waitTxt(S.spin.at-Date.now()))+'</button></div>';
+}
 function buyShop(k){
   const o=SHOP[k];if(!o)return;
   if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Complete missions to earn chips.');return;}
@@ -527,7 +571,7 @@ function chgList(t){
   return '<div class="chg">'+ul(f.length?n.map(x=>/^New: /.test(x)?cap1(x.slice(5)):x):n,f.length?'<b>✨ New</b>':'')+ul(f.map(x=>cap1(x.slice(7))),'<b class="bf">🐞 Bugs fixed</b>')+'</div>';
 }
 function refreshPanel(){
-  if(!panel)return;
+  if(!panel||(spinning&&panel.t==='gift'&&pkey))return; // med vrtenjem se kolo ne sme narisati znova
   let h='',t='';
   if(panel.t==='room'){
     const i=panel.i,sl=SLOTS[i],st=S.slots[i],T=Tp(i);
@@ -583,6 +627,8 @@ function refreshPanel(){
     const o=LEG.find(x=>x.id===panel.id),n=legCount();t=panel.isNew?'NEW CAR!':'CAUGHT!';
     h+='<div class="card legbig"><img src="'+legPic(o)+'" alt=""><h2>'+o.n+'</h2><p>'+o.t+'</p><b class="cash">+💵 '+fmt(panel.v)+'</b><p>'+(panel.isNew?(n===LEG.length?'Collection complete! You own every legendary car.':'Added to your collection: '+n+' / '+LEG.length):'You already own this one, so you keep the cash. Caught '+S.legs[o.id]+' times.')+'</p></div>'
      +'<div class="card"><div class="row"><div class="ri">📖</div><div class="rt"><b>Car collection</b><span>See all legendary cars.</span></div><button class="btn" data-a="legs">OPEN</button></div></div>';
+  }else if(panel.t==='gift'){
+    t='REWARDS';h+=giftPanel();
   }else if(panel.t==='legs'){
     const n=legCount();t='CAR COLLECTION';
     h+='<div class="card"><div class="top"><div class="ic">🏎️</div><div><h2>'+n+' / '+LEG.length+' cars</h2><p>A legendary car drives past your casino every few minutes. Tap it before it gets away to add it here and win cash. New cars pay double.</p></div></div>'
@@ -630,7 +676,7 @@ function refreshPanel(){
     });
     h+='</div>';
   }
-  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl'||panel.t==='shop'||panel.t==='set'||panel.t==='news'||panel.t==='legs'||panel.t==='caught');
+  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl'||panel.t==='shop'||panel.t==='set'||panel.t==='news'||panel.t==='legs'||panel.t==='gift'||panel.t==='caught');
   const full='<div class="ph"><h1>'+t+'</h1><button class="x" data-a="close">✕</button></div>'+h;
   if(full!==pkey){pkey=full;$('panel').innerHTML=full;}
 }
@@ -653,12 +699,13 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='mi'){
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
+  else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
   else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='upd')checkUpd(true);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
-$('bCar').addEventListener('click',()=>openPanel({t:'legs'}));$('legb').addEventListener('click',lookAtLeg);
+$('bCar').addEventListener('click',()=>openPanel({t:'legs'}));$('gift').addEventListener('click',()=>openPanel({t:'gift'}));$('legb').addEventListener('click',lookAtLeg);
 $('mgr').addEventListener('click',()=>openPanel({t:'mgr'}));
 $('rep').addEventListener('click',()=>{
   endDrag();
@@ -767,7 +814,7 @@ function nextWorld(){
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
   if($('away'))$('away').remove();
-  S=freshState();gkey='';leg=legCam=null;legBanner(false);
+  S=freshState();clearTimeout(spinning);spinning=0;gkey='';leg=legCam=null;legBanner(false);
   clearRuntime();closePanel();centerCam();save();
   try{localStorage.removeItem(HELPKEY);}catch(e){}questBtn();startTut(); // nova igra se začne z vodičem
 }
@@ -857,6 +904,7 @@ const TUT=[
   {ic:'📈',t:'Statistics',d:'See where your money comes from.',el:'#bSt',all:1},
   {ic:'📋',t:'Missions',d:'Finish missions and collect chips. A red number means a reward is waiting.',el:'#bMi',all:1},
   {ic:'🏎️',t:'Car collection',d:'Legendary cars drive past every few minutes. Tap one on the road to win cash and add it here.',el:'#bCar',all:1},
+  {ic:'🎁',t:'Rewards',d:'Collect a free gift every day and spin the lucky wheel every '+SPINH+' hours.',el:'#gift',all:1},
   {ic:'📣',t:'Marketing',d:'Pay for a campaign to bring more guests for a while.',el:'#bMk',all:1},
   {ic:'📍',t:'Worlds',d:'When all rooms, both parking lots and the garage are at the top level, you can move to a new and harder world here.',el:'#bLo',all:1},
   {ic:'🏠',t:'Rooms',d:'A list of all rooms and the level that opens them.',el:'#bFl',all:1},
@@ -1040,6 +1088,8 @@ function hud(){
   setTxt('money',fmt(S.money));setTxt('coins',S.chips<1e4?S.chips:fmt(S.chips).replace(/\.\d+/,''));setTxt('gems',fmt(earnRate())+'/m');
   if(panel&&(hv.pt=(hv.pt||0)+1)%2===0&&!pressed())refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
+  if(S.spin.win>=0&&!spinning&&!busy())endSpin(); // vrtenje, prekinjeno z zaprtjem igre
+  {const g=(S.open?1:0)+(giftReady()?2:0)+(spinReady()?2:0);if(hv.gift!==g){hv.gift=g;$('gift').style.display=S.open?'block':'none';$('gDot').style.display=g>1?'block':'none';$('gDot').textContent=g>>1;}}
   {const all=worldReady(),e=$('nextw');
   const t=all?'🌍 World '+(S.world+1)+'<br>💵 '+fmt(worldCost()):'';
   if(hv.nw!==t){hv.nw=t;e.innerHTML=t;e.style.display=all?'block':'none';}}

@@ -3,11 +3,12 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.9.2',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
+const VERSION='2.9.3',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
-  {v:'2.9.2',m:"We fixed the texts that were cut off. Welcome sebastian23 to the team!",t:['Fixed: this message was cut off', 'Fixed: small and hidden texts are easy to read', 'New: one more developer, sebastian23']},
+  {v:'2.9.3',m:"Three new things to play with: daily gifts, a lucky wheel and VIP guests. Have fun!",t:['New: a free gift every day, better each day', 'New: spin the lucky wheel every 4 hours', 'New: tap golden VIP guests for a big tip', 'Fixed: the help still talked about old chip limits']},
+  {v:'2.9.2',m:"We fixed the texts that were cut off. Welcome sebastian23 to the team!",t:['Fixed: this message was cut off', 'Fixed: small and hidden texts are easy to read']},
   {v:'2.9.1',m:"This update is all about bugs. We made the map bigger and went through the whole casino to fix what looked wrong. Seen something strange? Tap Report.",t:['New: a much bigger map with forest, a lake and an endless road', 'Fixed: cars and guests no longer appear or disappear on the screen', 'Fixed: you can no longer see the edge of the map', 'Fixed: cars could block the parking lot forever','Fixed: the ground of the second parking lot could disappear']},
   {v:'2.9',m:"Thank you for playing our beta! We made the casino look better and run smoother. If something breaks, tap Report and tell us. Your reports help us a lot.",t:['New: more realistic cars, guests, trees, floors and roads', 'New: new casino entrance, pillars and logo', 'New: Welcome back window every time you return to the game', 'Fixed: the game stutters less and tells you right away about a new update', 'New: parking lots and the garage start from the beginning in every new world', 'New: your phone can tell you when an update is out (needs the new app)', 'Better: prices for parking and the garage grow with each world', 'Fixed: cars in the parking lots no longer drive through each other']},
   {v:'2.8',t:['New: cars use their turn signals before they turn','Fixed: guests in the parking lots wait for moving cars']},
@@ -168,10 +169,11 @@ const rt=SLOTS.map(()=>({queue:[],riders:[],running:false,t:0}));
 const VAULT=8; // toliko ur casino služi brez igralca
 let guests=[],clock=0,spawnT=1,saveT=0;
 const CAM0=[10,20.4];
+const SPINH=4,dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);};
 function freshState(){
   return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,gar2:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
-    g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,last:Date.now()};
+    g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,gift:{day:0,n:0},spin:{at:0,win:-1},vipT:50,last:Date.now()};
 }
 function load(){
   S=freshState();
@@ -196,6 +198,10 @@ function load(){
     if(d.legs&&typeof d.legs==='object')LEG.forEach(o=>{const n=d.legs[o.id]|0;if(n>0)S.legs[o.id]=n;});S.legLast=String(d.legLast||'');S.legT=clamp(+d.legT||75,5,400);
     S.boostUntil=+d.boostUntil||0;S.boostReadyAt=+d.boostReadyAt||0;S.last=+d.last||Date.now();
     {const n=Date.now();S.boostReadyAt=Math.min(S.boostReadyAt,n+120000);MKT.forEach((m,i)=>{if(S.mk[i])S.mk[i]=Math.min(+S.mk[i]||0,n+m.min*60000);});}
+    // dnevno darilo in kolo sreče; če je ura telefona prestavljena nazaj, čakanje ne traja dlje kot običajno
+    S.vipT=clamp(+d.vipT||50,5,300);
+    if(d.gift)S.gift={day:Math.min(d.gift.day|0,dayNo()),n:Math.max(0,d.gift.n|0)};
+    if(d.spin){S.spin={at:Math.min(+d.spin.at||0,Date.now()+SPINH*36e5),win:-1};const w=d.spin.win;if(Number.isInteger(w)&&w>=0&&w<8)S.spin.win=w;}
     if(d.away&&+d.away.m>0)S.away={m:Math.floor(+d.away.m),s:Math.max(0,+d.away.s||0)};
     awayEarn((Date.now()-S.last)/1000);
   }catch(e){S=freshState();try{const bad=localStorage.getItem(KEY);if(bad)localStorage.setItem(KEY+'_backup',bad);}catch(_){}} // nečitljiv zapis shrani, preden ga nova igra prepiše
@@ -784,6 +790,30 @@ function carNear(g,wp){
 }
 // za avtom na prvem parkirišču nekdo hodi
 const walkBehind=y=>guests.some(g=>(g.state==='walk'||g.state==='leave')&&g.x>19.5&&g.x<22.6&&Math.abs(g.y-y)<.62);
+// VIP gost v zlatem: pride vsakih nekaj minut, dotik prinese napitnino
+// čas do naslednjega se shrani, zato ga ponovni zagon ne prikliče prej
+const vipGuest=()=>guests.find(g=>g.vip&&!g.dead);
+function makeVip(g){
+  if(S.vipT>0||panel||busy()||leg||vipGuest())return;
+  S.vipT=200+Math.random()*100;g.vip=true;g.col='#f2c14a';g.pants='#fffaf0';g.hat='#1d1f27';g.stops=5;
+  toast('👑 A VIP guest is coming! Tap them for a big tip.');sfx('up');
+}
+const vipSeen=g=>g.vip&&(g.state==='walk'||g.state==='leave');
+function vipTap(px,py){
+  const g=vipGuest();if(!g||!vipSeen(g))return false;
+  const p=P(g.x,g.y,.4);if(Math.hypot(cam.x+p[0]*cam.z-px,cam.y+p[1]*cam.z-py)>Math.max(40,32*cam.z))return false;
+  const v=cashPack(1);g.vip=false;S.money+=v;fxBurst(g.x,g.y,40);spawnCoins(g.x,g.y,10);sfx('coin');toast('👑 VIP tip: 💵 +'+fmt(v));save();return true;
+}
+function vipGlow(g){
+  const p=P(g.x,g.y,0),q=(clock*.8)%1;ctx.save();ctx.translate(p[0],p[1]);ctx.scale(1,.5);
+  ctx.fillStyle='rgba(255,214,90,.45)';ctx.beginPath();ctx.arc(0,0,15,0,6.3);ctx.fill();ctx.globalAlpha=1-q;ctx.strokeStyle='#fff1a8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,13+q*17,0,6.3);ctx.stroke();ctx.restore();
+}
+function vipCrown(g){ // krona nad glavo, vidna tudi v gneči
+  const p=P(g.x,g.y,0),y=p[1]-37+Math.sin(clock*4)*2,x=p[0];
+  ctx.save();ctx.lineJoin='round';ctx.fillStyle='#ffd23f';ctx.strokeStyle='#7a4a00';ctx.lineWidth=1.3;
+  ctx.beginPath();[[-8,5],[-9,-5],[-4,-1],[0,-8],[4,-1],[9,-5],[8,5]].forEach((q,k)=>k?ctx.lineTo(x+q[0],y+q[1]):ctx.moveTo(x+q[0],y+q[1]));ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d8213b';ctx.beginPath();ctx.arc(x,y+1.5,1.8,0,6.3);ctx.fill();ctx.restore();
+}
 function spawnGuest(){
   if(!S.open){
     const n=waitingCount();
@@ -792,7 +822,7 @@ function spawnGuest(){
     g.path=[[9.4+(n%3)*0.6,y]];g.state='wait';guests.push(g);return;
   }
   if(!builtIdx().length)return;
-  const g=newGuest(FOOT_X,13);
+  const g=newGuest(FOOT_X,13);makeVip(g);
   // ob gneči na cesti ali polni garaži gost pride peš po pločniku
   const k2=freeSpot2();
   const jam=roadBusy();
@@ -870,7 +900,7 @@ function updateSpin(dt){
     s.bv+=((on?-5:s.v)-s.bv)*k;s.b=(s.b+s.bv*dt)%T;s.br+=((on?.41:.3)-s.br)*k;});
 }
 function update(dt){
-  clock+=dt;updateLeg(dt);earnTick(dt);ensureStart();autoCollect(dt);updateSpin(dt);
+  clock+=dt;if(S.open&&S.vipT>0&&!panel&&!$('splash'))S.vipT-=dt;updateLeg(dt);earnTick(dt);ensureStart();autoCollect(dt);updateSpin(dt);
   const bl=builtIdx();
   spawnT-=dt;
   if(spawnT<=0){
