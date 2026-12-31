@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     s.setAllowFileAccess(false);
     web.setWebChromeClient(new WebChromeClient());
     web.setWebViewClient(new Ext(this));
+    web.addJavascriptInterface(new Bridge(this), "App");
     setContentView(web);
     hideBars();
     dropOldDownload();
@@ -69,6 +70,31 @@ public class MainActivity extends Activity {
       try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))); } catch (Exception e) {}
       return true;
     }
+  }
+
+  // Most za igro: vklop in izklop obvestil.
+  static class Bridge {
+    final MainActivity a;
+    Bridge(MainActivity a) { this.a = a; }
+    @JavascriptInterface public boolean notifyOn() { return Reminder.enabled(a); }
+    @JavascriptInterface public void setNotify(boolean on) {
+      a.getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("notify", on).apply();
+      if (on) a.runOnUiThread(new AskPermission(a));
+    }
+  }
+
+  static class AskPermission implements Runnable {
+    final MainActivity a;
+    AskPermission(MainActivity a) { this.a = a; }
+    public void run() {
+      if (Reminder.allowed(a)) return;
+      if (android.os.Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+      else a.toast("Allow notifications for this app in your phone settings");
+    }
+  }
+
+  @Override public void onRequestPermissionsResult(int code, String[] names, int[] res) {
+    if (code == 1 && !Reminder.allowed(this)) toast("Allow notifications for this app in your phone settings");
   }
 
   String readGame() {
@@ -168,9 +194,10 @@ public class MainActivity extends Activity {
       | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
   }
   @Override public void onWindowFocusChanged(boolean h) { super.onWindowFocusChanged(h); if (h) hideBars(); }
-  @Override protected void onPause() { super.onPause(); web.onPause(); web.evaluateJavascript("try{window.dispatchEvent(new Event('pagehide'))}catch(e){}", null); }
+  @Override protected void onPause() { super.onPause(); Reminder.schedule(this); web.onPause(); web.evaluateJavascript("try{window.dispatchEvent(new Event('pagehide'))}catch(e){}", null); }
   @Override protected void onResume() {
     super.onResume(); web.onResume();
+    Reminder.cancel(this);
     if (pending) loadGame();
     else if (System.currentTimeMillis() - lastCheck > CHECK_EVERY) checkUpdate();
   }

@@ -412,6 +412,7 @@ function render(){
   for(let i=0;i<S.piles.length;i++){if(S.piles[i]>=1){const p=pilePos(i);add(p[0]+p[1],()=>drawPile(i));}}
   guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
   staff.forEach(s=>add(s.x+s.y,()=>drawStaff(s)));
+  if(leg)add(leg.x+leg.y+.1,drawLeg);
   cars.forEach(c=>{if(!c.hide)add(c.x+c.y+.1,()=>drawCarC(c));});
   // nepremična okolica
   let n=0;const put=(k,ver,x,y,l,t,r,b,f)=>{const c=pixOf(n++);add(k,()=>fixed(c,ver,x,y,l,t,r,b,f));};
@@ -440,6 +441,7 @@ function endDrag(){drag.active=false;drag.id=-1;tap=null;}
 function screenToWorld(px,py,z){const X=(px-cam.x)/cam.z,Y=(py-cam.y)/cam.z+z*32;return [(Y/16+X/32)/2,(Y/16-X/32)/2];}
 function handleTap(px,py){
   if(panel)return;
+  if(legTap(px,py))return;
   for(const z of [0,1,2]){
     const w=screenToWorld(px,py,z);
     for(const pd of getPads()){if(pd.kind==='gate'&&w[0]>=pd.x-1&&w[0]<=pd.x+pd.w+1&&w[1]>=pd.y-1&&w[1]<=pd.y+pd.d+1){if(!completePad(pd))toast('Need 💵 '+fmt(pd.price-pd.paid));save();return;}}
@@ -532,12 +534,22 @@ function refreshPanel(){
     h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Earn chips by completing missions 📋 and spend them here.</p></div></div></div><div class="card">';
     SHOP.forEach((o,k)=>{h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c?'':' off')+'" data-a="shop'+k+'">BUY<small>🪙 '+o.c+'</small></button></div>';});
     h+='</div>';
+  }else if(panel.t==='caught'){
+    const o=LEG.find(x=>x.id===panel.id),n=legCount();t=panel.isNew?'NEW CAR!':'CAUGHT!';
+    h+='<div class="card legbig"><img src="'+legPic(o)+'" alt=""><h2>'+o.n+'</h2><p>'+o.t+'</p><b class="cash">+💵 '+fmt(panel.v)+'</b><p>'+(panel.isNew?(n===LEG.length?'Collection complete! You own every legendary car.':'Added to your collection: '+n+' / '+LEG.length):'You already own this one, so you keep the cash. Caught '+S.legs[o.id]+' times.')+'</p></div>'
+     +'<div class="card"><div class="row"><div class="ri">📖</div><div class="rt"><b>Car collection</b><span>See all legendary cars.</span></div><button class="btn" data-a="legs">OPEN</button></div></div>';
+  }else if(panel.t==='legs'){
+    const n=legCount();t='CAR COLLECTION';
+    h+='<div class="card"><div class="top"><div class="ic">🏎️</div><div><h2>'+n+' / '+LEG.length+' cars</h2><p>A legendary car drives past your casino every few minutes. Tap it before it gets away to add it here and win cash. New cars pay double.</p></div></div>'
+     +'<div class="lb"><i style="width:'+Math.max(4,n/LEG.length*100)+'%"></i><span></span><span></span></div></div><div class="legs">'
+     +LEG.map(o=>{const q=S.legs[o.id]|0;return '<div class="'+(q?'':'no')+'"><img src="'+legPic(o)+'" alt=""><b>'+(q?o.n:'???')+'</b><span>'+(q?'Caught '+q+'x':'Not caught yet')+'</span></div>';}).join('')+'</div>';
   }else if(panel.t==='news'){
     t='WHAT\'S NEW';
     CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Version '+c.v+'</h2><ul class="chg">'+c.t.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';});
   }else if(panel.t==='set'){
     t='SETTINGS';
     h+='<div class="card">'+[['fx','🔊','Sound effects'],['music','🎵','Music']].map(x=>'<div class="row"><div class="ri">'+x[1]+'</div><div class="rt"><b>'+x[2]+'</b></div><button class="btn'+(snd[x[0]]?'':' off')+'" data-a="snd:'+x[0]+'" aria-pressed="'+snd[x[0]]+'">'+(snd[x[0]]?'ON':'OFF')+'</button></div>').join('')+'</div>';
+    if(window.App){const q=noteOn();h+='<div class="card"><div class="row"><div class="ri">🔔</div><div class="rt"><b>Reminders</b><span>Phone notifications when cash or a legendary car is waiting.</span></div><button class="btn'+(q?'':' off')+'" data-a="note" aria-pressed="'+q+'">'+(q?'ON':'OFF')+'</button></div></div>';}
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERSION+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
      +'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
@@ -571,7 +583,7 @@ function refreshPanel(){
     });
     h+='</div>';
   }
-  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl'||panel.t==='shop'||panel.t==='set'||panel.t==='news');
+  $('panel').classList.toggle('dark',panel.t==='lo'||panel.t==='mk'||panel.t==='mi'||panel.t==='st'||panel.t==='fl'||panel.t==='shop'||panel.t==='set'||panel.t==='news'||panel.t==='legs'||panel.t==='caught');
   const full='<div class="ph"><h1>'+t+'</h1><button class="x" data-a="close">✕</button></div>'+h;
   if(full!==pkey){pkey=full;$('panel').innerHTML=full;}
 }
@@ -582,7 +594,8 @@ $('panel').addEventListener('click',e=>{
   if(panel.t==='room'){
     if(a==='up1')buyRoom(panel.i,1);else if(a==='up5')buyRoom(panel.i,5);
     else if(a==='prev'||a==='next'){const bl=builtIdx(),k=bl.indexOf(panel.i),d=a==='next'?1:-1;if(bl.length)panel.i=bl[(k+d+bl.length)%bl.length];}
-  }else if(panel.t==='park'){if(a==='park')buyPark();}
+  }else if(panel.t==='caught'){if(a==='legs'){openPanel({t:'legs'});return;}}
+  else if(panel.t==='park'){if(a==='park')buyPark();}
   else if(panel.t==='mk'){
     if(a.indexOf('mk')===0)S.mkSel=+a.slice(2);
     else if(a==='launch'){const i=S.mkSel|0,c=mkCost(i);if(S.money>=c&&(S.mk[i]||0)<Date.now()){S.money-=c;S.mk[i]=Date.now()+MKT[i].min*60000;sfx('build');toast('📣 '+MKT[i].n+' campaign launched!');save();}}
@@ -590,10 +603,11 @@ $('panel').addEventListener('click',e=>{
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note'&&window.App)setNote(!noteOn());if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
+$('bCar').addEventListener('click',()=>openPanel({t:'legs'}));$('legb').addEventListener('click',lookAtLeg);
 $('mgr').addEventListener('click',()=>openPanel({t:'mgr'}));
 $('rep').addEventListener('click',()=>{
   endDrag();
@@ -688,7 +702,7 @@ function nextWorld(){
 }
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
-  S=freshState();gkey='';staff=[];
+  S=freshState();gkey='';staff=[];leg=null;legBanner(false);
   clearRuntime();closePanel();centerCam();save();toast('Game reset');
 }
 const HELPKEY='parkTycoon_help',VERKEY='parkTycoon_version';
@@ -708,6 +722,17 @@ $('gear').addEventListener('click',()=>openPanel({t:'set'}));
 $('coinbar').addEventListener('click',()=>openPanel({t:'shop'}));
 
 // klici iz aplikacije: gumb nazaj (vrne true, če je kaj zaprl) in pripravljena posodobitev
+// ---------- obvestila na telefonu (samo v aplikaciji; most je window.App) ----------
+const NOTEKEY='parkTycoon_note';
+function noteOn(){try{return !!window.App.notifyOn();}catch(e){return false;}}
+function setNote(on){try{window.App.setNotify(on);}catch(e){}}
+// enkrat vpraša, ko igralec že igra in ni odprto nič drugega
+function askNote(){
+  if(!window.App||!S.open||panel||leg||$('confirm')||$('report')||$('help').classList.contains('on'))return;
+  try{if(localStorage.getItem(NOTEKEY))return;localStorage.setItem(NOTEKEY,'1');}catch(e){return;}
+  confirmBox('Get reminders?','We can tell you when your vault is full or a legendary car is near your casino. A few messages at most, never at night. You can turn them off in Settings.','Turn on',()=>setNote(true));
+}
+setInterval(()=>{if(S&&clock>25)askNote();},5000);
 window.__back=()=>{
   const o=$('confirm')||$('report');
   if(o){o.remove();return true;}
@@ -794,6 +819,6 @@ function boot(k){
     if(welcome)toast(welcome);else if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   });
 }
-window.__G={S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,staff:()=>staff,cars,rt,cap,incMin,cam,SLOTS,MAXLVL,fmt,P,questInfo};
+window.__G={LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,staff:()=>staff,cars,rt,cap,incMin,cam,SLOTS,MAXLVL,fmt,P,questInfo};
 boot(0);
 })();

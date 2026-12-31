@@ -118,6 +118,20 @@ canvas{display:block;width:100%;height:100%}
 #panel .pill{display:inline-block;background:#222e4a;border-radius:16px;padding:4px 14px;font-weight:900;font-size:17px;color:#32e83a}
 #panel.dark{background:linear-gradient(#4a6aa8,#2c3468 40%,#2b2f60)}
 #boost{background:#6a2fa0;color:#fff}
+#legb{position:fixed;left:50%;top:calc(166px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:none;border:2px solid #fff3c4;border-radius:14px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:15px;white-space:nowrap;background:linear-gradient(#f2b92e,#d9801e);color:#3a1c00;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#legb.on{display:block;animation:legp .7s ease-in-out infinite alternate}
+#legb span{display:block;font-size:11px;font-weight:700}
+@keyframes legp{to{transform:translateX(-50%) scale(1.06)}}
+#panel .legs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#panel .legs div{background:#fff;border-radius:14px;padding:8px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25);min-width:0}
+#panel .legs img{width:100%;display:block}
+#panel .legs b{display:block;font-size:14px;color:#1d2436}
+#panel .legs span{font-size:12px;font-weight:700;color:#5b6482}
+#panel .legs .no{background:#c6ccda}
+#panel .legs .no img{filter:brightness(0);opacity:.35}
+#panel .legbig{text-align:center}
+#panel .legbig img{width:min(100%,300px)}
+#panel .legbig .cash{display:block;font-size:26px;color:#2f8f1a;margin:6px 0}
 </style>
 <style>
 #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 36%,#8a1830 0%,#4a0f26 38%,#1a0a1c 78%);color:#fff;transition:opacity .45s;overflow:hidden;padding:20px;box-sizing:border-box}
@@ -139,6 +153,20 @@ canvas{display:block;width:100%;height:100%}
 #splash .lbar b{display:block;height:100%;width:0;background:linear-gradient(#ffe89a,#ffb42a);transition:width .3s}
 #splash .stat{margin-top:9px;font-size:14px;font-weight:800;color:#ffe28a;min-height:18px;text-align:center}
 #splash .tip{margin-top:26px;font-size:15px;font-weight:600;line-height:1.35;min-height:42px;max-width:300px;text-align:center}
+#legb{position:fixed;left:50%;top:calc(166px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:none;border:2px solid #fff3c4;border-radius:14px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:15px;white-space:nowrap;background:linear-gradient(#f2b92e,#d9801e);color:#3a1c00;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#legb.on{display:block;animation:legp .7s ease-in-out infinite alternate}
+#legb span{display:block;font-size:11px;font-weight:700}
+@keyframes legp{to{transform:translateX(-50%) scale(1.06)}}
+#panel .legs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#panel .legs div{background:#fff;border-radius:14px;padding:8px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25);min-width:0}
+#panel .legs img{width:100%;display:block}
+#panel .legs b{display:block;font-size:14px;color:#1d2436}
+#panel .legs span{font-size:12px;font-weight:700;color:#5b6482}
+#panel .legs .no{background:#c6ccda}
+#panel .legs .no img{filter:brightness(0);opacity:.35}
+#panel .legbig{text-align:center}
+#panel .legbig img{width:min(100%,300px)}
+#panel .legbig .cash{display:block;font-size:26px;color:#2f8f1a;margin:6px 0}
 </style>
 </head>
 <body>
@@ -177,9 +205,10 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <button id="qbtn" type="button"><span>📋</span>Quest<em id="qdot">!</em></button>
 <button id="boost">⚡ x2</button>
 <button id="nextw" type="button"></button>
-<div id="side"><div><button id="bSt" type="button">📈</button><button id="bMi" type="button">📋<em id="mDot">!</em></button></div><div><button id="bMk" type="button">📣</button><button id="bLo" type="button">📍</button><button id="bFl" type="button">🏠</button></div></div>
+<div id="side"><div><button id="bSt" type="button">📈</button><button id="bMi" type="button">📋<em id="mDot">!</em></button><button id="bCar" type="button" aria-label="Car collection">🏎️</button></div><div><button id="bMk" type="button">📣</button><button id="bLo" type="button">📍</button><button id="bFl" type="button">🏠</button></div></div>
 <button id="mgr" type="button">👥 Staff</button>
 <button id="rep" type="button" style="position:fixed;left:6px;bottom:6px;z-index:5;border:0;border-radius:12px;padding:6px 9px;font-weight:800;font-size:12px;background:#ffffffcc;color:#222">📨 Report</button>
+<button id="legb" type="button">🏎️ <b></b><span>Tap to look</span></button>
 <div id="toast"></div>
 <div id="panel"></div>
 <div id="help"><div class="card">
@@ -192,6 +221,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <li><b>Grow:</b> tap a room to upgrade it. Tap the parking lot to let in more guests, and tap 👥 Staff to hire helpers and raise ticket prices. The VIP lounge boosts all rooms.</li>
 <li><b>Level up</b> to unlock new rooms. The ⚡ button doubles income for 30 seconds.</li>
 <li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them.</li>
+<li><b>Legendary cars 🏎️</b> drive past every few minutes. Tap one to win cash and add it to your collection.</li>
 <li><b>Next world:</b> upgrade every room to level 12, then tap 📍 to move to a new world with more income. Rooms and cash start over.</li>
 </ol>
 <button id="hclose" type="button">Got it</button>
