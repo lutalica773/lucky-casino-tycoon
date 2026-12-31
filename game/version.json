@@ -1,1 +1,1 @@
-{"v": "2.7.3", "t": ["Fixed: cars no longer queue on the road when parking is full, they drive on and the guest walks in"]}
+{"v": "2.8", "t": ["New: cars use their turn signals before they turn", "Fixed: guests in the parking lots wait for moving cars"]}

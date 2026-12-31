@@ -124,7 +124,7 @@ function person(x,y,o){
 // kam gleda: med hojo proti naslednji točki, v vrsti proti njenemu začetku
 function heading(o,rest){const w=o.path&&o.path[0];if(w&&Math.abs(w[0]-o.x)+Math.abs(w[1]-o.y)>.02)o.look=look(w[0]-o.x,w[1]-o.y);else if(rest)o.look=rest;return o.look||{back:false,sg:-1};}
 const REST={back:true,sg:1};
-function drawGuest(g){const w=(g.state==='walk'||g.state==='leave')&&!g.hold;drawFolk(g,g.x,g.y,w,g.ph,heading(g,w?null:REST));}
+function drawGuest(g){const w=(g.state==='walk'||g.state==='leave')&&!g.hold;drawFolk(g,g.x,g.y,w&&!g.halt,g.ph,heading(g,w?null:REST));}
 // ----- okolica -----
 const TREES=[];
 (function(){

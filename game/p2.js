@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.7.3';
+const VERSION='2.8';
 const CHANGES=[
+  {v:'2.8',t:['New: cars use their turn signals before they turn','Fixed: guests in the parking lots wait for moving cars']},
   {v:'2.7.3',t:['Fixed: cars no longer queue on the road when parking is full, they drive on and the guest walks in']},
   {v:'2.7.2',t:['Fixed: guests no longer walk under the red carpet or show through the entrance pillars','Fixed: guests walk around benches, trees and pillars','Fixed: every room window shows the name of its game and a short description','Fixed: texts that were cut off on small phones']},
   {v:'2.7',t:['New: the camera zooms in and follows a legendary car until you catch it','New: a prize car stands next to the jackpot wheel','Better: chips have no limits, spend them whenever you want','New: the next world also needs both parking lots and the garage at the top level','Fixed: some taps on buttons in open windows were lost','The top level of the second lot and garage grows with every world','The Quest button is only shown until the tutorial is finished, a reset starts the tutorial again','Better: cars leave the second parking lot sooner','Fixed: guest numbers were cut off on some phones','Fixed: boost and campaign timers after a phone clock change']},
@@ -370,6 +371,13 @@ function placeCar(c){
   const d=Math.atan2(Math.sin(p.A[j]-p.A[i]),Math.cos(p.A[j]-p.A[i]));
   c.a=p.A[i]+d*t+(c.rev?Math.PI:0);
 }
+// smernik: na katero stran avto kmalu zavije (1 ali -1, 0 = naravnost)
+function turnSide(c){
+  const p=c.p;if(!p||c.rev)return 0;
+  const i=Math.min(p.n-1,Math.floor(c.s/PDS)),e=Math.min(p.n-1,i+Math.ceil((c.y>23&&c.y<27.6?5:2.6)/PDS));
+  for(let j=i+1;j<=e;j++){const d=Math.atan2(Math.sin(p.A[j]-p.A[i]),Math.cos(p.A[j]-p.A[i]));if(Math.abs(d)>.3)return d>0?1:-1;}
+  return 0;
+}
 function newCar(col,k,spot){
   return {x:0,y:0,a:Math.PI,col:col,k:k,spot:spot,state:'drive',v:0,s:0,p:null,rev:false,brake:false,hide:false,guest:null,left:false,stuck:0,still:0,tries:0,by:null,direct:false,patient:false,force:0,wait:0,toY:0,east:false,fromW:false,res:'',from:'',mv:'',no:0,passed:false,full:false};
 }
@@ -530,7 +538,7 @@ function updateCars(dt){
   if(!hold)hold=cars.find(c=>c.state==='wantout'&&c.spot>=0&&c.wait>=0)||null;
   if(hold&&hold.state==='wantout'){
     hold.wait+=dt;const q=spotCenter(hold.spot);
-    if(!zoneBusy(q[1])){
+    if(!zoneBusy(q[1])&&!(q[0]<OUT_X&&hold.wait<6&&walkBehind(q[1]))){
       hold.state='back';hold.v=0;setPath(hold,[q,[OUT_X,q[1]],[OUT_X,q[1]-1.35]],.2,true);
     }
   }
@@ -597,6 +605,8 @@ function updateCars(dt){
         driveOut(c,c.x,c.y);
       }else c.dead=true;
     }else placeCar(c);
+    const b=moving(c)&&c.state!=='back'?turnSide(c):0;
+    if(b!==(c.sig||0)){c.sig=b;c.sigT=0;}else c.sigT=(c.sigT||0)+dt;
   }
   for(let i=cars.length-1;i>=0;i--)if(cars[i].dead)cars.splice(i,1);
   ambT-=dt;
@@ -706,6 +716,19 @@ function guestFromCar(g){
   g.x=g.lane;g.y=20.8;chooseNext(g);
   g.x=f[0][0];g.y=f[0][1];g.path=f.slice(1).concat([[gateX(g),22.74],[gateX(g),20.8]],g.path);
 }
+// na parkirišču počaka, če mu avto ravno zapelje pred nos
+function carNear(g,wp){
+  if(!(g.y<23?g.x>18.6:g.y>28.2))return false;
+  const dx=wp[0]-g.x,dy=wp[1]-g.y,d=Math.hypot(dx,dy)||1,x=g.x+dx/d*.3,y=g.y+dy/d*.3;
+  return cars.some(c=>{
+    if(!moving(c)||c.v<.35||Math.abs(c.x-x)>1.6||Math.abs(c.y-y)>1.6)return false;
+    const h=carLen(c)/2,ca=Math.cos(c.a),sa=Math.sin(c.a),q=(c.rev?-1:1)*.35;
+    const D=(px,py)=>{const u=(px-c.x)*ca+(py-c.y)*sa-q,v=-(px-c.x)*sa+(py-c.y)*ca;return Math.hypot(Math.max(0,Math.abs(u)-h),Math.max(0,Math.abs(v)-.3));};
+    const n=D(x,y);return n<.22&&n<=D(g.x,g.y);
+  });
+}
+// za avtom na prvem parkirišču nekdo hodi
+const walkBehind=y=>guests.some(g=>(g.state==='walk'||g.state==='leave')&&g.x>19.5&&g.x<22.6&&Math.abs(g.y-y)<.62);
 function spawnGuest(){
   if(!S.open){
     const n=waitingCount();
@@ -828,6 +851,7 @@ function update(dt){
       const wp=g.path[0];
       if(!wp){arrive(g);continue;}
       g.hold=wantCross(g,wp)&&zeb.ph!==2;if(g.hold)continue;
+      g.halt=carNear(g,wp);if(g.halt)continue;
       const dx=wp[0]-g.x,dy=wp[1]-g.y,d=Math.hypot(dx,dy),step=g.spd*dt;
       if(d<=step){g.x=wp[0];g.y=wp[1];g.path.shift();if(!g.path.length)arrive(g);}
       else{g.x+=dx/d*step;g.y+=dy/d*step;}
@@ -979,6 +1003,17 @@ function drawCarC(c){
   const s=lruGet(carPix,c.k+'|'+(c.k===3||c.k===4?'':c.col)+'|'+q+'|'+on,64);
   if(stale(s,1)){bake(s,-50,-64,50,30,()=>drawCar({x:0,y:0,a:q*AQ,k:c.k,col:c.col,brake:on,state:'drive'}));s.ver=1;}
   stamp(s,p[0],p[1]);
+  if(c.sig&&c.state!=='parked'&&c.sigT%.7<.4)drawSignal(c);
+}
+// oranžna utripalka spredaj in zadaj na strani zavoja
+function drawSignal(c){
+  const M=CARS[c.k],B=M.body,ca=Math.cos(c.a),sa=Math.sin(c.a),near=ca-sa>=0?1:-1,q=B[B.length-2];
+  [[B[1][0],B[1][1]-.03,ca+sa>0],[q[0],q[1]-.04,ca+sa<0]].forEach(l=>{
+    if(!l[2]&&c.sig!==near)return;
+    const v=c.sig*M.w,e=P(c.x+l[0]*ca-v*sa,c.y+l[0]*sa+v*ca,l[1]);
+    ctx.fillStyle='rgba(255,150,20,.38)';ctx.beginPath();ctx.arc(e[0],e[1],5.5,0,6.3);ctx.fill();
+    ctx.fillStyle='#ffb01f';ctx.beginPath();ctx.arc(e[0],e[1],2.3,0,6.3);ctx.fill();
+  });
 }
 // hoja gostov: 8 korakov in mirovanje, v štirih smereh, na skupnem platnu za vsak izgled
 const folk=new Map();
