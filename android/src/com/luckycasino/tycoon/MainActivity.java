@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
   static final String UPDATE_URL = UPDATE_BASE;
   static final String BASE = "https://lucky-casino.local/";
   WebView web;
-  volatile boolean pending, checking;
+  volatile boolean pending, checking, install;
   long lastCheck;
 
   @Override protected void onCreate(Bundle b) {
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
   }
 
   void loadGame() {
-    pending = false;
+    pending = install = false;
     web.loadDataWithBaseURL(BASE, readGame(), "text/html", "utf-8", null);
   }
 
@@ -85,6 +85,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String notifyState() { return !Reminder.wanted(a) ? "off" : Reminder.allowed(a) ? "on" : "blocked"; }
     // poslje pravo obvestilo takoj, da se vidi, ali jih telefon prikaze
     @JavascriptInterface public boolean testNotify() { return Reminder.show(a, 0); }
+    // igralec je potrdil posodobitev: prenesi jo in takoj zazeni
+    @JavascriptInterface public void update() { a.runOnUiThread(new StartUpdate(a)); }
     @JavascriptInterface public void notifySettings() { a.runOnUiThread(new OpenSettings(a)); }
   }
 
@@ -139,6 +141,29 @@ public class MainActivity extends Activity {
     new Updater(this).start();
   }
 
+  static class StartUpdate implements Runnable {
+    final MainActivity a;
+    StartUpdate(MainActivity a) { this.a = a; }
+    public void run() {
+      a.install = true;
+      if (a.pending) new Restart(a).run(); else a.checkUpdate(); // ce prenos ze tece, ga pocaka
+    }
+  }
+
+  // Igra najprej shrani napredek, nato se zazene nova razlicica.
+  static class Restart implements Runnable, ValueCallback<String> {
+    final MainActivity a;
+    Restart(MainActivity a) { this.a = a; }
+    public void run() { a.web.evaluateJavascript("try{window.dispatchEvent(new Event('pagehide'))}catch(e){}", this); }
+    @Override public void onReceiveValue(String v) { if (a.pending) a.loadGame(); }
+  }
+
+  static class Failed implements Runnable {
+    final MainActivity a;
+    Failed(MainActivity a) { this.a = a; }
+    public void run() { a.install = false; a.web.evaluateJavascript("window.__updateFail&&window.__updateFail()", null); }
+  }
+
   void toast(String t) { runOnUiThread(new Toaster(this, t)); }
 
   static class Toaster implements Runnable {
@@ -153,6 +178,7 @@ public class MainActivity extends Activity {
     Ready(MainActivity a) { this.a = a; }
     public void run() {
       a.pending = true;
+      if (a.install) { new Restart(a).run(); return; }
       a.web.evaluateJavascript("(function(){if(!window.__update)return false;window.__update();return true;})()", this);
     }
     @Override public void onReceiveValue(String v) {
@@ -168,6 +194,7 @@ public class MainActivity extends Activity {
 
   static class Updater extends Thread {
     final MainActivity a;
+    boolean ready;
     Updater(MainActivity a) { this.a = a; }
 
     static String get(String url, String accept) throws IOException {
@@ -183,6 +210,7 @@ public class MainActivity extends Activity {
 
     public void run() {
       try { update(); } catch (Exception ignored) {} finally { a.checking = false; }
+      if (!ready && a.install) a.runOnUiThread(new Failed(a));
     }
 
     void update() throws Exception {
@@ -202,6 +230,7 @@ public class MainActivity extends Activity {
         FileOutputStream o = new FileOutputStream(tmp);
         try { o.write(html.getBytes("UTF-8")); } finally { o.close(); }
         if (!tmp.renameTo(new File(a.getFilesDir(), "index.html"))) return;
+        ready = true;
         a.runOnUiThread(new Ready(a));
       }
       if (known) p.edit().putString("sha", sha).apply();

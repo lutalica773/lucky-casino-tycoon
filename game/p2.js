@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.5';
+const VERSION='2.6';
 const CHANGES=[
+  {v:'2.6',t:['The game tells you about a new version while you play, no restart needed','New Update button, and CHECK in Settings','One-tap updates need the new app version']},
   {v:'2.5',t:['New players get a guided start that shows how to build and what every button does','You can replay it any time: open Settings and tap Tutorial']},
   {v:'2.4',t:['All guests now walk at the same speed','Helpers are gone. Their room income bonus stays and now grows by itself','The Staff button is now Services']},
   {v:'2.3',t:['New: build and upgrade a garage at the second parking lot']},

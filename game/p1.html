@@ -81,6 +81,7 @@ canvas{display:block;width:100%;height:100%}
 #panel .btn small{display:block;font-size:14px}
 #panel .btn.off{background:#8a8a8a;box-shadow:0 4px 0 #5a5a5a}
 #panel .btn.red{background:#e8301f;box-shadow:0 4px 0 #8a1a10}
+#upd{position:fixed;right:8px;bottom:96px;z-index:6;display:none;border:0;border-radius:14px;padding:9px 13px;min-height:40px;font-weight:900;font-size:14px;font-family:inherit;background:#6fd135;color:#123a00;box-shadow:0 3px 0 #3f8f1a;animation:pulse 1.2s infinite;cursor:pointer}
 /* vodeni začetek */
 #tut{position:fixed;inset:0;z-index:45;pointer-events:none;color:#2a2418}
 #tut .s,#tut .cov{position:fixed;pointer-events:auto;touch-action:none}
@@ -259,6 +260,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <button id="mgr" type="button">🛎️ Services</button>
 <button id="rep" type="button" style="position:fixed;left:6px;bottom:6px;z-index:5;border:0;border-radius:12px;padding:6px 9px;font-weight:800;font-size:12px;background:#ffffffcc;color:#222">📨 Report</button>
 <button id="legb" type="button">🏎️ <b></b><span>Tap to look</span></button>
+<button id="upd" type="button"></button>
 <div id="toast"></div>
 <div id="panel"></div>
 <div id="help"><div class="card">

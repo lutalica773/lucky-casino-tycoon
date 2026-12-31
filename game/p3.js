@@ -563,7 +563,7 @@ function refreshPanel(){
       h+='<div class="card"><div class="row"><div class="ri">🔔</div><div class="rt"><b>Reminders</b><span>'+T[1]+'</span></div><button class="btn'+(q==='off'?' off':'')+'" data-a="note" aria-pressed="'+(q==='on')+'">'+T[0]+'</button></div>'
        +(q==='on'?'<div class="row"><div class="ri">📨</div><div class="rt"><b>Test</b><span>Sends one now. If later ones never arrive, set battery use for this app to Unrestricted in your phone settings.</span></div><button class="btn" data-a="notetest">SEND</button></div>':'')+'</div>';}
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERSION+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
-     +'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
+     +''+(inApp()?'<div class="row"><div class="ri">⬇️</div><div class="rt"><b>Updates</b><span>'+(upd.v||upd.ready?'A new version is ready for you.':'The game also checks by itself while you play.')+'</span></div><button class="btn" data-a="upd">'+(upd.v||upd.ready?'UPDATE':'CHECK')+'</button></div>':'')+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
@@ -614,7 +614,7 @@ $('panel').addEventListener('click',e=>{
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='upd')checkUpd(true);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -890,10 +890,42 @@ window.__back=()=>{
   if(panel){closePanel();return true;}
   return false;
 };
-window.__update=()=>{
-  if($('confirm'))return;
-  confirmBox('New version is ready','Start it now? Your progress is saved. If you choose Cancel, it starts the next time you open the app.','Update',()=>{save();location.href='https://lucky-casino.local/reload';});
-};
+// ---------- posodobitve (samo v aplikaciji) ----------
+// upd: v najnovejša različica, ready že prenesena, asked že ponujena, busy se prenaša
+const VERURL='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/main/game/version.json',UPDEVERY=180000;
+const upd={v:'',ready:false,asked:false,busy:false,t:0,guard:0};
+const newer=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let k=0;k<3;k++){const d=(x[k]|0)-(y[k]|0);if(d)return d>0;}return false;};
+const canUpd=()=>!!(window.App&&window.App.update);
+function updBtn(){const e=$('upd');e.style.display=upd.v||upd.ready?'block':'none';e.textContent=upd.busy?'⏳ Updating...':'⬇️ Update'+(upd.v?' '+upd.v:'');}
+function checkUpd(manual){
+  if(!inApp()||upd.busy)return;
+  upd.t=Date.now();
+  fetch(VERURL+'?t='+upd.t,{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json();}).then(q=>{
+    if(q&&/^\d+(\.\d+){1,2}$/.test(q.v)&&newer(q.v,VERSION)){if(q.v!==upd.v){upd.v=q.v;upd.asked=false;}updBtn();if(manual)offerUpd();else tryOffer();}
+    else if(manual){if(upd.ready)offerUpd();else toast('You have the latest version ('+VERSION+')');}
+  }).catch(()=>{if(manual)toast('Could not check. Are you online?');});
+}
+// ponudi enkrat na različico, ko igralec nima odprtega ničesar drugega; gumb ostane
+function tryOffer(){if((upd.v||upd.ready)&&!upd.asked&&!upd.busy&&!panel&&!leg&&!busy())offerUpd();}
+function offerUpd(){
+  if($('confirm')||upd.busy)return;upd.asked=true;
+  const n=upd.v?'Version '+upd.v:'A new version';
+  if(upd.ready||canUpd())confirmBox(n+' is here!','Update now? It takes a few seconds and your progress is saved.','Update',doUpd);
+  else confirmBox(n+' is here!','Close the game completely and open it again to get it. Or download the new app once and install it over this one, then updates start with one tap. Your progress stays.','Get app',()=>{location.href=APKURL;});
+}
+function doUpd(){
+  save();
+  if(canUpd()){
+    upd.busy=true;updBtn();toast('Downloading the update...');clearTimeout(upd.guard);upd.guard=setTimeout(window.__updateFail,60000);
+    try{window.App.update();}catch(e){window.__updateFail();}
+  }else location.href='https://lucky-casino.local/reload';
+}
+// klica iz aplikacije: posodobitev je prenesena / prenos ni uspel
+window.__update=()=>{upd.ready=true;updBtn();tryOffer();};
+window.__updateFail=()=>{if(!upd.busy)return;clearTimeout(upd.guard);upd.busy=false;updBtn();toast('The update did not download. Try again in a few minutes.');};
+$('upd').addEventListener('click',offerUpd);
+setInterval(()=>{if(!S||document.hidden)return;if(Date.now()-upd.t>UPDEVERY)checkUpd();tryOffer();},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-upd.t>30000)checkUpd();});
 // ---------- HUD in zanka ----------
 function questInfo(){
   if(!S.open)return ['🚪',(waitingCount()>0?'Guests are waiting! ':'')+'Tap the gate to open the casino (cost '+GATE_PRICE+')'];
