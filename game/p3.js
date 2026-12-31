@@ -15,12 +15,13 @@ let roomSeen=0;
 const roomPix=SLOTS.map(()=>({t:0,vis:0})),roomTop=SLOTS.map(()=>({}));let roomDue=[];
 const hasWheel=i=>SLOTS[i].type==='coaster'||SLOTS[i].type==='drop'; // kolo se riše sproti, ostalo v sobi se skoraj ne premika
 const roomBox=sl=>[(sl.x-sl.y-4)*32-56,(sl.x+sl.y)*16-125,(sl.x+4-sl.y)*32+56,(sl.x+sl.y+8)*16+40];
+let roomLast=0;
 function planRooms(now){
-  const gap=roomSeen>3?100:roomSeen>1?55:30;let n=0;roomDue=[];
+  const free=now-roomLast>=QROOM[Q];let n=0;roomDue=[];
   SLOTS.forEach((sl,i)=>{const c=roomPix[i];
-    if(S.slots[i].built&&seen(...roomBox(sl))){c.vis=now;n++;if(now-c.t>(hasWheel(i)?160:gap))roomDue.push(i);}
+    if(S.slots[i].built&&seen(...roomBox(sl))){c.vis=now;n++;if(free&&now-c.t>(rt[i].running?hasWheel(i)?200:60:400))roomDue.push(i);}
     else if(c.cv&&now-c.vis>4000){c.cv=null;roomTop[i].cv=null;}});
-  roomDue=roomDue.sort((a,b)=>roomPix[a].t-roomPix[b].t).slice(0,1);roomSeen=n;
+  roomDue=roomDue.sort((a,b)=>roomPix[a].t-roomPix[b].t).slice(0,1);roomSeen=n;if(roomDue.length)roomLast=now;
 }
 function drawRoom(i,now){
   const b=roomBox(SLOTS[i]),c=roomPix[i],v=S.slots[i].level*2+(rt[i].running?1:0); // ob začetku in koncu igre takoj, da gostje ne izginejo za hip
@@ -427,7 +428,7 @@ function render(){
   drawStreet();
   ctx.drawImage(gcv,-GOX,-GOY,GW,GH);
   drawLot2();drawAirGround();if(air)jetShadow(air.k,air);
-  drawPondShimmer();
+  if(Q<2)drawPondShimmer();
   const pads=getPads(),tasks=getTasks();
   drawTaskGround(tasks);
   drawPads(pads);
@@ -441,7 +442,7 @@ function render(){
   guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
   if(leg)add(leg.x+leg.y+.1,drawLeg);
   if(S.air){const c=pixOf(990);add(10.5,()=>fixed(c,1,LOUNGE.x0,LOUNGE.y1,-60,-90,170,40,drawLounge));add(-1.8,()=>windsock(-8.1,6.3));}
-  if(air){const j=air,q=JET[j.k];add(j.x+j.y,()=>{if(j.st==='stay'&&j.t>1){const c=pixOf(991);fixed(c,'j'+j.k,j.x,j.y,-190,-190,190,150,()=>drawJet(j.k,Object.assign({},j,{lights:false}),0));}else drawJet(j.k,j,1);});
+  if(air){const j=air,q=JET[j.k];add(j.x+j.y,()=>jetSprite(j));
     add(j.x+j.y+q.span/2,drawStairs);if(j.vip&&!j.vip.gone)add(Math.max(j.x+j.y+q.span/2,j.vip.x+j.vip.y)+.1,drawAirVip);}
   cars.forEach(c=>{if(!c.hide&&!c.o)add(c.x+c.y+.1,()=>drawCarC(c));});
   // nepremična okolica
@@ -466,7 +467,7 @@ function render(){
   items.sort((a,b)=>a.k-b.k);
   items.forEach(it=>it.f());
   drawWild(WILD.front);
-  drawBeams();
+  if(Q<2)drawBeams();
   drawOverlays();
   {const g=vipGuest();if(g&&vipSeen(g))vipCrown(g);if(air&&air.vip&&!air.vip.gone)vipCrown(air.vip);}
   drawGuide(pads,tasks);
@@ -616,7 +617,7 @@ function refreshPanel(){
      +'<p>'+(l?'VIP guests land every few minutes and bring cash to your lounge. Tap a VIP for an extra tip.':'A VIP guest flies in with a golden plane every few minutes and brings cash.')+'</p>'
      +'<div class="lb"><i style="width:'+Math.max(6,l/airMax()*100)+'%"></i><span>Level '+l+'</span><span>Level '+airMax()+'</span></div></div>'
      +'<div class="card"><div class="row"><div class="ri">💰</div><div class="rt"><b>Cash per visit</b><span>💵 '+fmt(airPay(l))+(l&&!mx?' now, 💵 '+fmt(airPay(l+1))+' at the next level':'')+'</span></div></div>'
-     +'<div class="row"><div class="ri">✈️</div><div class="rt"><b>'+(l?'Upgrade':'Build')+'</b><span>'+(mx?(l<AIRMAX?'Top level in this world. The next world allows more.':'The best airstrip there is.'):nx&&l?nx[1]+' at level '+nx[0]+(nx[0]>airMax()?', in a later world.':'.'):'More cash and better planes.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(airCost(l),S.money>=airCost(l),'air',l?'UPGRADE':'BUILD'))+'</div></div>'
+     +'<div class="row"><div class="ri">✈️</div><div class="rt"><b>'+(l?'Upgrade':'Build')+'</b><span>'+(mx?'The best airstrip there is.':nx&&l?nx[1]+' at level '+nx[0]+'.':'More cash and better planes.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(airCost(l),S.money>=airCost(l),'air',l?'UPGRADE':'BUILD'))+'</div></div>'
      +'<div class="card"><b>Planes</b><div class="jets">'+JETS.map((q,i)=>'<div class="'+(l>=q[0]?'':'no')+'"><img src="'+jetPic(i)+'" alt=""><b>'+q[1]+'</b><span>Level '+q[0]+'</span></div>').join('')+'</div></div>';
   }else if(panel.t==='st'){
     t='STATISTICS';const im=incMin(),inl=guests.filter(g=>g.spot>=0||(isP2(g)&&!isG2(g))).length;
@@ -935,7 +936,7 @@ const TUT=[
   {ic:'⚡',t:'Double income',d:'Tap this for 30 seconds of double income. Then it needs time to recharge.',el:'#boost',menu:1,all:1},
   {ic:'🛎️',t:'Services',d:'Raise the ticket price so guests pay more at the entrance.',el:'#mgr',menu:1,all:1},
   {ic:'🅿️',t:'Parking',d:'More parking means more guests. Tap the lot to expand it. Later you can build a second one across the street.',at:()=>[(LOT.x0+LOT.x1)/2,(LOT.y0+LOT.y1)/2,.2,150],all:1},
-  {ic:'✈️',t:'VIP airstrip',d:'Later you can build a runway beside the casino. VIP guests land with a golden plane and bring you cash.',el:'#bAir',menu:1,all:1},
+  {ic:'✈️',t:'VIP airstrip',d:'Build a runway later. VIPs land in golden planes and bring cash.',el:'#bAir',menu:1,all:1},
   {ic:'⚙️',t:'Settings',d:'Sound, reminders and this tutorial are here.',el:'#bSet',menu:1,all:1},
   {ic:'🏆',t:'You are ready!',d:'Drag to look around and pinch to zoom. Build all rooms, upgrade them to the top and move on to the next world. Good luck!',b:'Play',cam:()=>[CAM0[0],CAM0[1],0],all:1}
 ];
@@ -1112,14 +1113,19 @@ function hud(){
   if(hv.boost!==b){const e=$('boost'),on=n<S.boostUntil,q=$('bpill');$('bTx').textContent=on?b.slice(2):n<S.boostReadyAt?b.slice(2):'2x cash';e.className=(n<S.boostReadyAt)?'off':'';q.textContent=b+' · 2x cash';q.style.display=on?'block':'none';hv.boost=b;}
 }
 let lastT=0,lastWall=0,frameN=0,fpsN=0,fpsT=0,slow=0;
-// če je pod približno 38 slik na sekundo tri sekunde zapored, se zniža ločljivost risanja
+// če je dve sekundi zapored pod približno 48 slik na sekundo, se zniža kakovost risanja
+let slowMs=0,qLock=false;
 function fps(raw){
-  if(raw>250)return; // vrnitev iz ozadja
+  if(raw>250||panel||tut||document.hidden){fpsN=fpsT=slow=0;return;} // vrnitev iz ozadja, odprto okno
   fpsN++;fpsT+=raw;if(fpsT<1000)return;
-  slow=fpsT/fpsN>26?slow+1:0;fpsN=fpsT=0;
-  if(slow>=2&&DPR>1.25){slow=0;dprCap=DPR>1.5?1.5:1.25;resize();}
+  const ms=fpsT/fpsN;fpsN=fpsT=0;slow=ms>21?slow+1:0;
+  if(slow<2||qLock)return;slow=0;
+  // varčevanje z baterijo omeji zaslon na 30 slik: nižja kakovost tam ne pomaga, zato se vrne
+  if(slowMs&&ms>31&&ms<36&&slowMs>31&&slowMs<36){qLock=true;if(Q>0)setQ(Q-1);return;}
+  if(Q<3&&DPR>QCAP[3]){slowMs=ms;setQ(Q+1);}
 }
 function frame(t){
+  if(lastT&&t>=lastT&&t-lastT<10.5){requestAnimationFrame(frame);return;} // zaslon s 120 Hz: zadošča 60 slik
   const wall=Date.now();
   if(lastWall&&wall-lastWall>60000){awayEarn((wall-lastWall)/1000);save();showAway();}
   lastWall=wall;

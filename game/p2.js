@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.1',m:"Thank you for telling us so quickly! The game should run much smoother now, and every golden plane can be reached in every world.",t:["Fixed: the game stuttered, most of all near the airstrip", "Fixed: the airstrip stopped before its last level; now it has 10 levels in every world", "Better: slower phones now find the right picture quality faster"]},
   {v:'3.0',m:"Welcome to the VIP life! Guests now land beside your casino with a golden plane. The screen is much cleaner too: all buttons are in one menu.",t:["New: a VIP airstrip with 10 levels and 4 golden planes", "New: VIP guests land and bring cash to your casino", "New: one menu button for everything", "New: updates install by themselves, with the date announced first", "Fixed: the top row was too low on some phones"]},
   {v:'2.9.6',m:"Legendary cars now follow the traffic rules. That gives you a little more time to catch them!",t:['Fixed: legendary cars drive in their own lane, not in the middle', 'Fixed: legendary cars no longer drive through other cars']},
   {v:'2.9.5',m:"The game now tells you about new versions much sooner. Enjoy the clearer view of your casino!",t:['Fixed: a new version was sometimes not shown for minutes', 'Fixed: a tutorial hint stayed on the screen after the tutorial']},
@@ -769,7 +770,7 @@ function legPic(o){ // slika za knjigo
   if(legPics[o.id])return legPics[o.id];
   const c=document.createElement('canvas');c.width=300;c.height=200;const old=ctx;ctx=c.getContext('2d');
   try{ctx.setTransform(2.55,0,0,2.55,150,118);drawCar({x:0,y:0,a:0,k:o.k,col:o.rainbow?'#ff4fa0':o.col,acc:o.acc,brake:false,state:'drive'});}finally{ctx=old;}
-  return legPics[o.id]=c.toDataURL();
+  return legPics[o.id]=picURL(c);
 }
 
 function footPath(g){ // pot med avtom in pločnikom
@@ -962,7 +963,9 @@ let ctx=cv.getContext('2d',{alpha:false});
 const mainCtx=ctx;
 let W=1,H=1,DPR=1,hudT={x:60,y:30};
 const cam={x:0,y:0,z:1};
-let dprCap=2; // zniža se sama, če telefon ne dohaja
+const QCAP=[2,1.5,1.25,1.15],QROOM=[50,75,110,170],QKEY='parkTycoon_quality';
+let Q=(()=>{try{const q=String(localStorage.getItem(QKEY)).split('|');return q[0]===VERSION?clamp(q[1]|0,0,3):0;}catch(e){return 0;}})(),dprCap=QCAP[Q]; // zniža se sama, če telefon ne dohaja
+function setQ(q){Q=q;dprCap=QCAP[q];resize();try{localStorage.setItem(QKEY,VERSION+'|'+q);}catch(e){}}
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,dprCap);W=window.innerWidth||360;H=window.innerHeight||640;
   cv.width=Math.floor(W*DPR);cv.height=Math.floor(H*DPR);
@@ -1096,7 +1099,7 @@ function drawCarC(c){
   const s=lruGet(carPix,c.k+'|'+(c.k===3||c.k===4?'':c.col)+'|'+q,110);
   if(stale(s,1)){bake(s,-50,-64,50,30,()=>drawCar({x:0,y:0,a:q*AQ,k:c.k,col:c.col,brake:false,state:'drive'}));s.ver=1;}
   stamp(s,p[0],p[1]);
-  if(c.roll&&c.state!=='parked')drawWheels(c,q*AQ);
+  if(c.roll&&c.state!=='parked'&&Q<3)drawWheels(c,q*AQ);
   if(on&&Math.cos(c.a)+Math.sin(c.a)<0)drawBrake(c);
   if(c.sig&&c.state!=='parked'&&c.sigT%.7<.4)drawSignal(c);
 }
@@ -1589,7 +1592,7 @@ function drawGrass(){
 // ----- letalska steza za VIP goste -----
 // Leži na travniku ob zahodni steni. Letalo pristane v smeri +y, VIP gost odnese denar v svoj salon, nato letalo odleti.
 const AIRMAX=10,AIR={x:-5.6,y0:-8,y1:14.6,w:1.75,stop:8.6,touch:-3.5},LOUNGE={x0:-1.8,x1:.5,y0:9.2,y1:12.2,h:1.35};
-const airCost=l=>lotCost(l,Math.min(AIRMAX,2+2*S.world),2e6,.03),airMax=()=>Math.min(AIRMAX,Math.max(S.air,2+2*S.world));
+const airCost=l=>lotCost(l,AIRMAX,2e6,.03),airMax=()=>AIRMAX; // vsa letala so dosegljiva v vsakem svetu
 const JETS=[[1,'Golden Propeller'],[3,'Golden Jet'],[6,'Golden Long-Range Jet'],[9,'Royal Golden Airliner']],jetOf=l=>{let k=0;JETS.forEach((q,i)=>{if(l>=q[0])k=i;});return k;};
 const airPay=l=>cashPack(.5+.08*(Math.max(1,l)-1));
 // mere letal: dolžina, polmer trupa, razpon kril, višina podvozja, naklon kril nazaj, mesto motorjev
@@ -1645,7 +1648,7 @@ function drawJet(k,j,spin){
   const T=q=>{const u=q[0]*cp-q[2]*sp,z=q[0]*sp+q[2]*cp;return [j.x+u*ca-q[1]*sa,j.y+u*sa+q[1]*ca,j.z+z];},N=o=>{const u=o[0]*cp-o[2]*sp,z=o[0]*sp+o[2]*cp;return [u*ca-o[1]*sa,u*sa+o[1]*ca,z];};
   const J=M.J,U=M.U,R=J.r;
   // podvozje: vidno pri tleh
-  if(j.z<4){const leg=(u,v)=>{const a=T([u,v,M.zc-R*.7]),b=T([u,v,.1]),p=P(a[0],a[1],a[2]),q=P(b[0],b[1],b[2]);line(p,q,'#8d95a1',2.6);[-.05,.05].forEach(e=>{const w=T([u,v+e,.1]),c=P(w[0],w[1],w[2]);ctx.fillStyle='#17191f';ctx.beginPath();ctx.ellipse(c[0],c[1],3.6+R*2,4.2+R*2,0,0,6.3);ctx.fill();ctx.fillStyle='#aab1bc';ctx.beginPath();ctx.arc(c[0],c[1],1.5,0,6.3);ctx.fill();});};
+  if(j.z<4&&!j.noGear){const leg=(u,v)=>{const a=T([u,v,M.zc-R*.7]),b=T([u,v,.1]),p=P(a[0],a[1],a[2]),q=P(b[0],b[1],b[2]);line(p,q,'#8d95a1',2.6);[-.05,.05].forEach(e=>{const w=T([u,v+e,.1]),c=P(w[0],w[1],w[2]);ctx.fillStyle='#17191f';ctx.beginPath();ctx.ellipse(c[0],c[1],3.6+R*2,4.2+R*2,0,0,6.3);ctx.fill();ctx.fillStyle='#aab1bc';ctx.beginPath();ctx.arc(c[0],c[1],1.5,0,6.3);ctx.fill();});};
     leg(U(.86),0);[-1,1].forEach(s=>leg(U(.45),s*(R+.22)));}
   const face=f=>{
     let n=N(f.o),l=Math.hypot(n[0],n[1],n[2])||1;n=n.map(e=>e/l);
@@ -1665,21 +1668,38 @@ function drawJet(k,j,spin){
   // utripajoče luči na koncih kril in repu
   if(j.lights){const on=(clock*1.4)%1<.16;[[U(.38)-J.sweep*J.L,-J.span/2,'#4dff6a'],[U(.38)-J.sweep*J.L,J.span/2,'#ff4a3a']].forEach(q=>{const w=T([q[0],q[1],M.zc-J.r*.3]),p=P(w[0],w[1],w[2]);ctx.fillStyle=q[2];ctx.beginPath();ctx.arc(p[0],p[1],on?3.4:1.8,0,6.3);ctx.fill();});}
 }
+const jetPix=new Map();
+function jetSprite(j){
+  const p=P(j.x,j.y,j.z),h=[125,150,190,245][j.k];if(!seen(p[0]-h,p[1]-h,p[0]+h,p[1]+h*.8))return;
+  if(!CACHE){drawJet(j.k,j,1);return;}
+  const live=j.st!=='stay'||j.t<=1,q=Math.round(j.a/(Math.PI/40)),n=Math.round((j.p||0)/.04),pr=j.k===0&&live?1+((clock*18|0)&1):0,s=lruGet(jetPix,j.k+'|'+q+'|'+n+'|'+pr+'|'+(j.z<4?1:0),6);
+  if(stale(s,1)){bake(s,-h,-h,h,h*.8,()=>drawJet(j.k,{x:0,y:0,z:0,noGear:j.z>=4,a:q*Math.PI/40,p:n*.04,prop:pr*.8},pr));s.ver=1;}
+  stamp(s,p[0],p[1]);
+}
 function jetShadow(k,j){
   const J=JET[k],L=J.L,ca=Math.cos(j.a),sa=Math.sin(j.a),o=j.z*.55,s=clamp(.32-j.z*.03,.05,.32),Q=(u,v)=>P(j.x+o+u*ca-v*sa,j.y+o*.7+u*sa+v*ca);ctx.fillStyle='rgba(8,10,26,'+s.toFixed(3)+')';
   const w=J.span/2,sw=J.sweep*L,a=[[.5,0],[.46,J.r*.7],[.3,J.r],[.1,J.r],[.1-sw/L-.06,w],[-.03-sw/L,w],[-.12,J.r],[-.4,J.r*.5],[-.46,w*.4],[-.52,w*.4],[-.5,0]];
   ctx.beginPath();a.concat(a.slice().reverse().map(e=>[e[0],-e[1]])).forEach((e,h)=>{const p=Q(e[0]*L,e[1]);h?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();ctx.fill();
 }
+const picURL=c=>{const d=c.toDataURL();try{const b=atob(d.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:'image/png'}));}catch(e){return d;}};
 const jetPics={};
 function jetPic(k){
   if(jetPics[k])return jetPics[k];
   const c=document.createElement('canvas'),old=ctx;c.width=520;c.height=360;ctx=c.getContext('2d');
   try{const s=5.4/Math.max(4.6,JET[k].L)*1.75;ctx.setTransform(s,0,0,s,262,214);const j={x:0,y:0,z:0,a:Math.PI/2,p:0};jetShadow(k,j);drawJet(k,j,0);}finally{ctx=old;}
-  return jetPics[k]=c.toDataURL();
+  return jetPics[k]=picURL(c);
 }
 // tla: steza, ploščad, rdeča preproga; prazna parcela, dokler ni zgrajena
+const airPixG={};
 function drawAirGround(){
-  const A=AIR,a=P(A.x-A.w-1.3,A.y1+.5),b=P(1.2,A.y0),t=P(A.x-A.w,A.y0-.5),d=P(1,A.y1+.5);if(!seen(a[0],t[1]-10,b[0]+20,d[1]+10))return;
+  const A=AIR,a=P(A.x-A.w-1.3,A.y1+.5),b=P(1.2,A.y0),t=P(A.x-A.w,A.y0-.5),d=P(1,A.y1+.5);
+  cached(airPixG,S.world+'|'+(S.air?1:0),a[0]-6,t[1]-10,b[0]+20,d[1]+10,airGroundArt);
+  if(!air||!S.air||!seen(a[0],t[1]-10,b[0]+20,d[1]+10))return;
+  const f=(clock*1.5)%6|0;ctx.fillStyle='#fff8c8';ctx.beginPath();
+  for(let y=A.y0+.4+f*1.5;y<A.y1;y+=9)[A.x-A.w-.2,A.x+A.w+.2].forEach(x=>{const p=P(x,y,.06);ctx.moveTo(p[0]+3,p[1]);ctx.arc(p[0],p[1],3,0,6.3);});ctx.fill();
+}
+function airGroundArt(){
+  const A=AIR;
   const Rc=(x0,y0,x1,y1,c)=>poly([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],c);
   if(!S.air){
     Rc(A.x-A.w,-2,A.x+A.w,A.y1-.4,'rgba(120,85,45,.38)');ctx.strokeStyle='#ffc400';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.beginPath();
@@ -1697,7 +1717,7 @@ function drawAirGround(){
   // zlata obroba in preproga do salona
   const C='#a91b2e',G='#e8bf55';Rc(-3.62,9.3,-2.78,13.62,G);Rc(-3.62,12.78,-.33,13.62,G);Rc(-1.07,12.2,-.33,13.62,G);
   Rc(-3.55,9.37,-2.85,13.55,C);Rc(-3.55,12.85,-.4,13.55,C);Rc(-1,12.2,-.4,13.55,C);
-  const f=(clock*1.5)%6|0;for(let y=A.y0+.4,k=0;y<A.y1;y+=1.5,k++)[x0-.2,x1+.2].forEach(x=>{const p=P(x,y,.06);ctx.fillStyle=air&&k%6===f?'#fff8c8':'#ffd36a';ctx.beginPath();ctx.arc(p[0],p[1],air?2.8:2,0,6.3);ctx.fill();});
+  for(let y=A.y0+.4;y<A.y1;y+=1.5)[x0-.2,x1+.2].forEach(x=>{const p=P(x,y,.06);ctx.fillStyle='#ffd36a';ctx.beginPath();ctx.arc(p[0],p[1],2,0,6.3);ctx.fill();});
 }
 // VIP salon: marmor, zlate obrobe, steklo in krona
 function drawLounge(){
