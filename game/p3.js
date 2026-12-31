@@ -128,7 +128,7 @@ function person(x,y,o){
 // kam gleda: med hojo proti naslednji točki, v vrsti proti njenemu začetku
 function heading(o,rest){const w=o.path&&o.path[0];if(w&&Math.abs(w[0]-o.x)+Math.abs(w[1]-o.y)>.02)o.look=look(w[0]-o.x,w[1]-o.y);else if(rest)o.look=rest;return o.look||{back:false,sg:-1};}
 const REST={back:true,sg:1};
-function drawGuest(g){const w=(g.state==='walk'||g.state==='leave')&&!g.hold;drawFolk(g,g.x,g.y,w&&!g.halt,g.ph,heading(g,w?null:REST));}
+function drawGuest(g){const w=(g.state==='walk'||g.state==='leave'||g.state==='wait'&&g.path.length>0)&&!g.hold;drawFolk(g,g.x,g.y,w&&!g.halt,g.ph,heading(g,w?null:REST));}
 // ----- okolica -----
 const TREES=[];
 (function(){
@@ -146,7 +146,7 @@ const TREES=[];
   }
 })();
 function drawTree(t){
-  const p=P(t.x,t.y,0),tc=WT.tree[t.ci],sd=Math.abs(Math.round(t.x*13+t.y*31))+1;
+  const p=t.o?[0,0]:P(t.x,t.y,0),tc=WT.tree[t.ci],sd=Math.abs(Math.round(t.x*13+t.y*31))+1;
   ctx.fillStyle='rgba(8,14,24,.24)';ctx.beginPath();ctx.ellipse(p[0]+7,p[1]+3,t.s*1.2,t.s*.48,0,0,6.3);ctx.fill();
   if(t.kind==='pine'){
     ctx.fillStyle='#5b3d24';ctx.fillRect(p[0]-1.8,p[1]-9,3.6,9);
@@ -411,8 +411,8 @@ function lampPost(x,y){
 }
 const pix=[];const pixOf=k=>pix[k]||(pix[k]={});
 const LOT2TREES=[[-2.6,31,'round'],[18.6,31.2,'pine'],[1.2,35.4,'pine'],[18.6,34.8,'round']].map(t=>({x:t[0],y:t[1],s:11,ci:0,kind:t[2]}));
-const LAMPS=[[18.2,11.6],[18.2,17],[25.6,13],[25.6,19],[1.2,22.93],[17.5,22.93]],BENCHES=[[5,22.16],[13.4,22.16]],
-  STREET_TREES=[-1.5,3.6,15.2,19.4].map(x=>({x:x,y:22.22,s:11,ci:0,kind:'round'}));
+const LAMPS=[[18.2,11.6],[18.2,17],[26.2,13],[25.6,19],[1.2,22.93],[17.5,22.93],[-15,22.93],[-31,22.93],[33.8,22.93],[50,22.93],[-10,28.75],[-26,28.75],[31,28.75],[47,28.75]],BENCHES=[[5,22.16],[13.4,22.16]],
+  STREET_TREES=[-26,-19,-12.5,-7,-1.5,3.6,15.2,19.4,28,34.5,41,48].map(x=>({x:x,y:22.22,s:11,ci:0,kind:'round'}));
 function render(){
   const now=performance.now();
   ctx.setTransform(1,0,0,1,0,0);
@@ -420,6 +420,7 @@ function render(){
   view(now);
   const gk=groundKey(),w=S.world;
   if(gk!==gkey||!gcv){gkey=gk;buildGround();}
+  drawGrass();drawWild(WILD.back);
   drawStreet();
   ctx.drawImage(gcv,-GOX,-GOY,GW,GH);
   drawLot2();
@@ -458,6 +459,7 @@ function render(){
   if(S.park2)[[8.8,22.93],[11.2,28.3]].forEach(l=>add(l[0]+l[1],()=>crossLight(l[0],l[1])));
   items.sort((a,b)=>a.k-b.k);
   items.forEach(it=>it.f());
+  drawWild(WILD.front);
   drawBeams();
   drawOverlays();
   drawGuide(pads,tasks);
@@ -518,6 +520,11 @@ function buyShop(k){
   const o=SHOP[k];if(!o)return;
   if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Complete missions to earn chips.');return;}
   S.chips-=o.c;sfx('coin');o.f();save();
+}
+const isFix=x=>/^Fixed: /.test(x),cap1=x=>x[0].toUpperCase()+x.slice(1),fixTxt=x=>isFix(x)?'🐞 Bug fixed: '+x.slice(7):x;
+function chgList(t){
+  const f=t.filter(isFix),n=t.filter(x=>!isFix(x)),ul=(a,q)=>a.length?q+'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'';
+  return '<div class="chg">'+ul(f.length?n.map(x=>/^New: /.test(x)?cap1(x.slice(5)):x):n,f.length?'<b>✨ New</b>':'')+ul(f.map(x=>cap1(x.slice(7))),'<b class="bf">🐞 Bugs fixed</b>')+'</div>';
 }
 function refreshPanel(){
   if(!panel)return;
@@ -583,7 +590,7 @@ function refreshPanel(){
      +LEG.map(o=>{const q=S.legs[o.id]|0;return '<div class="'+(q?'':'no')+'"><img src="'+legPic(o)+'" alt=""><b>'+(q?o.n:'???')+'</b><span>'+(q?'Caught '+q+'x':'Not caught yet')+'</span></div>';}).join('')+'</div>';
   }else if(panel.t==='news'){
     t='WHAT\'S NEW';
-    CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Beta '+c.v+'</h2>'+(c.m?'<div class="devm"><b>Message from the developers</b><p>'+c.m+'</p><i>'+DEVS.join(' & ')+'</i></div>':'')+'<ul class="chg">'+c.t.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';});
+    CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Beta '+c.v+'</h2>'+(c.m?'<div class="devm"><b>Message from the developers</b><p>'+c.m+'</p><i>'+DEVS.join(' & ')+'</i></div>':'')+chgList(c.t)+'</div>';});
   }else if(panel.t==='set'){
     t='SETTINGS';
     h+='<div class="card">'+[['fx','🔊','Sound effects'],['music','🎵','Music']].map(x=>'<div class="row"><div class="ri">'+x[1]+'</div><div class="rt"><b>'+x[2]+'</b></div><button class="btn'+(snd[x[0]]?'':' off')+'" data-a="snd:'+x[0]+'" aria-pressed="'+snd[x[0]]+'">'+(snd[x[0]]?'ON':'OFF')+'</button></div>').join('')+'</div>';
@@ -972,7 +979,7 @@ function checkUpd(manual){
 function tryOffer(){if(!upd.gate&&S&&(upd.v||upd.ready)&&!upd.asked&&!upd.busy&&!panel&&!leg&&!busy())offerUpd();}
 function offerUpd(){
   if($('confirm')||upd.busy)return;upd.asked=true;
-  confirmBox((upd.v?'Version '+upd.v:'A new version')+' is here!',(upd.msg?'💬 '+upd.msg+'\n\n':'')+(upd.news.length?upd.news.map(x=>'• '+x).join('\n')+'\n\n':'')+'Update now? It takes a few seconds and your progress is saved.','Update',doUpd);
+  confirmBox((upd.v?'Version '+upd.v:'A new version')+' is here!',(upd.msg?'💬 '+upd.msg+'\n\n':'')+(upd.news.length?upd.news.map(x=>'• '+fixTxt(x)).join('\n')+'\n\n':'')+'Update now? It takes a few seconds and your progress is saved.','Update',doUpd);
 }
 function doUpd(){
   if(S)save();
@@ -1035,7 +1042,7 @@ function hud(){
   setTxt('xptxt',Math.floor(S.xp)+' / '+xpNeed(S.level));
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
   if(hv.xpw!==w){$('xpfill').style.width=w;hv.xpw=w;}
-  setTxt('guestbox','👥 '+guests.length+' / '+maxGuests());
+  setTxt('guestbox','👥 '+inCount()+' / '+maxGuests());
   const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);
   const n=Date.now();let b;
   if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
@@ -1078,7 +1085,7 @@ function gateUpd(next){
   upd.gate=k=>{
     if(upd.busy)return;
     if(k==='fail')splash.hold('The update did not download','Check your internet connection and try again.',[['Try again',start],['Play without it',go]]);
-    else splash.hold(n+' is here!','Update the game to continue. Your progress stays.',[['Update',start]],upd.news,upd.msg);
+    else splash.hold(n+' is here!','Update the game to continue. Your progress stays.',[['Update',start]],upd.news.map(fixTxt),upd.msg);
   };
   if(auto)start();else upd.gate('ask'); // igralec je posodobitev potrdil že v igri
 }

@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.9',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
+const VERSION='2.9.1',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45'];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'2.9.1',m:"This update is all about bugs. We made the map bigger and went through the whole casino to fix what looked wrong. Seen something strange? Tap Report.",t:['New: a much bigger map with forest, a lake and an endless road', 'Fixed: cars and guests no longer appear or disappear on the screen', 'Fixed: you can no longer see the edge of the map', 'Fixed: cars could block the parking lot forever','Fixed: the ground of the second parking lot could disappear']},
   {v:'2.9',m:"Thank you for playing our beta! We made the casino look better and run smoother. If something breaks, tap Report and tell us. Your reports help us a lot.",t:['New: more realistic cars, guests, trees, floors and roads', 'New: new casino entrance, pillars and logo', 'New: Welcome back window every time you return to the game', 'Fixed: the game stutters less and tells you right away about a new update', 'New: parking lots and the garage start from the beginning in every new world', 'New: your phone can tell you when an update is out (needs the new app)', 'Better: prices for parking and the garage grow with each world', 'Fixed: cars in the parking lots no longer drive through each other']},
   {v:'2.8',t:['New: cars use their turn signals before they turn','Fixed: guests in the parking lots wait for moving cars']},
   {v:'2.7.3',t:['Fixed: cars no longer queue on the road when parking is full, they drive on and the guest walks in']},
@@ -339,7 +340,13 @@ function newGuest(x,y){
 function waitingCount(){let n=0;guests.forEach(g=>{if(g.state==='wait')n++;});return n;}
 // ----- avti: poti in vožnja -----
 const cars=[];
-const LANE_W=24.2,LANE_E=26.5,IN_X=22.6,OUT_X=21.6,FOOT_X=20.8,ROAD_W=-16,ROAD_E=44,FROM_W=-6,FROM_E=38;
+const LANE_W=24.2,LANE_E=26.5,IN_X=22.6,OUT_X=21.6,FOOT_X=20.8,ROAD_W=-90,ROAD_E=110;
+// Vsi pridejo in odidejo zunaj vidnega dela: x na levem in desnem robu zaslona pri dani vrstici y.
+const viewL=y=>y-OX/SC/32,viewR=y=>y+((cv.width||0)-OX)/SC/32;
+const fromWest=y=>clamp(viewL(y)-2,-60,-6),fromEast=y=>clamp(viewR(y)+2,38,80);
+const outside=(x,y,d)=>d<0?x<viewL(y)-1.6:x>viewR(y)+1.6;
+// gost, ki se po pločniku šele bliža ali že odhaja, ne zaseda mesta v casinu
+const farOff=g=>!!g.foot&&g.x<-1&&g.y>22,inCount=()=>{let n=0;guests.forEach(g=>{if(!farOff(g))n++;});return n;};
 const onLane=(o,y)=>Math.abs(o.y-y)<.5;
 // stavba garaže; avti zapeljejo skozi vrata v steni y=G.y1
 const GAR={x0:20.2,x1:23.8,y0:8.4,y1:11.2,h:1.75,dx0:20.5,dx1:23.3,dh:1.08},GAR_IN=9,GAR_OUT=8;
@@ -398,7 +405,7 @@ function sendCar(g){
   const r=rndCar(),c=newCar(r[0],r[1],g.spot);
   // polovica gostov pride z vzhoda, polovica z zahoda
   const fromW=Math.random()<.5,y=fromW?LANE_E:LANE_W;
-  let sx=fromW?FROM_W:FROM_E;
+  let sx=fromW?fromWest(y):fromEast(y);
   cars.forEach(o=>{if(!moving(o)||!onLane(o,y))return;if(fromW){if(o.x<10)sx=Math.min(sx,o.x-2.4);}else if(o.x>26)sx=Math.max(sx,o.x+2.4);});
   c.fromW=fromW;
   const way=[[sx,y],[IN_X,y]];
@@ -470,7 +477,7 @@ function turnGate(c){
       else c.turn=true;
     }
   }else if(c.state==='out'&&!isP2(c)&&c.x>OUT_X-.3&&c.x<OUT_X+.3&&c.y<21.5){
-    for(const o of cars)if(leftTurn(o)&&(o.turn||o.y-o.toY<1.4&&o.y-o.toY>1&&o.v<.3&&!aheadBusy(o))){const z=o.toY-1.25-c.y-L;if(z>-.07)d=Math.min(d,Math.max(0,z));}
+    for(const o of cars)if(leftTurn(o)&&(o.turn||o.y-o.toY<1.4&&o.y-o.toY>1&&o.v<.3&&!aheadBusy(o))){const z=o.toY-1.25-c.y-L;if(z>-.055)d=Math.min(d,Math.max(0,z));}
   }
   return d;
 }
@@ -523,7 +530,7 @@ function freeSpot2(){
   return -1;
 }
 function sendCar2(g){
-  const q=rndCar(),c=newCar(q[0],q[1]===4?0:q[1],-3),s=SPOT2[g.p2];let sx=FROM_W;
+  const q=rndCar(),c=newCar(q[0],q[1]===4?0:q[1],-3),s=SPOT2[g.p2];let sx=fromWest(LANE_E);
   cars.forEach(o=>{if(moving(o)&&onLane(o,LANE_E)&&o.x<10)sx=Math.min(sx,o.x-2.4);});
   c.p2=g.p2;c.fromW=true;setPath(c,isG2(g)?[[sx,LANE_E],[IN2,LANE_E],[IN2,G2IN],[.2,G2IN]]:[[sx,LANE_E],[IN2,LANE_E],[IN2,AI2],[s[0],AI2],s],isG2(g)?1.5:.25,false);
   c.v=4;c.guest=g;g.carObj=c;cars.push(c);
@@ -575,7 +582,7 @@ function passBy(c){
   if(g){g.carObj=null;g.spot=g.p2=-1;g.foot=true;guestFromCar(g);}
 }
 // na cesti se že ustavlja ali je avtov preveč: novih za zdaj ne spuščaj
-function roadBusy(){let n=0,q=0;cars.forEach(c=>{if(moving(c)&&c.y>23&&c.y<27.6&&c.x<40){n++;if(c.v<.6)q++;}});return q>=2||n>=9;}
+function roadBusy(){let n=0,q=0;cars.forEach(c=>{if(moving(c)&&c.y>23&&c.y<27.6&&c.x>-16&&c.x<40){n++;if(c.v<.6)q++;}});return q>=2||n>=9;}
 // še na cesti pred zavojem na parkirišče
 const beforeTurn=c=>c.state==='drive'&&!c.res&&!c.passed&&onLane(c,c.fromW?LANE_E:LANE_W)&&(isP2(c)?c.x<IN2-1.15:c.fromW?c.x<IN_X-1.15:c.x>IN_X+1.15);
 let hold=null,ambT=1;
@@ -622,7 +629,7 @@ function updateCars(dt){
       // po dolgem čakanju najprej prezre pravila prednosti, šele nato druge aute
       if(c.force>0)c.force-=dt;
       c.ghost=c.force>0&&c.tries>11;if(!c.ghost)free=freeAhead(c);
-      free=Math.min(free,turnGate(c));
+      const tg=turnGate(c);if(!(c.force>0&&c.state==='out'))free=Math.min(free,tg); // kdor odhaja, po čakanju spelje prvi
       let held=99;
       if(hold&&hold!==c){
         if(c.state==='drive'&&!c.turn&&c.x<IN_X+.3&&c.x>IN_X-.3&&c.toY<hy+2.4&&c.y>=hy+2.35)held=Math.min(held,c.y-(hy+2.4));
@@ -651,6 +658,7 @@ function updateCars(dt){
         driveOut(c,c.x,c.y);
       }else c.dead=true;
     }
+    if((c.x<-16||c.x>44)&&(c.left||c.state==='ambient')){const d=Math.cos(c.a)<0?-1:1;if(d*c.x>0&&outside(c.x,c.y,d))c.dead=true;} // izgine šele zunaj pogleda
     const b=moving(c)&&c.state!=='back'?turnSide(c):0;
     if(b!==(c.sig||0)){c.sig=b;c.sigT=0;}else c.sigT=(c.sigT||0)+dt;
   }
@@ -658,7 +666,7 @@ function updateCars(dt){
   ambT-=dt;
   if(ambT<=0){
     ambT=4+Math.random()*4;
-    const east=Math.random()<.5,y=east?LANE_E:LANE_W,x=east?FROM_W:FROM_E;
+    const east=Math.random()<.5,y=east?LANE_E:LANE_W,x=east?fromWest(y):fromEast(y);
     const queue=cars.filter(o=>moving(o)&&onLane(o,y)&&o.v<1).length;
     if(queue<2&&!roadBusy()&&!cars.some(o=>moving(o)&&onLane(o,y)&&(east?o.x<x+4:o.x>x-4))){
       const r=rndCar(),c=newCar(r[0],r[1],-2);c.state='ambient';c.fromW=east;
@@ -696,10 +704,10 @@ function updateLeg(dt){
   if(!leg){
     S.legT-=dt;if(S.legT>0)return;
     const o=legNext(),d=Math.random()<.5?1:-1;S.legLast=o.id;S.legT=240+Math.random()*120;
-    leg={o:o,d:d,x:d>0?-6:36,y:LEG_Y};sfx('leg');legBanner(true);return;
+    leg={o:o,d:d,x:d>0?fromWest(LEG_Y):fromEast(LEG_Y),y:LEG_Y};sfx('leg');legBanner(true);return;
   }
   const slow=leg.x>4&&leg.x<26;leg.x+=leg.d*dt*(slow?2+leg.o.m*.15:4.5);
-  if(leg.x<-8||leg.x>38){const n=leg.o.n;leg=null;legBanner(false);toast(n+' got away! Another legendary car comes in a few minutes.');}
+  if(leg.d<0?leg.x<-8&&outside(leg.x+1,LEG_Y,-1):leg.x>38&&outside(leg.x-1,LEG_Y,1)){const n=leg.o.n;leg=null;legBanner(false);toast(n+' got away! Another legendary car comes in a few minutes.');}
 }
 function legCol(o){return o.rainbow?hexHue(clock*70):o.col;}
 function hexHue(h){const f=n=>{const k=(n+(((h%360)+360)%360)/30)%12;return Math.round(255*(.58-.4*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return '#'+f(0)+f(8)+f(4);}
@@ -751,7 +759,7 @@ function legPic(o){ // slika za knjigo
 
 function footPath(g){ // pot med avtom in pločnikom
   if(isP2(g)){const z=9.35+(g.ph/6)*1.3;if(isG2(g))return [[2.3,30.55],[2.35,28.6],[z,28.35],[z,22.74]];const q=SPOT2[g.p2],x=q[0]+.55;return [[x,q[1]],[x,28.6],[z,28.35],[z,22.74]];}
-  if(g.foot)return [[-1,22.74]];
+  if(g.foot)return [[g.state==='leave'?-60:clamp(viewL(22.74)-1.5,-40,-1),22.74]];
   if(g.spot<0)return [[20.72,11.3],[FOOT_X,13],[FOOT_X,20.8],[21.05,21.5],[20.75,22.74]];
   const q=spotCenter(g.spot),y=q[1]+.56;
   return [[q[0],y],[FOOT_X,y],[FOOT_X,Math.max(y,20.8)],[21.05,21.6],[20.75,22.74]];
@@ -779,8 +787,8 @@ function spawnGuest(){
   if(!S.open){
     const n=waitingCount();
     if(n>=6)return;
-    const g=newGuest(9.4+(n%3)*0.6,22.25+((n/3)|0)*0.5);
-    g.state='wait';guests.push(g);return;
+    const y=22.25+((n/3)|0)*0.5,g=newGuest(clamp(viewL(y)-1.5,-40,-1),y); // pred zaprta vrata pride po pločniku
+    g.path=[[9.4+(n%3)*0.6,y]];g.state='wait';guests.push(g);return;
   }
   if(!builtIdx().length)return;
   const g=newGuest(FOOT_X,13);
@@ -791,7 +799,7 @@ function spawnGuest(){
   if(!jam&&k2>=0&&Math.random()<.6&&!cars.some(c=>isP2(c)&&c.state==='wantout'&&c.wait>45)&&cars.filter(c=>isP2(c)&&c.state==='drive'&&c.y<28.5).length<2){
     g.p2=k2;S.piles[GATE]+=gateFee();g.state='drive';guests.push(g);sendCar2(g);return;
   }
-  if(jam||cars.filter(c=>c.state==='drive'&&c.y>23&&!isP2(c)).length>=4||cars.filter(c=>c.state!=='ambient'&&!c.left&&!isP2(c)).length>=38){
+  if(jam||cars.filter(c=>c.state==='drive'&&c.y>23&&c.x>-7&&c.x<39&&!isP2(c)).length>=4||cars.filter(c=>c.state!=='ambient'&&!c.left&&!isP2(c)).length>=38){
     g.foot=true;S.piles[GATE]+=gateFee();guests.push(g);guestFromCar(g);return;
   }
   const used=new Set(guests.map(x=>x.spot));cars.forEach(c=>{if(c.spot>=0&&!c.left)used.add(c.spot);});
@@ -851,7 +859,6 @@ function clampCam(){
   let cx=clamp(w[0],clamp(6-(w[1]-20)*.75,0,6),16),cy=clamp(w[1],6.5,30);
   cx=w[0]+(cx-w[0])*s;cy=w[1]+(cy-w[1])*s;
   if(cx!==w[0]||cy!==w[1]){const p=P(cx,cy,0);cam.x=W/2-p[0]*cam.z;cam.y=fy-p[1]*cam.z;}
-  cam.y=Math.min(cam.y,(GOY-10)*cam.z); // ne čez zgornji rob narisanih tal
 }
 // kot jackpot in ruletnega kolesa teče zvezno: pospeši ob začetku igre in se pred koncem ustavlja
 const spin=SLOTS.map(()=>({a:0,v:.3,b:0,bv:0,br:.3}));
@@ -866,7 +873,7 @@ function update(dt){
   const bl=builtIdx();
   spawnT-=dt;
   if(spawnT<=0){
-    if(guests.length<maxGuests())spawnGuest();
+    if(inCount()<maxGuests()&&guests.length<maxGuests()+40)spawnGuest();
     spawnT=spawnInterval();
   }
   for(const i of bl){
@@ -893,13 +900,14 @@ function update(dt){
     }
   }
   for(const g of guests){
-    if(g.state==='walk'||g.state==='leave'){
+    if(g.state==='walk'||g.state==='leave'||g.state==='wait'&&g.path.length){
+      if(g.state==='leave'&&g.foot&&g.x<-1&&outside(g.x,g.y,-1)){arrive(g);continue;}
       const wp=g.path[0];
       if(!wp){arrive(g);continue;}
       g.hold=wantCross(g,wp)&&zeb.ph!==2;if(g.hold)continue;
       g.halt=carNear(g,wp);if(g.halt)continue;
       const dx=wp[0]-g.x,dy=wp[1]-g.y,d=Math.hypot(dx,dy),step=g.spd*dt;
-      if(d<=step){g.x=wp[0];g.y=wp[1];g.path.shift();if(!g.path.length)arrive(g);}
+      if(d<=step){g.x=wp[0];g.y=wp[1];g.path.shift();if(!g.path.length&&g.state!=='wait')arrive(g);}
       else{g.x+=dx/d*step;g.y+=dy/d*step;}
     }
   }
@@ -1318,23 +1326,11 @@ function buildGround(){
     if(inside(tx,ty)||(tx+ty)*16<-GOY-32||Math.abs((tx-ty)*32)>1240)continue;
     if(ty>=22){
       if(ty===22&&(tx===21||tx===22)){tile(tx,ty,ASPH);continue;}
-      if(ty===22){poly([P(tx,ty),P(tx+1,ty),P(tx+1,ty+1),P(tx,ty+1)],WT.snow?(((tx+ty)&1)?'#e6ecf2':'#dde4ec'):(((tx+ty)&1)?'#cfc9bd':'#c6c0b4'));continue;}
-    }
-    if((tx>=18&&tx<=25&&ty>=11&&ty<=20)||((tx===21||tx===22)&&ty===21)){tile(tx,ty,ASPH);continue;}
-    if(isPond(tx,ty)){
-      tile(tx,ty,((tx+ty)&1)?WT.pond[0]:WT.pond[1]);
-      for(let k=0;k<2;k++){const q=P(tx+R(),ty+R());ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(q[0],q[1],7,3,0,0,3.4);ctx.stroke();}
       continue;
     }
-    {const q=.9+.07*Math.sin(tx*.9+ty*.4)*Math.cos(ty*.7-tx*.3)+R()*.03;tile(tx,ty,shade(WT.greens[1],Math.round(q*50)/50));}
-    for(let k=0;k<3;k++){const q=P(tx+R(),ty+R());const d=R()<.5;ctx.fillStyle='rgba('+(WT.flowers?(d?'30,110,30':'140,220,80'):WT.snow?(d?'150,175,205':'255,255,255'):(d?'120,80,30':'255,235,170'))+',.15)';ctx.beginPath();ctx.ellipse(q[0],q[1],9+R()*8,4+R()*4,0,0,6.3);ctx.fill();}
-    for(let k=0;k<13;k++){
-      const q=P(tx+R(),ty+R()),h=2+R()*2.6;
-      ctx.strokeStyle=k<4?WT.blade[k&1]:shade(WT.greens[1],R()<.5?.76:1.08);ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]+(R()-.5)*3,q[1]-h);ctx.stroke();
-    }
-    if(WT.flowers&&R()<.07){const q=P(tx+R(),ty+R());ctx.fillStyle=['#fff','#ffe14d','#ff8fc0'][(R()*3)|0];ctx.beginPath();ctx.arc(q[0],q[1]-2,2,0,6.3);ctx.fill();}
+    if((tx>=18&&tx<=25&&ty>=11&&ty<=20)||((tx===21||tx===22)&&ty===21)){tile(tx,ty,ASPH);continue;}
   }
+  drawLake();
   // parkirišče
   asphalt(18,11,26,21,4242);SPOT.forEach((s,k)=>{if(k%3)oil(s[0]+(k<7?.9:.7),s[1]+.4,6+k%4);});
   ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;
@@ -1376,9 +1372,6 @@ function buildGround(){
     const a=P(s.x+.12,s.y+.12),b=P(s.x+3.88,s.y+.12),c=P(s.x+3.88,s.y+3.88),d=P(s.x+.12,s.y+3.88);
     ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.closePath();ctx.stroke();
   });
-  // ribnik rob
-  const pa=[P(0,17),P(2,17),P(2,21),P(0,21)];
-  ctx.strokeStyle='#cfd6dc';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(pa[0][0],pa[0][1]);for(let k=1;k<4;k++)ctx.lineTo(pa[k][0],pa[k][1]);ctx.closePath();ctx.stroke();
   // stene
   const WALL='#8794c9',WALLT=(c)=>shade(c,1.0);
   const frame=(x,y,vertical)=>{
@@ -1455,7 +1448,6 @@ function lawn(x0,y0,x1,y1,seed){
 }
 function lot2Art(){
   const q=[P(-1.6,28),P(LOT2.x1,28),P(LOT2.x1,LOT2.y1),P(-1.6,LOT2.y1)];
-  if(!seen(q[3][0],q[0][1]-20,q[1][0],q[2][1]+20))return;
   const w='rgba(255,255,255,.75)',R=(x0,y0,x1,y1,c)=>poly([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],c);
   if(!S.park2){ // prazna parcela
     R(LOT2.x0,LOT2.y0+.2,LOT2.x1,LOT2.y1,'rgba(120,85,45,.38)');
@@ -1470,7 +1462,7 @@ function lot2Art(){
   // še nezgrajena mesta so zelenica
   const n=S.park2*2;
   SPOT2.forEach((s,k)=>{const y0=s[1]<32?29:33.25,y1=s[1]<32?31.15:35.5;
-    if(k>=n){lawn(s[0]-.53,y0,s[0]+.53,y1,k+5);return;}
+    if(k>=n){lawn(s[0]-.56,y0,s[0]+.56,y1,k+5);return;}
     if(k%3)oil(s[0],s[1],6+k%4);
     ctx.strokeStyle=w;ctx.lineWidth=2;ctx.beginPath();[-.55,.55].forEach(o=>{const a=P(s[0]+o,y0+.05),b=P(s[0]+o,y1);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);});ctx.stroke();});
   if(S.gar2)R(2.6,30.75,2.9,33.65,ASPH);
@@ -1486,13 +1478,92 @@ function crossLight(x,y){
   ctx.fillStyle=go?'#4dff6a':'#1a4a22';ctx.beginPath();ctx.arc(t[0],t[1]+4,3,0,6.3);ctx.fill();
 }
 function drawPondShimmer(){
-  const o=P(1,19);if(!seen(o[0]-100,o[1]-60,o[0]+100,o[1]+60))return;
-  for(let k=0;k<7;k++){
-    const q=P(0.3+((k*0.37)%1.5),17.3+((k*0.61)%3.3));
-    const a=.35+.35*Math.sin(clock*2+k*1.7);
-    ctx.strokeStyle='rgba(255,255,255,'+a.toFixed(2)+')';ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.ellipse(q[0],q[1],8+3*Math.sin(clock*2+k),3.5,0,0,3.3);ctx.stroke();
+  const o=P(-4,19);if(!seen(o[0]-300,o[1]-170,o[0]+260,o[1]+130))return;
+  ctx.lineWidth=1.4;
+  for(let k=0;k<14;k++){
+    const q=P(-8+((k*3.37)%9.4),17.5+((k*.61)%3));
+    ctx.strokeStyle='rgba(255,255,255,'+(.28+.28*Math.sin(clock*1.6+k*1.7)).toFixed(2)+')';
+    ctx.beginPath();ctx.ellipse(q[0],q[1],8+3*Math.sin(clock*1.6+k),3,0,0,3.3);ctx.stroke();
   }
+}
+// ----- okolica brez konca -----
+// jezero z naravnim bregom ob levi steni
+function drawLake(){
+  const E=[[1.7,16.9],[-2,16.6],[-5.5,16.8],[-8.6,17.1],[-10.4,18.2],[-10.2,19.8],[-8.3,20.9],[-4.6,21.1],[-1,20.9],[1.7,21.1]];
+  const path=o=>{const c=[-4.5,19],q=E.map(e=>e[0]>1?[e[0],e[1]+(e[1]<19?-o:o)]:[e[0]+(e[0]-c[0])/7*o,e[1]+(e[1]-c[1])/2.2*o]).map(e=>P(e[0],e[1]));
+    ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);for(let k=1;k<q.length-1;k++){const m=[(q[k][0]+q[k+1][0])/2,(q[k][1]+q[k+1][1])/2];ctx.quadraticCurveTo(q[k][0],q[k][1],m[0],m[1]);}const z=q[q.length-1];ctx.lineTo(z[0],z[1]);ctx.closePath();};
+  path(.32);ctx.fillStyle=shade(WT.greens[1],.72);ctx.fill();path(.2);ctx.fillStyle=WT.snow?'#f4f8fc':'#cdbf9c';ctx.fill();
+  path(0);const a=P(-4,16.8),b=P(-4,21.2),g=ctx.createLinearGradient(0,a[1],0,b[1]);g.addColorStop(0,shade(WT.pond[0],.82));g.addColorStop(.5,WT.pond[0]);g.addColorStop(1,WT.pond[1]);ctx.fillStyle=g;ctx.fill();
+  ctx.save();path(0);ctx.clip();path(0);ctx.strokeStyle='rgba(10,30,50,.22)';ctx.lineWidth=9;ctx.stroke();ctx.restore();
+  for(let k=0;k<16;k++){const x=-9.6+k*.72,s=k&1,y=s?21.12+(k%3)*.05:16.55-(k%3)*.05,p=P(x,y);if(k%4===3)continue;
+    if(k%5===0){ctx.fillStyle='#8d9096';ctx.beginPath();ctx.ellipse(p[0],p[1]-2,6,4,.2,0,6.3);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.ellipse(p[0]-1.5,p[1]-3.5,3,1.6,.2,0,6.3);ctx.fill();}
+    else for(let e=0;e<6;e++)line(p,[p[0]-6+e*2.4,p[1]-9-(e%3)*3],shade(WT.tree[e&1],.8),1.2);}
+}
+// brezšivna trava: vzorec sledi svetu in se ponavlja čez cel zaslon
+const TW=768,TH=384;let grass=null,grassW=0,grassC=null,grassS=null,grassK='';
+function drawGrass(){
+  if(grassW!==S.world||!grass){
+    const c=document.createElement('canvas');c.width=TW;c.height=TH;const old=ctx;ctx=c.getContext('2d');
+    try{
+      let q=4711;const R=()=>{q=(q*16807)%2147483647;return q/2147483647;},b=WT.greens[1];
+      const wrap=(x,y,m,f)=>{for(let a=-1;a<2;a++)for(let e=-1;e<2;e++){const X=x+a*TW,Y=y+e*TH;if(X>-m&&X<TW+m&&Y>-m&&Y<TH+m)f(X,Y);}};
+      ctx.fillStyle=shade(b,.94);ctx.fillRect(0,0,TW,TH);
+      for(let k=0;k<70;k++){const x=R()*TW,y=R()*TH,s=40+R()*90,d=k&1;wrap(x,y,s,(X,Y)=>{ctx.save();ctx.translate(X,Y);ctx.scale(1,.5);const g=ctx.createRadialGradient(0,0,2,0,0,s);g.addColorStop(0,d?'rgba(0,0,0,.05)':'rgba(255,255,220,.055)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-s,-s,s*2,s*2);ctx.restore();});}
+      for(let k=0;k<5200;k++){const x=R()*TW,y=R()*TH,h=3+R()*4,dx=(R()-.5)*4;ctx.strokeStyle=k%9===0?WT.blade[k&1]:shade(b,k&1?.8:1.05);ctx.lineWidth=1.4;wrap(x,y,9,(X,Y)=>{ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+dx,Y-h);ctx.stroke();});}
+      if(WT.flowers)for(let k=0;k<46;k++){const x=R()*TW,y=R()*TH;ctx.fillStyle=['#fff','#ffe14d','#ff8fc0'][k%3];wrap(x,y,4,(X,Y)=>{ctx.beginPath();ctx.arc(X,Y,2.2,0,6.3);ctx.fill();});}
+    }finally{ctx=old;}
+    grass=ctx.createPattern(c,'repeat');grassC=c;grassW=S.world;grassK='';
+  }
+  if(!grass)return;
+  // ko povečava miruje, se ploščica pripravi v točni velikosti in se le prekopira (veliko hitreje)
+  const tw=Math.round(TW/1.5*SC),th=Math.round(TH/1.5*SC),key=S.world+':'+tw;
+  if(settled&&grassK!==key){
+    const nx=Math.max(1,Math.ceil(700/tw)),ny=Math.max(1,Math.ceil(700/th));
+    if(!grassS)grassS=document.createElement('canvas');grassS.width=tw*nx;grassS.height=th*ny;const g=grassS.getContext('2d',{alpha:false});
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)g.drawImage(grassC,i*tw,j*th,tw,th);
+    grassK=key;
+  }
+  if(grassK===key){
+    const w=grassS.width,h=grassS.height,x0=((OX%w)+w)%w-w,y0=((OY%h)+h)%h-h;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);
+    for(let x=x0;x<cv.width;x+=w)for(let y=y0;y<cv.height;y+=h)if(x+w>0&&y+h>0)ctx.drawImage(grassS,x,y);
+    ctx.restore();return;
+  }
+  ctx.save();ctx.scale(1/1.5,1/1.5);ctx.fillStyle=grass;
+  const k=1.5/SC;ctx.fillRect(-OX*k,-OY*k,cv.width*k,cv.height*k);ctx.restore();
+}
+// gozd in skale okoli casina; blizu je redko, da casina nič ne moti, proti robu gosteje
+const WILD=(()=>{
+  const back=[],front=[],h=(a,b,c)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v);};
+  for(let iu=-40;iu<=34;iu++)for(let iv=-34;iv<=62;iv++){ // u = x-y, v = x+y
+    const u=(iu+h(iu,iv,1)*.8)*2,v=(iv+h(iu,iv,2)*.8)*2,x=(u+v)/2,y=(v-u)/2;
+    if(y>20.6&&y<30)continue; // pločnik in cesta
+    if(x>-13&&x<3&&y>15.2&&y<21)continue; // jezero
+    if(x>-4.4&&x<20.6&&y>29&&y<38.4)continue; // drugo parkirišče
+    if(x>.5&&x<28&&y>-1.5&&y<21&&!(x>21.6&&y<6.6))continue; // casino in parkirišče
+    const far=y>=30?Math.max(y-38.4,-4.4-x,x-20.6,0):y<0||x<.5?Math.max(x<.5?-x:0,-y)-3.5:x-28;
+    if(far<0)continue;
+    const clump=Math.sin(x*.33+1.3)*Math.cos(y*.29)+Math.sin((x+y)*.13+.6)*.8,p=.1+Math.min(.34,far*.03)+(clump>.35?.34:0);
+    if(h(iu,iv,3)>p)continue;
+    const q=h(iu,iv,4),kind=q<.4?'pine':q<.76?'round':q<.92?'bush':'rock',s=[10,12.5,15][Math.floor(h(iu,iv,5)*3)],ci=h(iu,iv,6)<.5?0:1;
+    (v<26&&(x<1||y<7)?back:front).push({x:x,y:y,k:v,kind:kind,s:s,ci:ci,id:kind+s+ci+(kind==='rock'?0:Math.floor(h(iu,iv,7)*2))});
+  }
+  [back,front].forEach(a=>a.sort((a,b)=>a.k-b.k));return {back:back,front:front};
+})();
+const wildPix=new Map();
+function drawWild(list){
+  for(const t of list){
+    const p=P(t.x,t.y,0);if(!seen(p[0]-26,p[1]-62,p[0]+28,p[1]+12))continue;
+    if(!CACHE){t.kind==='rock'?rock(t.x,t.y,t.s):drawTree(t);continue;}
+    let c=wildPix.get(t.id);if(!c)wildPix.set(t.id,c={});
+    if(stale(c,S.world)){const v=+t.id.slice(-1);bake(c,-26,-62,28,12,()=>t.kind==='rock'?rock(0,0,t.s):drawTree({x:v,y:v,s:t.s,ci:t.ci,kind:t.kind,o:1}));c.ver=S.world;}
+    stamp(c,p[0],p[1]);
+  }
+}
+function rock(x,y,s){
+  const p=P(x,y,0),c=WT.snow?'#c3ccd6':'#8c8f96';ctx.fillStyle='rgba(8,14,24,.24)';ctx.beginPath();ctx.ellipse(p[0]+4,p[1]+2,s,s*.42,0,0,6.3);ctx.fill();
+  const q=(a,f)=>{ctx.fillStyle=f;ctx.beginPath();a.forEach((e,k)=>{const X=p[0]+e[0]*s,Y=p[1]+e[1]*s;k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.closePath();ctx.fill();};
+  q([[-.9,0],[-.7,-.5],[-.15,-.85],[.45,-.7],[.85,-.25],[.8,.1],[.1,.3],[-.6,.22]],shade(c,.8));q([[-.9,0],[-.7,-.5],[-.15,-.85],[.05,-.35],[-.2,.24],[-.6,.22]],shade(c,1));q([[-.7,-.5],[-.15,-.85],[.45,-.7],[.05,-.35]],shade(c,1.18));
 }
 
 // pisava na tleh in oznake plošč
