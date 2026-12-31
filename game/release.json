@@ -1,15 +1,13 @@
 {
- "n": 1,
+ "n": 2,
  "live": {
-  "v": "3.0",
-  "sha": "4b78ca6d987c1275b58ab080708b91319ad9da0d",
-  "m": "Welcome to the VIP life! Guests now land beside your casino with a golden plane. The screen is much cleaner too: all buttons are in one menu.",
+  "v": "3.0.1",
+  "sha": "605a7864e54d4fa99f5cfa9e4eb60fc1606ee0b4",
+  "m": "Thank you for telling us so quickly! The game should run much smoother now, and every golden plane can be reached in every world.",
   "t": [
-   "New: a VIP airstrip with 10 levels and 4 golden planes",
-   "New: VIP guests land and bring cash to your casino",
-   "New: one menu button for everything",
-   "New: updates install by themselves, with the date announced first",
-   "Fixed: the top row was too low on some phones"
+   "Fixed: the game stuttered, most of all near the airstrip",
+   "Fixed: the airstrip stopped before its last level; now it has 10 levels in every world",
+   "Better: slower phones now find the right picture quality faster"
   ]
  },
  "next": null
