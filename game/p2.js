@@ -3,13 +3,69 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='1.5';
+const VERSION='1.6';
 const CHANGES=[
+  {v:'1.6',t:['Sound effects and optional music (turn on in Settings)','Pinch with two fingers to zoom','Your casino also earns while the app is in the background','New versions can start right away, without closing the app','The back button closes the open window first']},
   {v:'1.5',t:['New cars that drive in lanes, brake, park and queue','Two-way road and a real garage building','New casino entrance, loading screen and app icon','Chip shop: spend mission chips on boosts and cash','Helpers now add 10% room income each','Moving to a new world and resetting now ask first','Income shows what you really earn','Speed upgrade removed and refunded','Fixed parking spots that stayed blocked after changing world']},
   {v:'1.4',t:['Loading screen']},
   {v:'1.3',t:['Guests arrive by car and use the parking lot','Links open in your browser']}
 ];
 document.getElementById('splV').textContent='Version '+VERSION;
+// ---------- zvok (sintetiziran, brez datotek) ----------
+const SNDKEY='parkTycoon_sound';
+const snd={fx:true,music:false};
+try{Object.assign(snd,JSON.parse(localStorage.getItem(SNDKEY)||'{}'));}catch(e){}
+let ac=null,fxBus=null,musBus=null,musT=0,musN=0,musI=0;
+function audioOn(){
+  if(document.hidden||!(snd.fx||snd.music))return false;
+  if(!ac){
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
+    try{ac=new C();}catch(e){return false;}
+    const lim=ac.createDynamicsCompressor();lim.connect(ac.destination);
+    fxBus=ac.createGain();fxBus.gain.value=.5;fxBus.connect(lim);
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;lp.connect(lim);
+    musBus=ac.createGain();musBus.gain.value=.16;musBus.connect(lp);
+  }
+  if(ac.state==='suspended')ac.resume().catch(()=>{});
+  return true;
+}
+function note(bus,f,at,len,vol,type,to){
+  const o=ac.createOscillator(),g=ac.createGain(),t=Math.max(ac.currentTime,at);
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.03);
+}
+const SFX={
+  tap:t=>note(fxBus,620,t,.06,.3,'triangle',420),
+  no:t=>{note(fxBus,210,t,.12,.22,'triangle',170);note(fxBus,160,t+.11,.16,.22,'triangle',125);},
+  up:t=>[523,659,784].forEach((f,k)=>note(fxBus,f,t+k*.065,.16,.24,'triangle')),
+  coin:t=>{note(fxBus,988,t,.09,.2,'square');note(fxBus,1319,t+.08,.3,.16,'square');},
+  build:t=>{note(fxBus,130,t,.16,.45,'sine',62);[392,523,659,1047].forEach((f,k)=>note(fxBus,f,t+.1+k*.08,.24,.22,'triangle'));},
+  level:t=>[523,659,784,1047,1319].forEach((f,k)=>{note(fxBus,f,t+k*.09,.34,.22,'triangle');note(fxBus,f*2,t+k*.09,.18,.05,'sine');})
+};
+function sfx(n){if(snd.fx&&audioOn())try{SFX[n](ac.currentTime+.005);}catch(e){}}
+// umirjena zanka: štirje akordi, bas in redka melodija
+const CHORDS=[[146.8,[349.2,440,523.3]],[98,[349.2,493.9,587.3]],[130.8,[329.6,493.9,587.3]],[110,[329.6,440,523.3]]];
+function musicTick(){
+  if(!snd.music||!audioOn()||ac.state!=='running')return;
+  if(musT<ac.currentTime)musT=ac.currentTime+.1;
+  while(musT<ac.currentTime+.6){
+    const c=CHORDS[(musN>>3)%4],s=musN&7;
+    if(s===0||s===5)note(musBus,c[0],musT,.7,.7,'sine');
+    if(s===0||s===3)c[1].forEach((f,k)=>note(musBus,f,musT+k*.012,s?.5:1.1,.2,'triangle'));
+    if((s&1)&&Math.random()<.4){musI=(musI+1+(Math.random()*2|0))%3;note(musBus,c[1][musI]*2,musT,.45,.14,'sine');}
+    musN++;musT+=s&1?.27:.33;
+  }
+}
+setInterval(musicTick,200);
+function setSound(k,v){
+  snd[k]=v;try{localStorage.setItem(SNDKEY,JSON.stringify(snd));}catch(e){}
+  if(k==='music'&&!v)musT=0;
+  if(v)sfx('up');
+}
+document.addEventListener('visibilitychange',()=>{if(ac&&document.hidden)ac.suspend().catch(()=>{});else if(ac)audioOn();});
+document.addEventListener('pointerdown',()=>audioOn(),true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,#quest,#coinbar'))sfx('tap');},true);
 // ---------- konstante ----------
 const MAPW=20, MAPH=22, ROAD0=8, ROAD1=12, GATE=8;
 // za ruleto ni emojija, zato je ikona narisana (HTML v oknih, slika na platnu)
@@ -89,14 +145,16 @@ function load(){
     }
     S.chips=Math.max(0,+d.chips||0);S.serv=+d.serv||0;S.claimed=d.claimed&&typeof d.claimed==='object'?d.claimed:{};S.mk=d.mk&&typeof d.mk==='object'?d.mk:{};
     S.boostUntil=+d.boostUntil||0;S.boostReadyAt=+d.boostReadyAt||0;S.last=+d.last||Date.now();
-    const secs=Math.max(0,Math.min((Date.now()-S.last)/1000,8*3600));
-    if(secs>60&&S.open){
-      let r=0;
-      SLOTS.forEach((s,i)=>{if(S.slots[i].built)r+=cap(i)*incRide(i)/dur(i)*0.3;});
-      const earn=Math.floor(r*secs);
-      if(earn>0){S.money+=earn;welcome='Welcome back! Your casino earned 💵 '+fmt(earn);}
-    }
+    awayEarn((Date.now()-S.last)/1000);
   }catch(e){S=freshState();}
+}
+// zaslužek, ko igra ne teče (zaprta ali v ozadju): največ 8 ur, 30 % polne zasedenosti
+function awayEarn(secs){
+  secs=Math.max(0,Math.min(secs,8*3600));
+  if(!(secs>60)||!S.open)return;
+  let r=0;SLOTS.forEach((s,i)=>{if(S.slots[i].built)r+=cap(i)*incRide(i)/dur(i)*0.3;});
+  const earned=Math.floor(r*secs);
+  if(earned>0){S.money+=earned;welcome='Welcome back! Your casino earned 💵 '+fmt(earned);}
 }
 function save(){try{S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
@@ -111,7 +169,9 @@ function fmt(n){
   const v=n/Math.pow(10,i*3);
   return v.toFixed(v<10?2:v<100?1:0)+suf[i];
 }
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3200);}
+function toast(t){
+  if(/^(Need|⭐ Reach|Next world costs|Upgrade every)/.test(t))sfx('no');
+  const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3200);}
 const Tp=i=>TYPES[SLOTS[i].type];
 const mult=i=>Math.pow(1.4,S.slots[i].level-1);
 const staffBonus=()=>1+0.1*S.g.staff;
@@ -131,12 +191,12 @@ function pilePos(i){
 }
 function addXp(n){
   S.xp+=n;
-  while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;toast('⭐ Level '+S.level+'! New rides unlocked.');}
+  while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;sfx('level');toast('⭐ Level '+S.level+'! '+(SLOTS.some(s=>TYPES[s.type].star===S.level)?'New room unlocked.':''));}
 }
 function useBoost(){
   const n=Date.now();
   if(n<S.boostReadyAt)return;
-  S.boostUntil=Math.max(n,S.boostUntil)+30000;S.boostReadyAt=n+120000;toast('⚡ Double income for 30 s!');
+  S.boostUntil=Math.max(n,S.boostUntil)+30000;S.boostReadyAt=n+120000;sfx('coin');toast('⚡ Double income for 30 s!');
 }
 function ensureStart(){
   if(S.slots[0].built)return;
@@ -146,14 +206,14 @@ function ensureStart(){
 function openPark(){
   S.open=true;S.gatePaid=0;
   guests.forEach(g=>{if(g.state==='wait'){chooseNext(g);S.piles[GATE]+=gateFee();}});
-  addXp(1);toast('🎉 Park is open!');
+  addXp(1);toast('🎉 The casino is open!');
 }
 
 // ---------- plošče in naloge ----------
 function getPads(){
   const pads=[];
   if(!S.open){
-    pads.push({key:'gate',kind:'gate',x:9,y:18.6,w:2,d:1.3,icon:'🚪',name:'Open park',price:GATE_PRICE,paid:S.gatePaid,
+    pads.push({key:'gate',kind:'gate',x:9,y:18.6,w:2,d:1.3,icon:'🚪',name:'Open casino',price:GATE_PRICE,paid:S.gatePaid,
       set:v=>{S.gatePaid=v;},done:openPark});
     return pads;
   }
@@ -163,7 +223,7 @@ function getPads(){
       if(slotOpen(i)&&clearedCount(i)>=2){
         const t=Tp(i);
         pads.push({key:'b'+i,kind:'build',i:i,x:sl.cx-1,y:sl.cy-1,w:2,d:2,icon:t.icon,name:t.name,price:t.cost,paid:st.paid,
-          set:v=>{st.paid=v;},done:()=>{st.built=true;st.level=1;st.paid=0;rt[i]={queue:[],riders:[],running:false,t:0};addXp(2);toast(t.name+' built!');}});
+          set:v=>{st.paid=v;},done:()=>{st.built=true;st.level=1;st.paid=0;rt[i]={queue:[],riders:[],running:false,t:0};addXp(2);toast(t.name+' built!');sfx('build');}});
       }
     }
   });
@@ -173,14 +233,14 @@ function buyRoom(i,n){
   const st=S.slots[i];let c=0,k=0;
   while(k<n&&st.level+k<MAXLVL){c+=upCost(SLOTS[i].type,st.level+k);k++;}
   if(!k||S.money<c)return false;
-  S.money-=c;st.level+=k;st.upPaid=0;addXp(k);fxBurst(SLOTS[i].cx,SLOTS[i].cy,22);save();return true;
+  S.money-=c;st.level+=k;st.upPaid=0;sfx('up');addXp(k);fxBurst(SLOTS[i].cx,SLOTS[i].cy,22);save();return true;
 }
 function roomCost(i,n){const st=S.slots[i];let c=0;for(let k=0;k<n&&st.level+k<MAXLVL;k++)c+=upCost(SLOTS[i].type,st.level+k);return c;}
 function buyGlobal(k){
   const G=GLOBALS[k],l=S.g[k];if(l>=G.max)return false;const c=G.cost(l);if(S.money<c)return false;
-  S.money-=c;S.g[k]++;if(k==='staff')addStaff();addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
+  S.money-=c;S.g[k]++;if(k==='staff')addStaff();sfx('up');addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
 }
-function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;addXp(2);fxBurst(22,16,26);toast('🅿 Parking expanded!');save();return true;}
+function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast('🅿 Parking expanded!');save();return true;}
 function getTasks(){
   const a=[];
   if(!S.open)return a;
@@ -521,6 +581,7 @@ function clampCam(){
   const fy=H*0.52,w=screenToWorld(W/2,fy,0);
   const cx=clamp(w[0],6,16),cy=clamp(w[1],6.5,17.5);
   if(cx!==w[0]||cy!==w[1]){const p=P(cx,cy,0);cam.x=W/2-p[0]*cam.z;cam.y=fy-p[1]*cam.z;}
+  cam.y=Math.min(cam.y,(GOY-10)*cam.z); // ne čez zgornji rob narisanih tal
 }
 function update(dt){
   clock+=dt;earnTick(dt);ensureStart();autoCollect(dt);

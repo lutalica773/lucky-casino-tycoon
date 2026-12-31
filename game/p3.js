@@ -99,7 +99,7 @@ function drawLockedSlot(i){
   ctx.fillStyle=g;rr(b[0]-58,b[1]-40,116,64,6);ctx.fill();
   ctx.strokeStyle='#c96a00';ctx.lineWidth=4;ctx.stroke();
   ctx.fillStyle='#7a2a00';ctx.font='bold 15px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText('COMING SOON',b[0],b[1]-24);ctx.fillText('NEW RIDE',b[0],b[1]-8);
+  ctx.fillText('COMING SOON',b[0],b[1]-24);ctx.fillText('NEW ROOM',b[0],b[1]-8);
   ctx.font='bold 17px system-ui,sans-serif';ctx.fillText('★ '+Tp(i).star,b[0],b[1]+11);
 }
 // ----- ljudje -----
@@ -455,7 +455,7 @@ function tapSlot(i){
   if(S.slots[i].built)openPanel({t:'room',i:i});
   else if(!slotOpen(i))toast('⭐ Reach level '+Tp(i).star+' to unlock this room');
   else if(S.open){
-    if(clearedCount(i)<2){S.slots[i].cl=3;addXp(2);fxBurst(SLOTS[i].cx,SLOTS[i].cy,16);toast('Cleared! Tap again to build.');save();return;}
+    if(clearedCount(i)<2){S.slots[i].cl=3;sfx('up');addXp(2);fxBurst(SLOTS[i].cx,SLOTS[i].cy,16);toast('Cleared! Tap again to build.');save();return;}
     const pd=getPads().find(p=>p.key==='b'+i);
     if(pd){if(completePad(pd)){fxBurst(SLOTS[i].cx,SLOTS[i].cy,30);save();}else toast('Need 💵 '+fmt(pd.price-pd.paid));}
   }
@@ -480,7 +480,7 @@ const SHOP=[
 function buyShop(k){
   const o=SHOP[k];if(!o)return;
   if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Complete missions to earn chips.');return;}
-  S.chips-=o.c;o.f();save();
+  S.chips-=o.c;sfx('coin');o.f();save();
 }
 function refreshPanel(){
   if(!panel)return;
@@ -536,6 +536,7 @@ function refreshPanel(){
     CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Version '+c.v+'</h2><ul class="chg">'+c.t.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';});
   }else if(panel.t==='set'){
     t='SETTINGS';
+    h+='<div class="card">'+[['fx','🔊','Sound effects'],['music','🎵','Music']].map(x=>'<div class="row"><div class="ri">'+x[1]+'</div><div class="rt"><b>'+x[2]+'</b></div><button class="btn'+(snd[x[0]]?'':' off')+'" data-a="snd:'+x[0]+'" aria-pressed="'+snd[x[0]]+'">'+(snd[x[0]]?'ON':'OFF')+'</button></div>').join('')+'</div>';
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERSION+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
      +'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
@@ -583,19 +584,19 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='park'){if(a==='park')buyPark();}
   else if(panel.t==='mk'){
     if(a.indexOf('mk')===0)S.mkSel=+a.slice(2);
-    else if(a==='launch'){const i=S.mkSel|0,c=mkCost(i);if(S.money>=c&&(S.mk[i]||0)<Date.now()){S.money-=c;S.mk[i]=Date.now()+MKT[i].min*60000;toast('📣 '+MKT[i].n+' campaign launched!');save();}}
+    else if(a==='launch'){const i=S.mkSel|0,c=mkCost(i);if(S.money>=c&&(S.mk[i]||0)<Date.now()){S.money-=c;S.mk[i]=Date.now()+MKT[i].min*60000;sfx('build');toast('📣 '+MKT[i].n+' campaign launched!');save();}}
   }else if(panel.t==='mi'){
-    if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;toast('🪙 +'+m.r+' chips!');save();}}
+    if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
 $('mgr').addEventListener('click',()=>openPanel({t:'mgr'}));
 $('rep').addEventListener('click',()=>{
   endDrag();
-  const o=document.createElement('div');
+  const o=document.createElement('div');o.id='report';
   o.style.cssText='position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px';
   o.innerHTML='<div style="background:#fff7e0;color:#222;border-radius:18px;padding:16px;width:100%;max-width:380px;font-family:system-ui,sans-serif"><b style="font-size:17px">📨 Report a problem</b><textarea id="repTxt" rows="5" placeholder="What went wrong? What did you tap?" style="width:100%;box-sizing:border-box;margin:10px 0;border-radius:10px;border:2px solid #d9b45a;padding:8px;font-size:15px"></textarea><div style="display:flex;gap:8px"><button id="repNo" style="flex:1;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ddd">Cancel</button><button id="repGo" style="flex:2;padding:10px;border:0;border-radius:12px;font-weight:800;background:#ffd34a">Send</button></div></div>';
   document.body.appendChild(o);
@@ -610,26 +611,47 @@ $('rep').addEventListener('click',()=>{
   };
 });
 [['bSt','st'],['bMi','mi'],['bMk','mk'],['bLo','lo'],['bFl','fl']].forEach(x=>$(x[0]).addEventListener('click',()=>openPanel({t:x[1]})));
+const ZMIN=.65,ZMAX=2;
+function zoomAt(x,y,f){
+  const z=clamp(cam.z*f,ZMIN,ZMAX),k=z/cam.z;
+  cam.x=x-(x-cam.x)*k;cam.y=y-(y-cam.y)*k;cam.z=z;
+}
+const fingers=new Map();let pinch=null;
+const pinchState=()=>{const [a,b]=[...fingers.values()];return {d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
 cv.addEventListener('pointerdown',e=>{
+  if(!fingers.size)pinch=null;
+  if(fingers.size<2)fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fingers.size===2&&fingers.has(e.pointerId)){try{cv.setPointerCapture(e.pointerId);}catch(_){}endDrag();pinch=pinchState();return;}
   if(drag.active)return;
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   drag.active=true;drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;
   tap={x:e.clientX,y:e.clientY,t:Date.now(),m:false};
 });
 cv.addEventListener('pointermove',e=>{
+  const fg=fingers.get(e.pointerId);if(fg){fg.x=e.clientX;fg.y=e.clientY;}
+  if(pinch&&fingers.size===2){
+    const n=pinchState();zoomAt(pinch.x,pinch.y,n.d/pinch.d);
+    cam.x+=n.x-pinch.x;cam.y+=n.y-pinch.y;pinch=n;return;
+  }
   if(!drag.active||e.pointerId!==drag.id)return;
   if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12)tap.m=true;
   if(tap.m){cam.x+=e.clientX-drag.x;cam.y+=e.clientY-drag.y;}
   drag.x=e.clientX;drag.y=e.clientY;
 });
 function up(e){
+  fingers.delete(e.pointerId);
+  if(pinch){ // preostali prst naprej premika pogled, brez dotika
+    pinch=null;
+    if(fingers.size===1){const [id,q]=[...fingers][0];drag.active=true;drag.id=id;drag.x=q.x;drag.y=q.y;tap={x:q.x,y:q.y,t:0,m:true};}
+    return;
+  }
   if(e.pointerId!==drag.id)return;
   const hit=tap&&!tap.m&&e.type==='pointerup'&&Date.now()-tap.t<450;
   endDrag();
   if(hit)handleTap(e.clientX,e.clientY);
 }
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{e.preventDefault();cam.z=clamp(cam.z*(e.deltaY<0?1.08:1/1.08),.5,1.8);},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.08:1/1.08);},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('resize',()=>{if(S)resize();});
 $('boost').addEventListener('click',useBoost);
@@ -683,6 +705,18 @@ $('help').addEventListener('click',e=>{if(e.target===$('help'))closeHelp();});
 $('gear').addEventListener('click',()=>openPanel({t:'set'}));
 $('coinbar').addEventListener('click',()=>openPanel({t:'shop'}));
 
+// klici iz aplikacije: gumb nazaj (vrne true, če je kaj zaprl) in pripravljena posodobitev
+window.__back=()=>{
+  const o=$('confirm')||$('report');
+  if(o){o.remove();return true;}
+  if($('help').classList.contains('on')){closeHelp();return true;}
+  if(panel){closePanel();return true;}
+  return false;
+};
+window.__update=()=>{
+  if($('confirm'))return;
+  confirmBox('New version is ready','Start it now? Your progress is saved. If you choose Cancel, it starts the next time you open the app.','Update',()=>{save();location.href='https://lucky-casino.local/reload';});
+};
 // ---------- HUD in zanka ----------
 function questInfo(){
   if(!S.open)return ['🚪',(waitingCount()>0?'Guests are waiting! ':'')+'Tap the gate to open the casino (cost '+GATE_PRICE+')'];
@@ -717,8 +751,11 @@ function hud(){
   else b='⚡ x2';
   if(hv.boost!==b){const e=$('boost');e.textContent=b;e.className=(n<S.boostReadyAt)?'off':'';hv.boost=b;}
 }
-let lastT=0;
+let lastT=0,lastWall=0;
 function frame(t){
+  const wall=Date.now();
+  if(lastWall&&wall-lastWall>60000){welcome='';awayEarn((wall-lastWall)/1000);save();if(welcome)toast(welcome);}
+  lastWall=wall;
   const dt=Math.min(0.05,lastT?(t-lastT)/1000:0.016);lastT=t;
   update(dt);clampCam();updateParts(dt);render();hud();
   requestAnimationFrame(frame);
