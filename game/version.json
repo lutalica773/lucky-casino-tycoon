@@ -1,1 +1,1 @@
-{"v": "2.7.1", "t": ["Fixed: every room window now shows the name of its game and a short description"]}
+{"v": "2.7.2", "t": ["Fixed: guests no longer walk under the red carpet or show through the entrance pillars", "Fixed: guests walk around benches, trees and pillars", "Fixed: every room window shows the name of its game and a short description", "Fixed: texts that were cut off on small phones"]}

@@ -3,9 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.7.1';
+const VERSION='2.7.2';
 const CHANGES=[
-  {v:'2.7.1',t:['Fixed: every room window now shows the name of its game and a short description']},
+  {v:'2.7.2',t:['Fixed: guests no longer walk under the red carpet or show through the entrance pillars','Fixed: guests walk around benches, trees and pillars','Fixed: every room window shows the name of its game and a short description','Fixed: texts that were cut off on small phones']},
   {v:'2.7',t:['New: the camera zooms in and follows a legendary car until you catch it','New: a prize car stands next to the jackpot wheel','Better: chips have no limits, spend them whenever you want','New: the next world also needs both parking lots and the garage at the top level','Fixed: some taps on buttons in open windows were lost','The top level of the second lot and garage grows with every world','The Quest button is only shown until the tutorial is finished, a reset starts the tutorial again','Better: cars leave the second parking lot sooner','Fixed: guest numbers were cut off on some phones','Fixed: boost and campaign timers after a phone clock change']},
   {v:'2.6.2',t:['New: the update message shows what changed','Fixed: updates now work without a new app or a restart','Fixed: the update message comes on the loading screen']},
   {v:'2.6.1',t:['Updates are now installed on the loading screen, before the game opens']},
@@ -255,7 +255,7 @@ function ensureStart(){
 }
 function openPark(){
   S.open=true;S.gatePaid=0;
-  guests.forEach(g=>{if(g.state==='wait'){g.foot=true;chooseNext(g);S.piles[GATE]+=gateFee();}});
+  guests.forEach(g=>{if(g.state==='wait'){const y=g.y;g.foot=true;g.y=20.8;chooseNext(g);g.y=y;g.path.unshift([gateX(g),y],[gateX(g),20.8]);S.piles[GATE]+=gateFee();}});
   addXp(1);toast('🎉 The casino is open!');
 }
 
@@ -681,23 +681,23 @@ function legPic(o){ // slika za knjigo
 }
 
 function footPath(g){ // pot med avtom in pločnikom
-  if(isP2(g)){const z=9.35+(g.ph/6)*1.3;if(isG2(g))return [[2.3,30.55],[2.35,28.6],[z,28.35],[z,22.62]];const q=SPOT2[g.p2],x=q[0]+.55;return [[x,q[1]],[x,28.6],[z,28.35],[z,22.62]];}
-  if(g.foot)return [[-1,22.62]];
-  if(g.spot<0)return [[20.72,11.3],[FOOT_X,13],[FOOT_X,20.8],[21.05,21.5],[20.75,22.62]];
+  if(isP2(g)){const z=9.35+(g.ph/6)*1.3;if(isG2(g))return [[2.3,30.55],[2.35,28.6],[z,28.35],[z,22.74]];const q=SPOT2[g.p2],x=q[0]+.55;return [[x,q[1]],[x,28.6],[z,28.35],[z,22.74]];}
+  if(g.foot)return [[-1,22.74]];
+  if(g.spot<0)return [[20.72,11.3],[FOOT_X,13],[FOOT_X,20.8],[21.05,21.5],[20.75,22.74]];
   const q=spotCenter(g.spot),y=q[1]+.56;
-  return [[q[0],y],[FOOT_X,y],[FOOT_X,Math.max(y,20.8)],[21.05,21.6],[20.75,22.62]];
+  return [[q[0],y],[FOOT_X,y],[FOOT_X,Math.max(y,20.8)],[21.05,21.6],[20.75,22.74]];
 }
 const gateX=g=>10+(g.lane-10)*.6; // med stebroma vhoda
 function guestFromCar(g){
   const f=footPath(g);
   g.x=g.lane;g.y=20.8;chooseNext(g);
-  g.x=f[0][0];g.y=f[0][1];g.path=f.slice(1).concat([[gateX(g),22.62],[gateX(g),20.8]],g.path);
+  g.x=f[0][0];g.y=f[0][1];g.path=f.slice(1).concat([[gateX(g),22.74],[gateX(g),20.8]],g.path);
 }
 function spawnGuest(){
   if(!S.open){
     const n=waitingCount();
     if(n>=6)return;
-    const g=newGuest(9.4+(n%3)*0.7,22.5+((n/3)|0)*0.55);
+    const g=newGuest(9.4+(n%3)*0.6,22.25+((n/3)|0)*0.5);
     g.state='wait';guests.push(g);return;
   }
   if(!builtIdx().length)return;
@@ -718,7 +718,7 @@ function spawnGuest(){
 }
 function leave(g){
   S.serv++;g.state='leave';g.target=-1;
-  g.path=[[g.lane,g.y],[g.lane,20.8],[gateX(g),20.8],[gateX(g),22.62]].concat(footPath(g).reverse());
+  g.path=[[g.lane,g.y],[g.lane,20.8],[gateX(g),20.8],[gateX(g),22.74]].concat(footPath(g).reverse());
 }
 function chooseNext(g){
   const all=builtIdx();
@@ -1264,12 +1264,11 @@ function buildGround(){
       if(t>=3)for(let k=0;k<4;k++){const x=s.x+.2+k*.96;poly([P(x,y,.18),P(x+.76,y,.18),P(x+.76,y,.86),P(x,y,.86)],t===4?dk('#1a2450'):'#4a1a66');}
     }
     if(st.built&&tier(i)<3){frame(s.x+.7,s.y-.12+.16,false);frame(s.x+2.8,s.y-.12+.16,false);}
-    // steber
-    const cx0=s.side<0?6.82:12.72;
-    box(cx0,s.y-.2,.3,.3,0,1.5,'#8b8e95');box(cx0-.04,s.y-.24,.38,.38,1.5,1.62,'#a9acb4');
+    castShadow(s.side<0?6.82:12.72,s.y-.2,.3,.3,1.5); // steber se riše med gosti, tu je le senca
   });
   box(17.7,0,.3,21.7,0,.5,'#7f89aa');
   box(2,21.7,6.2,.3,0,.5,'#7f89aa');box(11.8,21.7,6.2,.3,0,.5,'#7f89aa');
+  gateFloor();
   drawLight();
   TREES.forEach(t=>{if(t.x<2)drawTree(t);}); // levo od stene ni ničesar, kar bi jih lahko prekrilo
   ctx=old;

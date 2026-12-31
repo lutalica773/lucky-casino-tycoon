@@ -197,19 +197,20 @@ function chipLogo(x,y,R){
   ctx.fillStyle='#fff3cf';ctx.beginPath();ctx.arc(x,y,R*.66,0,6.3);ctx.fill();
   ctx.fillStyle='#d8203a';ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,q=k&1?R*.22:R*.54;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}ctx.closePath();ctx.fill();
 }
-function drawGate(){
+function gateFloor(){ // del tal: gostje vedno hodijo po njem
   // rdeča preproga
   poly([P(9.2,19.9),P(10.8,19.9),P(10.8,22.5),P(9.2,22.5)],'#b81f2a');
   poly([P(9.28,19.9),P(9.34,19.9),P(9.34,22.5),P(9.28,22.5)],'#ffd34a');poly([P(10.66,19.9),P(10.72,19.9),P(10.72,22.5),P(10.66,22.5)],'#ffd34a');
-  // stopnice
+  [8.24,11.14].forEach(x=>castShadow(x,21.29,.62,.62,1.9));
   for(let k=0;k<3;k++)box(8.9,22.0+k*.2,2.2,.2,0,.14-k*.04,'#d9d0c4');
-  // stebra z zlatim podstavkom in grbom
-  [8.3,11.2].forEach(x=>{
-    box(x-.06,21.29,.62,.62,0,.16,'#d4a04a');
-    box(x,21.35,.5,.5,.16,1.85,'#8e1a30');
-    box(x-.06,21.29,.62,.62,1.85,1.97,'#e0b04e');
-    onWall(x+.25,21.85,1.12,()=>chipLogo(0,0,7));
-  });
+}
+function gatePost(x){ // steber z zlatim podstavkom in grbom
+  box(x-.06,21.29,.62,.62,0,.16,'#d4a04a');
+  box(x,21.35,.5,.5,.16,1.85,'#8e1a30');
+  box(x-.06,21.29,.62,.62,1.85,1.97,'#e0b04e');
+  onWall(x+.25,21.85,1.12,()=>chipLogo(0,0,7));
+}
+function drawGate(){
   // napis na prečki, poravnan s steno
   box(8.05,21.42,3.9,.36,1.97,3.05,'#7a1226');
   box(7.98,21.38,4.04,.46,3.05,3.14,'#e0b04e');
@@ -372,8 +373,8 @@ function lampPost(x,y){
 }
 const pix=[];const pixOf=k=>pix[k]||(pix[k]={});
 const LOT2TREES=[[-2.6,31,'round'],[18.6,31.2,'pine'],[1.2,35.4,'pine'],[18.6,34.8,'round']].map(t=>({x:t[0],y:t[1],s:11,ci:0,kind:t[2]}));
-const LAMPS=[[18.2,11.6],[18.2,17],[25.6,13],[25.6,19],[1.2,22.8],[17.5,22.8]],BENCHES=[[5,22.3],[13.4,22.3]],
-  STREET_TREES=[-1.5,3.6,15.2,20.5].map(x=>({x:x,y:22.4,s:11,ci:0,kind:'round'}));
+const LAMPS=[[18.2,11.6],[18.2,17],[25.6,13],[25.6,19],[1.2,22.93],[17.5,22.93]],BENCHES=[[5,22.16],[13.4,22.16]],
+  STREET_TREES=[-1.5,3.6,15.2,19.4].map(x=>({x:x,y:22.22,s:11,ci:0,kind:'round'}));
 function render(){
   const now=performance.now();
   ctx.setTransform(1,0,0,1,0,0);
@@ -403,7 +404,10 @@ function render(){
   TREES.concat(STREET_TREES).forEach(t=>{if(t.x>=2||t.y>22)put(t.x+t.y,w,t.x,t.y,-24,-58,26,12,()=>drawTree(t));});
   PROPS.forEach(o=>o.k==='statue'?put(o.x+o.y,1,o.x,o.y,-48,-115,52,28,()=>drawProp(o)):put(o.x+o.y,1,o.x,o.y,-30,-54,34,20,()=>drawProp(o)));
   put(29,1,GAR.x1,GAR.y1,-190,-185,130,50,drawGarage);
-  const g2=Math.floor(clock*4)&1;[0,1].forEach(k=>{const c=pixOf(n++);if(k===g2)add(31.4,()=>fixed(c,1,10,21.4,-100,-140,90,50,drawGate));});
+// levi steber je za gosti, ki gredo skozi vhod, desni steber in napis pa pred njimi
+  put(30.1,1,8.3,21.4,-30,-90,30,30,()=>gatePost(8.3));put(33,1,11.2,21.4,-30,-90,30,30,()=>gatePost(11.2));
+  const g2=Math.floor(clock*4)&1;[0,1].forEach(k=>{const c=pixOf(n++);if(k===g2)add(33.05,()=>fixed(c,1,10,21.4,-100,-140,90,50,drawGate));});
+  SLOTS.forEach(s=>{const x=s.side<0?6.82:12.72;put(s.side<0?s.y+6.8:s.y+12.8,1,x,s.y,-16,-66,22,16,()=>{box(x,s.y-.2,.3,.3,.05,1.5,'#8b8e95');box(x-.04,s.y-.24,.38,.38,1.5,1.62,'#a9acb4');});});
   const t2=Math.floor(clock*3)&1;[7.5,12.5].forEach(x=>[0,1].forEach(k=>{const c=pixOf(n++);if(k===t2)add(x+21.2,()=>fixed(c,w,x,21.2,-30,-80,36,20,()=>topiary(x,21.2)));}));
   BENCHES.forEach(b=>put(b[0]+b[1]+.4,1,b[0],b[1],-24,-32,60,40,()=>bench(b[0],b[1])));
   put(32.7,1,18.3,14.4,-16,-76,18,8,()=>parkSign(18.3,14.4));
@@ -413,7 +417,7 @@ function render(){
   [[5.4,28.75],[14.9,28.75],[10.2,35.75]].forEach(l=>{const c=pixOf(n++);if(S.park2)add(l[0]+l[1]+.5,()=>fixed(c,1,l[0],l[1],-6,-62,24,8,()=>lampPost(l[0],l[1])));});
   {const c=pixOf(n++);if(S.park2)add(31.6,()=>fixed(c,1,2.7,28.8,-16,-76,18,8,()=>parkSign(2.7,28.8)));}
   {const c=pixOf(n++);if(S.gar2)add(31,()=>fixed(c,1,GAR2.x1,GAR2.y1,-150,-190,150,60,drawGarage2));}
-  if(S.park2)[[8.8,22.85],[11.2,28.3]].forEach(l=>add(l[0]+l[1],()=>crossLight(l[0],l[1])));
+  if(S.park2)[[8.8,22.93],[11.2,28.3]].forEach(l=>add(l[0]+l[1],()=>crossLight(l[0],l[1])));
   items.sort((a,b)=>a.k-b.k);
   items.forEach(it=>it.f());
   drawBeams();
@@ -485,9 +489,8 @@ function refreshPanel(){
     if(!st.built){closePanel();return;}
     const rev=Math.round(cap(i)*incRide(i)/dur(i)*60),ML=maxLvl(),mx=st.level>=ML;
     const nsl=(Math.floor((st.level-1)/3)+1)*3+1;
-    t=T.name.toUpperCase();
     h+='<div class="card"><div class="top"><div class="ic">'+T.icon+'</div><div><h2>'+T.name+'</h2><p>'+(sl.type==='rest'?'The VIP lounge boosts all rooms: now +'+Math.round((restBonus()-1)*100)+'% income.':T.tx+' Upgrade this room to earn more.')+'</p></div></div>'
-     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>WHEN FULL</small><b>💵'+fmt(rev)+'/min</b></div>'
+     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>WHEN FULL</small><b>'+fmt(rev)+'</b><small>💵/min</small></div>'
      +'<div class="ring" style="border-color:#8a4a3a"><small>SEATS</small><b>'+cap(i)+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>QUEUE</small><b>'+rt[i].queue.length+'</b></div>'
      +'<div class="ring" style="border-color:#3a78b0"><small>DURATION</small><b>'+Math.round(dur(i))+'s</b></div></div>'
@@ -968,12 +971,13 @@ function questInfo(){
 const hv={};
 function setTxt(id,v){if(hv[id]!==v){$(id).textContent=v;hv[id]=v;}}
 function hud(){
-  setTxt('money',fmt(S.money));setTxt('coins',S.chips);setTxt('gems',fmt(earnRate())+'/m');
+  setTxt('money',fmt(S.money));setTxt('coins',S.chips<1e4?S.chips:fmt(S.chips).replace(/\.\d+/,''));setTxt('gems',fmt(earnRate())+'/m');
   if(panel&&(hv.pt=(hv.pt||0)+1)%2===0&&!pressed())refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
   {const all=worldReady(),e=$('nextw');
   const t=all?'🌍 World '+(S.world+1)+'<br>💵 '+fmt(worldCost()):'';
   if(hv.nw!==t){hv.nw=t;e.innerHTML=t;e.style.display=all?'block':'none';}}
+  if(hv.lvnum!==String(S.level))$('lvnum').style.fontSize=S.level>99?'11px':'';
   setTxt('lvnum',String(S.level));
   setTxt('xptxt',Math.floor(S.xp)+' / '+xpNeed(S.level));
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
