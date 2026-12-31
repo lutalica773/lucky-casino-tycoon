@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.9.4',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
+const VERSION='2.9.5',VERTXT='BETA '+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'2.9.5',m:"The game now tells you about new versions much sooner. Enjoy the clearer view of your casino!",t:['Fixed: a new version was sometimes not shown for minutes', 'Fixed: a tutorial hint stayed on the screen after the tutorial']},
   {v:'2.9.4',m:"Thank you for your reports! We fixed the things you found. Keep them coming.",t:['Fixed: the wheels of the cars now turn while they drive', 'Fixed: the Report button is in line with the other buttons']},
   {v:'2.9.3',m:"Three new things to play with: daily gifts, a lucky wheel and VIP guests. Have fun!",t:['New: a free gift every day, better each day', 'New: spin the lucky wheel every 4 hours', 'New: tap golden VIP guests for a big tip', 'Fixed: the help still talked about old chip limits']},
   {v:'2.9.2',m:"Every text in the game should now be easy to read. Thank you for telling us what was cut off!",t:['Fixed: this message was cut off', 'Fixed: small and hidden texts are easy to read']},

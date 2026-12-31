@@ -999,16 +999,18 @@ window.__back=()=>{
 };
 // ---------- posodobitve (samo v aplikaciji) ----------
 // upd: v najnovejša različica, ready že prenesena, asked že ponujena, busy se prenaša
-const VERURL='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/main/game/version.json',UPDEVERY=60000,VERAPI='https://api.github.com/repos/lutalica773/lucky-casino-tycoon/contents/game/version.json?ref=main';
-const upd={gate:null,news:[],msg:'',apiT:0,v:'',ready:false,asked:false,busy:false,t:0,guard:0};
+const VERREF=['main','refs/heads/main','HEAD'],VERURL=r=>REPORAW+r+'/game/version.json',UPDEVERY=60000,VERAPI='https://api.github.com/repos/lutalica773/lucky-casino-tycoon/contents/game/version.json?ref=main';
+const REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/',mono=()=>performance.now(); // mono: prestavljena ura telefona ne ustavi preverjanja
+const upd={ref:0,self:false,gate:null,news:[],msg:'',apiT:-1e9,v:'',ready:false,asked:false,busy:false,t:-1e9,guard:0};
 const newer=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let k=0;k<3;k++){const d=(x[k]|0)-(y[k]|0);if(d)return d>0;}return false;};
 const canUpd=()=>!!(window.App&&window.App.update);
 function updBtn(){const e=$('upd');const on=!!(upd.v||upd.ready);e.style.display=on?'block':'none';document.body.classList.toggle('updon',on);e.textContent=upd.busy?'⏳ Updating...':'🎁 Update'+(upd.v?' '+upd.v:'');}
 const askVer=(u,o)=>fetch(u,Object.assign({cache:'no-store'},o)).then(q=>{if(!q.ok)throw 0;return q.json();}).then(q=>q&&/^\d+(\.\d+){1,2}$/.test(q.v)?q:{v:''});
-// raw.githubusercontent.com lahko nekaj minut vrača staro različico, zato občasno (vsakih 10 minut ali na zahtevo) vpraša še API
+// raw.githubusercontent.com vsak naslov do 5 minut vrača iz predpomnilnika (dodatek ?t= tega ne obide), API pa ima omejitev na uro.
+// Zato ob zagonu, vrnitvi in na zahtevo vpraša vse tri naslove iste veje in API, med igro pa jih menjava.
 function getVer(now){
-  const q=[askVer(VERURL+'?t='+Date.now())];
-  if(now||Date.now()-upd.apiT>600000){upd.apiT=Date.now();q.push(askVer(VERAPI,{headers:{Accept:'application/vnd.github.raw+json'}}));}
+  const q=(now?VERREF:[VERREF[upd.ref++%3]]).map(r=>askVer(VERURL(r)));
+  if(now||mono()-upd.apiT>300000){upd.apiT=mono();q.push(askVer(VERAPI,{headers:{Accept:'application/vnd.github.raw+json'}}));}
   return new Promise((ok,no)=>{
     let left=q.length,best=null;
     const end=a=>{left--;if(a&&(!best||newer(a.v,best.v)))best=a;if(best&&(newer(best.v,VERSION)||!left)){take(best);ok(best.v);}else if(!left)no(0);};
@@ -1016,10 +1018,10 @@ function getVer(now){
   });
 }
 function take(q){upd.news=(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>String(x).slice(0,160));upd.msg=typeof q.m==='string'?q.m.slice(0,600):'';}
-function checkUpd(manual){
+function checkUpd(manual,all){
   if(!inApp()||upd.busy||upd.gate)return;
-  upd.t=Date.now();
-  getVer(manual).then(v=>{
+  upd.t=mono();
+  getVer(manual||all).then(v=>{
     if(v&&newer(v,VERSION)){if(v!==upd.v){upd.v=v;upd.asked=false;sfx('up');if(!manual&&(panel||leg))toast('🎁 Version '+v+' is out! Tap the green Update button.');}updBtn();if(manual)offerUpd();else tryOffer();}
     else if(manual){if(upd.ready)offerUpd();else toast('You have the latest version ('+VERSION+')');}
   }).catch(()=>{if(manual)toast('Could not check. Are you online?');});
@@ -1044,24 +1046,32 @@ function doUpd(){
 }
 // Starejša aplikacija ne pozna ukaza za posodobitev: igra prenese vse dele istega commita in se zamenja sama, še preden se naloži napredek.
 // Aplikacija isto različico medtem shrani zase, zato ob naslednjem zagonu velja tudi brez interneta.
-const AUTOKEY='parkTycoon_autoupd',REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/';
+const AUTOKEY='parkTycoon_autoupd';
 async function selfLoad(){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),30000),get=async(u,o)=>{const q=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o));if(!q.ok)throw 0;return q.text();};
   let sha='';
   try{sha=(await get('https://api.github.com/repos/lutalica773/lucky-casino-tycoon/commits/main',{headers:{Accept:'application/vnd.github.sha'}})).trim();}catch(e){}
-  const ok=/^[0-9a-f]{40}$/.test(sha),html=(await Promise.all(['p1.html','p2.js','p3.js','p4.html'].map(f=>get(REPORAW+(ok?sha:'main')+'/game/'+f+(ok?'':'?t='+Date.now()))))).join('');
-  clearTimeout(t);
-  const m=html.match(/const VERSION='([\d.]+)'/);
-  if(html.length<5000||!html.includes('</html>')||!m||!newer(m[1],VERSION))throw 0;
+  // brez API-ja poskusi vse naslove veje, dokler eden ne vrne nove različice
+  let html='',good=false;
+  for(const r of /^[0-9a-f]{40}$/.test(sha)?[sha]:VERREF){
+    try{html=(await Promise.all(['p1.html','p2.js','p3.js','p4.html'].map(f=>get(REPORAW+r+'/game/'+f)))).join('');}catch(e){if(c.signal.aborted)break;continue;}
+    const m=html.match(/const VERSION='([\d.]+)'/);
+    if(html.length>5000&&html.includes('</html>')&&m&&(m[1]===upd.v||newer(m[1],upd.v||VERSION))){good=true;break;}
+  }
+  clearTimeout(t);if(!good)throw 0;
   for(let i=setTimeout(()=>{},0);i>0;i--)clearTimeout(i); // ustavi vse časovnike stare igre
   window.__selfUpdated=true;document.open();document.write(html);document.close();
 }
 // klica iz aplikacije: posodobitev je prenesena / prenos ni uspel
 window.__update=()=>{if(window.__selfUpdated)return;upd.ready=true;updBtn();if(upd.gate)upd.gate('ready');else if(booted)tryOffer();};
-window.__updateFail=()=>{if(!upd.busy)return;clearTimeout(upd.guard);upd.busy=false;updBtn();if(upd.gate)upd.gate('fail');else toast('The update did not download. Try again in a few minutes.');};
+window.__updateFail=()=>{
+  if(!upd.busy)return;clearTimeout(upd.guard);
+  if(upd.gate&&canUpd()&&!upd.self){upd.self=true;selfLoad().catch(()=>window.__updateFail());return;} // aplikaciji ni uspelo: igra prenese sama
+  upd.busy=false;updBtn();if(upd.gate)upd.gate('fail');else toast('The update did not download. Try again in a few minutes.');};
 $('upd').addEventListener('click',offerUpd);
-setInterval(()=>{if(!S||document.hidden)return;if(Date.now()-upd.t>UPDEVERY)checkUpd();tryOffer();},5000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;upd.asked=false;if(Date.now()-upd.t>5000)checkUpd();}); // ob vrnitvi vedno preveri in znova ponudi
+setInterval(()=>{if(!S||document.hidden)return;if(mono()-upd.t>UPDEVERY)checkUpd();tryOffer();},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;upd.asked=false;if(mono()-upd.t>5000)checkUpd(false,true);}); // ob vrnitvi vedno preveri in znova ponudi
+addEventListener('online',()=>{if(S&&!document.hidden)checkUpd(false,true);});
 // ---------- HUD in zanka ----------
 function questInfo(){
   if(!S.open)return ['🚪',(waitingCount()>0?'Guests are waiting! ':'')+'Tap the gate to open the casino (cost '+GATE_PRICE+')'];
@@ -1099,7 +1109,7 @@ function hud(){
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
   if(hv.xpw!==w){$('xpfill').style.width=w;hv.xpw=w;}
   setTxt('guestbox','👥 '+inCount()+'/'+maxGuests());
-  const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);
+  if(document.body.classList.contains('newbie')){const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);}
   const n=Date.now();let b;
   if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
   else if(n<S.boostReadyAt)b='⚡ in '+Math.ceil((S.boostReadyAt-n)/1000)+' s';
@@ -1136,7 +1146,7 @@ let booted=false,skipUpd=false;
 function gateUpd(next){
   const n=upd.v?'Version '+upd.v:'A new version';
   const go=()=>{upd.gate=null;upd.asked=skipUpd=true;splash.resume();next();};
-  const start=()=>{splash.hold('Updating...','The game restarts by itself in a moment.',[]);doUpd();};
+  const start=()=>{upd.self=false;splash.hold('Updating...','The game restarts by itself in a moment.',[]);doUpd();};
   let auto=false;try{auto=!!localStorage.getItem(AUTOKEY);localStorage.removeItem(AUTOKEY);}catch(e){}
   upd.gate=k=>{
     if(upd.busy)return;
@@ -1148,7 +1158,7 @@ function gateUpd(next){
 function preBoot(){
   if(!inApp()||navigator.onLine===false){boot(0);return;}
   splash.step(.05,'Checking for updates...');
-  let done=false;const end=v=>{if(done)return;done=true;clearTimeout(tm);if(v&&newer(v,VERSION)){upd.v=v;upd.t=Date.now();updBtn();gateUpd(()=>boot(0));}else boot(0);};
+  let done=false;const end=v=>{if(done)return;done=true;clearTimeout(tm);if(v&&newer(v,VERSION)){upd.v=v;upd.t=mono();updBtn();gateUpd(()=>boot(0));}else boot(0);};
   const tm=setTimeout(end,4000);getVer(true).then(end,()=>end());
 }
 const BOOT=[
