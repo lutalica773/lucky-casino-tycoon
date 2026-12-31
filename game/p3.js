@@ -3,11 +3,11 @@ function queuePosts(i){
   const ys=[sl.y+0.3,sl.y+1.4,sl.y+2.5,sl.y+3.6];
   for(let k=0;k<ys.length-1;k++){
     const a=P(x,ys[k],.6),b=P(x,ys[k+1],.6);
-    ctx.strokeStyle=['#6f6a66','#2f5fa8','#b81f2a','#7a35b0','#1f9ac0'][_t];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+6,b[0],b[1]);ctx.stroke();
+    ctx.strokeStyle=_v?dk('#1f9ac0'):['#6f6a66','#2f5fa8','#b81f2a','#7a35b0','#1f9ac0'][_t];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+6,b[0],b[1]);ctx.stroke();
   }
   ys.forEach(y=>{
     const f=P(x,y,0);ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(f[0],f[1],5,2.4,0,0,6.3);ctx.fill();
-    line(f,P(x,y,.75),shade(TRIM[_t],.88),4.5);ctx.fillStyle=TRIM[_t];const p=P(x,y,.8);ctx.beginPath();ctx.arc(p[0],p[1],4,0,6.3);ctx.fill();
+    line(f,P(x,y,.75),shade(trimNow(),.88),4.5);ctx.fillStyle=trimNow();const p=P(x,y,.8);ctx.beginPath();ctx.arc(p[0],p[1],4,0,6.3);ctx.fill();
   });
 }
 // sobe se osvežujejo izmenično, po dve na sliko
@@ -28,7 +28,7 @@ function drawRoom(i,now){
   stamp(c);
 }
 function drawBuilding(i){
-  const sl=SLOTS[i],r=rt[i];_t=tier(i);
+  const sl=SLOTS[i],r=rt[i];setLook(tier(i));
   if(_t>=3)line(P(sl.x+.02,sl.y+.05,1.02),P(sl.x+3.98,sl.y+.05,1.02),_t===4?led(sl.x*30):TRIM[3],3);
   switch(sl.type){
     case 'carousel':roomSlots(i,sl,r);break;
@@ -256,7 +256,7 @@ function drawOverlays(){
   SLOTS.forEach((sl,i)=>{
     if(!S.slots[i].built)return;
     // napis sobe s stopnjo nad zadnjo steno, da ne prekriva naprav
-    const n=SIGN[sl.type],mx=S.slots[i].level>=MAXLVL,lt=mx?'MAX':'Lv '+S.slots[i].level,up=!mx&&S.money>=upCost(sl.type,S.slots[i].level);
+    const n=SIGN[sl.type],mx=S.slots[i].level>=maxLvl(),lt=mx?'MAX':'Lv '+S.slots[i].level,up=!mx&&S.money>=upCost(sl.type,S.slots[i].level);
     const sp=P(sl.type==='coaster'?sl.cx-.3:sl.x+1,sl.y-.1,sl.type==='coaster'?2.75:1.35),sc=signPix[i];
     cached(sc,lt+tier(i),sp[0]-90,sp[1]-15,sp[0]+90,sp[1]+15,()=>{
     ctx.font='bold 12px system-ui,sans-serif';const w1=ctx.measureText(n).width+16,w2=ctx.measureText(lt).width+14,w=w1+w2,p=sp,x0=p[0]-w/2,y0=p[1]-11;sc.w=w;
@@ -372,7 +372,7 @@ function drawLight(){
   ctx.save();ctx.globalCompositeOperation='lighter';
   SLOTS.forEach((sl,i)=>{if(!S.slots[i].built)return;
     const c=parseInt(NEONC[sl.type].slice(1),16),col='rgba('+(c>>16)+','+((c>>8)&255)+','+(c&255)+',A)';
-    glow(sl.cx,sl.cy,150,col,[.17,.2,.26,.27,.27][tier(i)],0);
+    glow(sl.cx,sl.cy,150,col,[.17,.2,.26,.27,.27][Math.min(4,tier(i))],0);
   });
   glow(10,12,420,'rgba(255,214,150,A)',.10,0);
   glow(10,21.2,170,'rgba(255,60,60,A)',.22,0);
@@ -468,7 +468,7 @@ function missions(){
   // po zadnji nalogi se nadaljuje vsakih 2000 gostov, da žetonov nikoli ne zmanjka
   for(let n=5000;;n+=2000){const id='serv'+n;if(S.claimed[id])continue;if(S.claimed.serv3000)L.push({id:id,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:15});break;}
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
-  Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12].forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
+  Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12,20,30,40,50].forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
 }
 // osnovni zaslužek brez pospeška
@@ -489,21 +489,21 @@ function refreshPanel(){
   if(panel.t==='room'){
     const i=panel.i,sl=SLOTS[i],st=S.slots[i],T=Tp(i);
     if(!st.built){closePanel();return;}
-    const rev=Math.round(cap(i)*incRide(i)/dur(i)*60),mx=st.level>=MAXLVL;
-    const nsl=Math.min(MAXLVL+1,(Math.floor((st.level-1)/3)+1)*3+1);
+    const rev=Math.round(cap(i)*incRide(i)/dur(i)*60),ML=maxLvl(),mx=st.level>=ML;
+    const nsl=(Math.floor((st.level-1)/3)+1)*3+1;
     t=T.name.toUpperCase();
     h+='<div class="card"><div class="top"><div class="ic">'+T.icon+'</div><div><h2>Gaming floor</h2><p>'+(sl.type==='rest'?'The VIP lounge boosts all rooms: now +'+Math.round((restBonus()-1)*100)+'% income.':'Upgrade this room to increase your revenue.')+'</p></div></div>'
      +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>WHEN FULL</small><b>💵'+fmt(rev)+'/min</b></div>'
      +'<div class="ring" style="border-color:#8a4a3a"><small>SEATS</small><b>'+cap(i)+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>QUEUE</small><b>'+rt[i].queue.length+'</b></div>'
      +'<div class="ring" style="border-color:#3a78b0"><small>DURATION</small><b>'+Math.round(dur(i))+'s</b></div></div>'
-     +'<div class="lb"><i style="width:'+Math.max(8,st.level/MAXLVL*100)+'%"></i><span>Level '+st.level+'</span><span>Level '+MAXLVL+'</span></div></div>';
+     +'<div class="lb"><i style="width:'+Math.max(8,st.level/ML*100)+'%"></i><span>Level '+st.level+'</span><span>Level '+ML+'</span></div></div>';
     const c1=roomCost(i,1),c5=roomCost(i,5);
-    h+='<div class="card"><div class="row"><div class="ri">🪙</div><div class="rt"><b>Upgrade</b><span>'+(sl.type==='rest'?'Also adds +12% income to all rooms.':T.time===30?'Increases income of this room.':'Increases income and speed of this room.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c1,S.money>=c1,'up1'))+'</div>'
+    h+='<div class="card"><div class="row"><div class="ri">🪙</div><div class="rt"><b>Upgrade</b><span>'+(sl.type==='rest'?'Also adds +12% income to all rooms.':T.time===30||st.level>=12?'Increases income of this room.':'Increases income and speed of this room.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c1,S.money>=c1,'up1'))+'</div>'
      +'<div class="row"><div class="ri">💰</div><div class="rt"><b>Upgrade x5</b><span>Buy up to 5 levels at once.</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c5,S.money>=c5,'up5','UPGRADE x5'))+'</div>'
-     +'<div class="row"><div class="ri">🪑</div><div class="rt"><b>Expand room</b>'+(nsl>MAXLVL?'<span>All seats unlocked.</span>':'<span>+1 seat at level '+nsl+'.</span>')+'</div>'+(nsl>MAXLVL?'<div class="ok">✓</div>':'<div class="ok" style="background:#8a8a8a">🔒</div>')+'</div></div>';
+     +'<div class="row"><div class="ri">🪑</div><div class="rt"><b>Expand room</b>'+(nsl>SEATLVL?'<span>All seats unlocked.</span>':'<span>+1 seat at level '+nsl+'.</span>')+'</div>'+(nsl>SEATLVL?'<div class="ok">✓</div>':'<div class="ok" style="background:#8a8a8a">🔒</div>')+'</div></div>';
     {const q=tierOf(st.level),nx=TIERS[q+1];
-    h+='<div class="card"><div class="row"><div class="ri">✨</div><div class="rt"><b>Look: '+TIERS[q][1]+'</b><span>'+(nx?nx[1]+' look at level '+nx[0]+'.':'Best look unlocked.')+'</span></div><div class="tiers">'+TIERS.map((x,k)=>'<i'+(k<=q?' class="on" style="background:'+TRIM[k]+'"':'')+'></i>').join('')+'</div></div></div>';}
+    h+='<div class="card"><div class="row"><div class="ri">✨</div><div class="rt"><b>Look: '+TIERS[q][1]+'</b><span>'+(!nx?'Best look unlocked.':nx[0]>ML?nx[1]+' look at level '+nx[0]+', in a later world.':nx[1]+' look at level '+nx[0]+'.')+'</span></div><div class="tiers">'+TIERS.map((x,k)=>'<i'+(k<=q?' class="on" style="background:'+TRIM[k]+'"':'')+'></i>').join('')+'</div></div></div>';}
     h+='<div class="nav"><button data-a="prev">◀</button>CHANGE FLOOR<button data-a="next">▶</button></div>';
   }else if(panel.t==='park'){
     const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!g.foot&&g.state!=='wait').length;
@@ -562,11 +562,10 @@ function refreshPanel(){
      +'<div style="text-align:right;margin-top:10px">'+(left>0?'<button class="btn off">ACTIVE</button>':btn(c,S.money>=c,'launch','LAUNCH'))+'</div></div>';
   }else if(panel.t==='lo'){
     t='AVAILABLE LOCATIONS';
-    const ICS=['🏔️','🌻','🍂','🏜️'],TXT=['Snowy winter with falling snow.','Green meadows and flowers.','Warm autumn colors.','Hot sand and a green oasis.'];
     for(let w=Math.max(1,S.world-1);w<=S.world+3;w++){
-      const k=(w-1)%WORLDS.length,st=w<S.world?'DONE':w===S.world?'CURRENT':w===S.world+1?'BUY':'LOCKED';
-      h+='<div class="loc"><div class="ic">'+ICS[k]+'</div><div style="flex:1"><h3>'+w+'. '+WORLDS[k].name.toUpperCase()+'</h3><p>'+TXT[k]+'</p><span class="pill">Income: x'+Math.pow(1.5,w-1).toFixed(2)+'</span><div style="margin-top:8px">'
-       +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p>Upgrade every room to level '+MAXLVL+' first.</p>'):'<span class="tag" style="background:'+(st==='CURRENT'?'#c76a00':st==='DONE'?'#2b8a14':'#555')+'">'+st+'</span>')+'</div></div></div>';
+      const W0=WORLDS[(w-1)%WORLDS.length],st=w<S.world?'DONE':w===S.world?'CURRENT':w===S.world+1?'BUY':'LOCKED';
+      h+='<div class="loc"><div class="ic">'+W0.ic+'</div><div style="flex:1"><h3>'+w+'. '+worldName(w).toUpperCase()+'</h3><p>'+W0.tx+' Rooms go up to level '+Math.min(50,10+5*w)+'.</p><span class="pill">Income: x'+Math.pow(1.5,w-1).toFixed(2)+'</span><div style="margin-top:8px">'
+       +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p>Upgrade every room to level '+maxLvl()+' first.</p>'):'<span class="tag" style="background:'+(st==='CURRENT'?'#c76a00':st==='DONE'?'#2b8a14':'#555')+'">'+st+'</span>')+'</div></div></div>';
     }
   }else if(panel.t==='fl'){
     t='FLOOR PLANNER';
@@ -671,8 +670,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('resize',()=>{if(S)resize();});
 $('boost').addEventListener('click',useBoost);
-const worldCost=()=>Math.round(2e6*Math.pow(4,Math.min(S.world-1,4))*Math.pow(1.8,Math.max(0,S.world-5)));
-const worldReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=MAXLVL);
+// toliko kot še ena stopnja za vse sobe
+const worldCost=()=>SLOTS.reduce((s,sl)=>s+upCost(sl.type,maxLvl()-1),0);
+const worldReady=()=>SLOTS.every((s,i)=>S.slots[i].built&&S.slots[i].level>=maxLvl());
 function clearRuntime(){
   guests=[];floaters=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
   SLOTS.forEach((s,k)=>rt[k]={queue:[],riders:[],running:false,t:0});
@@ -687,18 +687,18 @@ function confirmBox(title,text,yes,fn){
   document.body.appendChild(o);
 }
 function askNextWorld(){
-  if(!worldReady()){toast('Upgrade every room to level '+MAXLVL+' first');return;}
+  if(!worldReady()){toast('Upgrade every room to level '+maxLvl()+' first');return;}
   if(S.money<worldCost()){toast('Next world costs 💵 '+fmt(worldCost()));return;}
-  confirmBox('Move to '+WORLDS[S.world%WORLDS.length].name+'?',
-    'Your rooms and cash start over. You keep your level, chips, staff and parking, and every room earns 1.5x more.','Move',nextWorld);
+  confirmBox('Move to '+worldName(S.world+1)+'?',
+    'Your rooms and cash start over. You keep your level, chips, staff and parking, and every room earns 1.5x more. Prices are higher there and rooms go up to level '+Math.min(50,15+5*S.world)+'.','Move',nextWorld);
 }
 function nextWorld(){
   if(!worldReady()||S.money<worldCost())return;
-  S.money=500;S.world++;
+  S.world++;S.money=Math.round(500*worldPrice());
   S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
   S.piles=new Array(SLOTS.length+1).fill(0);
   clearRuntime();closePanel();centerCam();save();fxBurst(CAM0[0],CAM0[1],60);
-  toast('🌍 World '+S.world+' · '+wt().name+'! Income x'+Math.pow(1.5,S.world-1).toFixed(2));
+  toast('🌍 World '+S.world+' · '+worldName(S.world)+'! Income x'+Math.pow(1.5,S.world-1).toFixed(2));
 }
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
@@ -804,7 +804,7 @@ window.addEventListener('pagehide',()=>{if(S)save();});
 // zagon po korakih: vrstica napredka kaže, kaj je dejansko že končano
 const splash=window.__splash;
 const BOOT=[
-  ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);for(let i=0;i<S.g.staff;i++)addStaff();centerCam();}],
+  ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);for(let i=0;i<Math.min(5,S.g.staff);i++)addStaff();centerCam();}],
   ['Building the casino...',()=>{WT=wt();gkey=groundKey();buildGround();}],
   ['Opening the doors...',()=>{if(helpSeen())$('qdot').style.display='none';else openHelp();clampCam();render();hud();}]
 ];
@@ -819,6 +819,6 @@ function boot(k){
     if(welcome)toast(welcome);else if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   });
 }
-window.__G={LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,staff:()=>staff,cars,rt,cap,incMin,cam,SLOTS,MAXLVL,fmt,P,questInfo};
+window.__G={LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,staff:()=>staff,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
 boot(0);
 })();

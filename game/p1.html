@@ -175,7 +175,7 @@ canvas{display:block;width:100%;height:100%}
 <div class="lbar"><b id="splB"></b></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div class="ver" id="splV"></div></div>
 <script>window.__splash=(function(){
   var $=function(i){return document.getElementById(i);},sp=$('splash'),reels=sp.querySelectorAll('.reel'),t0=Date.now(),MIN=1800,over=false,shown=0;
-  var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Each helper adds 10% to room income.','Upgrade every room to level 12 to move to a new world.'],n=Math.floor(Math.random()*tips.length);
+  var tips=['Tap a room to upgrade it.','Expand the parking lot to let in more guests.','Marketing campaigns let more guests in for a while.','Complete missions and spend the chips in the chip shop.','Each helper adds 10% to room income.','Upgrade every room to its top level to move to a new world.'],n=Math.floor(Math.random()*tips.length);
   function tip(){$('splT').textContent=tips[n++%tips.length];}
   tip();var iv=setInterval(tip,2600);
   function show(p){shown=p;$('splB').style.width=Math.round(p*100)+'%';for(var i=0;i<3;i++)if(p>=(i+1)/3-.01)reels[i].classList.add('stop');}
@@ -222,7 +222,7 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <li><b>Level up</b> to unlock new rooms. The ⚡ button doubles income for 30 seconds.</li>
 <li><b>Missions 📋</b> reward chips. Tap 🪙 at the top to spend them.</li>
 <li><b>Legendary cars 🏎️</b> drive past every few minutes. Tap one to win cash and add it to your collection.</li>
-<li><b>Next world:</b> upgrade every room to level 12, then tap 📍 to move to a new world with more income. Rooms and cash start over.</li>
+<li><b>Next world:</b> upgrade every room to its top level (15 in the first world), then tap 📍 to move on. Each world pays more, but it is harder and has more levels. Rooms and cash start over.</li>
 </ol>
 <button id="hclose" type="button">Got it</button>
 </div></div>
