@@ -459,7 +459,8 @@ function tapSlot(i){
     if(pd){if(completePad(pd)){fxBurst(SLOTS[i].cx,SLOTS[i].cy,30);save();}else toast('Need 💵 '+fmt(pd.price-pd.paid));}
   }
 }
-function openPanel(p){panel=p;endDrag();pkey='';refreshPanel();$('panel').classList.add('on');}
+function openPanel(p){panel=p;endDrag();pkey='';refreshPanel();const e=$('panel');e.classList.add('on');e.scrollTop=0;
+  const c=e.querySelector('.loc.cur');if(c&&S.world>1)c.scrollIntoView({block:'center'});}
 function closePanel(){panel=null;$('panel').classList.remove('on');}
 function btn(cost,on,act,label){return '<button class="btn'+(on?'':' off')+'" data-a="'+act+'">'+(label||'UPGRADE')+'<small>💵 '+fmt(cost)+'</small></button>';}
 function missions(){
@@ -562,9 +563,9 @@ function refreshPanel(){
      +'<div style="text-align:right;margin-top:10px">'+(left>0?'<button class="btn off">ACTIVE</button>':btn(c,S.money>=c,'launch','LAUNCH'))+'</div></div>';
   }else if(panel.t==='lo'){
     t='AVAILABLE LOCATIONS';
-    for(let w=Math.max(1,S.world-1);w<=S.world+3;w++){
+    for(let w=1;w<=Math.max(WORLDS.length,S.world+3);w++){ // vedno vsi svetovi
       const W0=WORLDS[(w-1)%WORLDS.length],st=w<S.world?'DONE':w===S.world?'CURRENT':w===S.world+1?'BUY':'LOCKED';
-      h+='<div class="loc"><div class="ic">'+W0.ic+'</div><div style="flex:1"><h3>'+w+'. '+worldName(w).toUpperCase()+'</h3><p>'+W0.tx+' Rooms go up to level '+Math.min(50,10+5*w)+'.</p><span class="pill">Income: x'+Math.pow(1.5,w-1).toFixed(2)+'</span><div style="margin-top:8px">'
+      h+='<div class="loc'+(st==='CURRENT'?' cur':'')+'"><div class="ic">'+W0.ic+'</div><div style="flex:1"><h3>'+w+'. '+worldName(w).toUpperCase()+'</h3><p>'+W0.tx+' Rooms go up to level '+Math.min(50,10+5*w)+'.</p><span class="pill">Income: x'+Math.pow(1.5,w-1).toFixed(2)+'</span><div style="margin-top:8px">'
        +(st==='BUY'?btn(worldCost(),worldReady()&&S.money>=worldCost(),'buyworld','PURCHASE')+(worldReady()?'':'<p>Upgrade every room to level '+maxLvl()+' first.</p>'):'<span class="tag" style="background:'+(st==='CURRENT'?'#c76a00':st==='DONE'?'#2b8a14':'#555')+'">'+st+'</span>')+'</div></div></div>';
     }
   }else if(panel.t==='fl'){

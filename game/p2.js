@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='2.0';
+const VERSION='2.0.1';
 const CHANGES=[
+  {v:'2.0.1',t:['The location list now shows all 12 worlds, not only the next few']},
   {v:'2.0',t:['12 different worlds instead of 4, and new ones keep coming after that','More upgrades: rooms go up to level 15 in world 1 and up to level 50 later','Every world is harder and takes longer than the last','4 new room looks: Ruby, Emerald, Amethyst and Legend','More helpers and ticket upgrades','If your rooms were at the top level, you can now upgrade them further']},
   {v:'1.9',t:['Legendary cars drive past your casino: tap them to win cash','Car collection book with 12 cars to catch','Optional phone reminders (needs the new app version)']},
   {v:'1.8.1',t:['Faster drawing for a smoother game','Slower phones lower the drawing resolution on their own']},
