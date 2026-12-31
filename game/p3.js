@@ -239,7 +239,7 @@ function labelArt(txt,x,y,size,col){
   ctx.fillStyle=col||'#fff';ctx.fillText(txt,x,y);
 }
 const SIGN={carousel:'SLOTS',food:'BAR',ferris:'POKER',shop:'PINBALL',drop:'ROULETTE',rest:'VIP LOUNGE',coaster:'JACKPOT',bumper:'BLACKJACK'};
-const signPix=SLOTS.map(()=>({})),lotPix={},lot2Pix={};
+const signPix=SLOTS.map(()=>({})),lotPix={},lot2Pix={},gar2Pix={};
 function upArrow(ax,ay){const yy=ay+Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();[[0,-10],[10,2],[4,2],[4,9],[-4,9],[-4,2],[-10,2]].forEach((v,k)=>k?ctx.lineTo(ax+v[0],yy+v[1]):ctx.moveTo(ax+v[0],yy+v[1]));ctx.closePath();ctx.fill();ctx.stroke();}
 function drawOverlays(){
   SLOTS.forEach((sl,i)=>{
@@ -271,6 +271,14 @@ function drawOverlays(){
     ctx.fillStyle=S.park2?'#8fe8f4':'#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t2,b2[0],b2[1]+1);
     });
     if(S.park2<P2MAX&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
+    if(S.park2){ // napis druge garaže
+      const g2=S.gar2?P(.2,32.2,2.15):P(.2,32.2,.1),t3=S.gar2?'Lv '+S.gar2:'GARAGE  💵 '+fmt(gar2Cost(0)),h3=S.gar2?28:74;
+      cached(gar2Pix,t3,g2[0]-h3-3,g2[1]-17,g2[0]+h3+3,g2[1]+17,()=>{
+      ctx.fillStyle='rgba(20,30,50,.85)';rr(g2[0]-h3,g2[1]-13,h3*2,26,13);ctx.fill();ctx.strokeStyle=S.gar2?'#5ad6e8':'#ffc400';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle=S.gar2?'#8fe8f4':'#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t3,g2[0],g2[1]+1);
+      });
+      if(S.gar2<G2MAX&&S.money>=gar2Cost(S.gar2))upArrow(g2[0]+h3+14,g2[1]);
+    }
   }
 }
 function targetPoint(pads,tasks){
@@ -364,7 +372,7 @@ function lampPost(x,y){
   ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.ellipse(t[0]+13,t[1]+4,6,3,0,0,6.3);ctx.fill();
 }
 const pix=[];const pixOf=k=>pix[k]||(pix[k]={});
-const LOT2TREES=[[1.7,30.6,'round'],[18.6,31.2,'pine'],[1.7,34.4,'pine'],[18.6,34.8,'round']].map(t=>({x:t[0],y:t[1],s:11,ci:0,kind:t[2]}));
+const LOT2TREES=[[-2.6,31,'round'],[18.6,31.2,'pine'],[1.2,35.4,'pine'],[18.6,34.8,'round']].map(t=>({x:t[0],y:t[1],s:11,ci:0,kind:t[2]}));
 const LAMPS=[[18.2,11.6],[18.2,17],[25.6,13],[25.6,19],[1.2,22.8],[17.5,22.8]],BENCHES=[[5,22.3],[13.4,22.3]],
   STREET_TREES=[-1.5,3.6,15.2,20.5].map(x=>({x:x,y:22.4,s:11,ci:0,kind:'round'}));
 function render(){
@@ -406,6 +414,7 @@ function render(){
   LOT2TREES.forEach(t=>put(t.x+t.y,w,t.x,t.y,-24,-58,26,12,()=>drawTree(t)));
   [[5.4,28.75],[14.9,28.75],[10.2,35.75]].forEach(l=>{const c=pixOf(n++);if(S.park2)add(l[0]+l[1]+.5,()=>fixed(c,1,l[0],l[1],-6,-62,24,8,()=>lampPost(l[0],l[1])));});
   {const c=pixOf(n++);if(S.park2)add(31.6,()=>fixed(c,1,2.7,28.8,-16,-76,18,8,()=>parkSign(2.7,28.8)));}
+  {const c=pixOf(n++);if(S.gar2)add(31,()=>fixed(c,1,GAR2.x1,GAR2.y1,-150,-190,150,60,drawGarage2));}
   if(S.park2)[[8.8,22.85],[11.2,28.3]].forEach(l=>add(l[0]+l[1],()=>crossLight(l[0],l[1])));
   items.sort((a,b)=>a.k-b.k);
   items.forEach(it=>it.f());
@@ -430,7 +439,7 @@ function handleTap(px,py){
     for(const pd of getPads()){if(pd.kind==='gate'&&w[0]>=pd.x-1&&w[0]<=pd.x+pd.w+1&&w[1]>=pd.y-1&&w[1]<=pd.y+pd.d+1){if(!completePad(pd))toast('Need 💵 '+fmt(pd.price-pd.paid));save();return;}}
     for(let i=0;i<SLOTS.length;i++){const sl=SLOTS[i];
       if(w[0]>=sl.x&&w[0]<=sl.x+4&&w[1]>=sl.y&&w[1]<=sl.y+4){tapSlot(i);return;}}
-    if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=LOT.y0&&w[1]<=LOT.y1)||(S.open&&inLot2(w[0],w[1]))){openPanel({t:'park'});return;}
+    if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=LOT.y0&&w[1]<=LOT.y1)||(S.open&&(inLot2(w[0],w[1])||(S.park2&&w[0]>-2.6&&w[0]<3&&w[1]>28.9&&w[1]<34.4)))){openPanel({t:'park'});return;}
   }
 }
 function tapSlot(i){
@@ -453,6 +462,7 @@ function missions(){
   for(let n=5000;;n+=2000){const id='serv'+n;if(S.claimed[id])continue;if(S.claimed.serv3000)L.push({id:id,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:15});break;}
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
   [1,3,6,9].forEach((k,q)=>L.push({id:'lot2'+k,t:'Across the Street',d:k===1?'Build the second parking lot.':'Upgrade the second parking lot to level '+k+'.',n:k,v:S.park2,r:10+q*8}));
+  [1,3,5].forEach((k,q)=>L.push({id:'gar2'+k,t:'Second Garage',d:k===1?'Build the garage at the second parking lot.':'Upgrade the second garage to level '+k+'.',n:k,v:S.gar2,r:15+q*10}));
   Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12,20,30,40,50].filter(n=>n<=maxLvl()).forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
 }
@@ -507,15 +517,16 @@ function refreshPanel(){
     const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!isP2(g)&&!g.foot&&g.state!=='wait').length,l2=S.park2,m2=l2>=P2MAX;
     t='PARKING';
     h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>Parking lot</h2><p>More parking lets more guests visit. Extra cars use the garage.</p></div></div>'
-     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>GUEST CAP</small><b>'+(parkCap()+3*l2)+'</b></div>'
+     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>GUEST CAP</small><b>'+(parkCap()+3*l2+4*S.gar2)+'</b></div>'
      +'<div class="ring" style="border-color:#8a4a3a"><small>LOT SPOTS</small><b>'+(SPOT.length+l2*2)+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>CARS</small><b>'+guests.filter(g=>g.state!=='wait'&&!g.foot).length+'</b></div>'
      +'<div class="ring" style="border-color:#3a78b0"><small>GARAGE</small><b>'+ug+'</b></div></div>'
      +'<div class="lb"><i style="width:'+Math.max(8,S.park/PARKMAX*100)+'%"></i><span>Level '+S.park+'</span><span>Level '+PARKMAX+'</span></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>'+(roomCap()<=parkCap()&&!mx?'Build more rooms first to use more parking.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>'
      +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+P2MAX+')':'Build a second lot')+'</b><span>'+(m2?'All '+P2MAX*2+' spots are open.':(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
+    if(l2){const q=S.gar2,m3=q>=G2MAX;h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+G2MAX+')':'Build a second garage')+'</b><span>'+(m3?'Room for '+G2MAX*4+' cars.':(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
   }else if(panel.t==='st'){
-    t='STATISTICS';const im=incMin(),inl=guests.filter(g=>g.spot>=0||isP2(g)).length;
+    t='STATISTICS';const im=incMin(),inl=guests.filter(g=>g.spot>=0||(isP2(g)&&!isG2(g))).length;
     h+='<div class="card"><div class="top"><div class="ic">📈</div><div><p>Here you can see the overall statistics of your casino and every gaming floor you acquired.</p></div></div></div>';
     h+='<div class="st"><span>Income now</span><span>💵 '+fmt(earnRate())+'/min</span></div><div class="st"><span>From the entrance</span><span>💵 '+fmt(earnRate(0))+'/min</span></div><div class="st"><span>From rooms</span><span>💵 '+fmt(earnRate(1))+'/min</span></div><div class="st"><span>Rooms if always full</span><span>💵 '+fmt(im)+'/min</span></div><div class="st"><span>Parking Space Usage</span><span>'+Math.round(inl/(SPOT.length+S.park2*2)*100)+'%</span></div><div class="st"><span>Customers</span><span>'+guests.length+'</span></div>';
     builtIdx().slice().sort((a,b)=>S.slots[b].level-S.slots[a].level).forEach(i=>{
@@ -596,7 +607,7 @@ $('panel').addEventListener('click',e=>{
     if(a==='up1')buyRoom(panel.i,1);else if(a==='up5')buyRoom(panel.i,5);
     else if(a==='prev'||a==='next'){const bl=builtIdx(),k=bl.indexOf(panel.i),d=a==='next'?1:-1;if(bl.length)panel.i=bl[(k+d+bl.length)%bl.length];}
   }else if(panel.t==='caught'){if(a==='legs'){openPanel({t:'legs'});return;}}
-  else if(panel.t==='park'){if(a==='park')buyPark();else if(a==='park2')buyPark2();}
+  else if(panel.t==='park'){if(a==='park')buyPark();else if(a==='park2')buyPark2();else if(a==='gar2')buyGar2();}
   else if(panel.t==='mk'){
     if(a.indexOf('mk')===0)S.mkSel=+a.slice(2);
     else if(a==='launch'){const i=S.mkSel|0,c=mkCost(i);if(S.money>=c&&(S.mk[i]||0)<Date.now()){S.money-=c;S.mk[i]=Date.now()+MKT[i].min*60000;sfx('build');toast('📣 '+MKT[i].n+' campaign launched!');save();}}
