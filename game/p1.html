@@ -9,6 +9,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#58b238;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;width:100%;height:100%}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(10,30,10,0) 42vmin,rgba(10,30,10,.3) 78vmax),linear-gradient(135deg,rgba(255,238,190,.1),rgba(255,238,190,0) 50%,rgba(40,40,90,.08))}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;gap:5px;padding:calc(9px + env(safe-area-inset-top,0px)) 8px 0;pointer-events:none;align-items:flex-start}
 #gear{pointer-events:auto;width:34px;height:34px;flex:none;border:2px solid #7b8497;border-radius:8px;background:#c9cfdb;font-size:18px;line-height:1;padding:0;color:#4a5160;box-shadow:0 2px 0 #7b8497}
 .bar{position:relative;height:32px;box-sizing:border-box;border:2px solid #8a93a8;border-radius:7px;background:#eef0f7;display:flex;align-items:center;overflow:visible;box-shadow:0 2px 0 rgba(60,70,95,.55)}
@@ -164,7 +165,7 @@ canvas{display:block;width:100%;height:100%}
     }};
 })();
 window.addEventListener('error',function(){window.__splash.fail();});</script>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="vig"></div>
 <div id="hud">
   <button id="gear">⚙</button>
   <div class="bar" id="lvl"><div id="xpfill"></div><div id="star">★<span id="lvnum">1</span></div><b id="xptxt">0 / 7</b></div>

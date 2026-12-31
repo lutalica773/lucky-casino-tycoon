@@ -10,6 +10,23 @@ function queuePosts(i){
     line(f,P(x,y,.75),shade(TRIM[_t],.88),4.5);ctx.fillStyle=TRIM[_t];const p=P(x,y,.8);ctx.beginPath();ctx.arc(p[0],p[1],4,0,6.3);ctx.fill();
   });
 }
+// sobe se osvežujejo izmenično, po dve na sliko
+const roomPix=SLOTS.map(()=>({t:0,vis:0}));let roomDue=[];
+const roomBox=sl=>[(sl.x-sl.y-4)*32-56,(sl.x+sl.y)*16-125,(sl.x+4-sl.y)*32+56,(sl.x+sl.y+8)*16+40];
+function planRooms(now){
+  roomDue=[];
+  SLOTS.forEach((sl,i)=>{const c=roomPix[i];
+    if(S.slots[i].built&&seen(...roomBox(sl))){c.vis=now;if(now-c.t>28)roomDue.push(i);}
+    else if(c.cv&&now-c.vis>4000)c.cv=null;});
+  roomDue=roomDue.sort((a,b)=>roomPix[a].t-roomPix[b].t).slice(0,2);
+}
+function drawRoom(i,now){
+  const b=roomBox(SLOTS[i]),c=roomPix[i],v=S.slots[i].level;
+  if(!seen(b[0],b[1],b[2],b[3]))return;
+  if(!CACHE){drawBuilding(i);return;}
+  if(!c.cv||c.ver!==v||roomDue.includes(i)){bake(c,b[0],b[1],b[2],b[3],()=>drawBuilding(i));c.ver=v;c.t=now;}
+  stamp(c);
+}
 function drawBuilding(i){
   const sl=SLOTS[i],r=rt[i];_t=tier(i);
   if(_t>=3)line(P(sl.x+.02,sl.y+.05,1.02),P(sl.x+3.98,sl.y+.05,1.02),_t===4?led(sl.x*30):TRIM[3],3);
@@ -54,9 +71,11 @@ function drawLockedSlot(i){
 }
 // ----- ljudje -----
 const HAIR=['#2b1b10','#5a3a1c','#d9a441','#a8321e','#1a1a1a','#e8d9b0'];
+// 24 izgledov gostov, da je sličic malo in so vedno pripravljene
+const LOOKS=Array.from({length:24},(_,k)=>({col:COATS[k%COATS.length],pants:PANTS[(k*5+(k>>3))%PANTS.length],skin:SKIN[(k*3+(k>>2))%SKIN.length],hair:HAIR[(k*7+(k>>2))%HAIR.length]}));
 // o.back = obrnjen stran od kamere, o.sg = smer na zaslonu (1 desno, -1 levo), o.sit = sedi, o.reach = roke naprej
 function person(x,y,o){
-  const p=P(x,y,o.z||0),s=o.big?1.3:1,bob=o.bob||0,wk=o.walk?Math.sin(clock*12+(o.ph||0)):0,sg=o.sg||1,back=!!o.back;
+  const p=P(x,y,o.z||0),s=o.big?1.3:1,bob=o.bob||0,wk=o.walk!=null?Math.sin(o.walk):0,sg=o.sg||1,back=!!o.back;
   const px=p[0],py=p[1]+(o.sit?7*s:0),pants=o.pants||'#1f3560';
   ctx.lineJoin='round';
   if(!o.sit){
@@ -99,13 +118,18 @@ function person(x,y,o){
 }
 // kam gleda: med hojo proti naslednji točki, v vrsti proti njenemu začetku
 function heading(o,rest){const w=o.path&&o.path[0];if(w&&Math.abs(w[0]-o.x)+Math.abs(w[1]-o.y)>.02)o.look=look(w[0]-o.x,w[1]-o.y);else if(rest)o.look=rest;return o.look||{back:false,sg:-1};}
-function drawGuest(g){const w=g.state==='walk'||g.state==='leave';person(g.x,g.y,Object.assign({col:g.col,pants:g.pants,skin:g.skin,hair:g.hair,ph:g.ph,bob:w?Math.abs(Math.sin(clock*9+g.ph))*1.2:0,walk:w},heading(g,w?null:{back:true,sg:1})));}
-function drawStaff(s){const w=s.path.length>0;person(s.x,s.y,Object.assign({col:'#c4262e',pants:'#1f3560',skin:'#ffd9b3',hat:'#2e7d32',btn:true,ph:s.ph,walk:w,bob:w?Math.abs(Math.sin(clock*10+s.ph))*1.2:0},heading(s)));}
+const REST={back:true,sg:1},UNI={col:'#c4262e',pants:'#1f3560',skin:'#ffd9b3',hat:'#2e7d32',btn:true};
+function drawGuest(g){const w=g.state==='walk'||g.state==='leave';drawFolk(g,g.x,g.y,w,g.ph,heading(g,w?null:REST));}
+function drawStaff(s){drawFolk(UNI,s.x,s.y,s.path.length>0,s.ph,heading(s));}
 function drawPile(i){
   const v=S.piles[i];
   if(v<1)return;
   const p=pilePos(i);
   const n=Math.min(8,1+Math.floor(Math.log10(v+1)*1.7));
+  fixed(pilePix[i]||(pilePix[i]={}),n,p[0],p[1],-30,-50,34,20,()=>pileArt(p,n));
+}
+const pilePix=[],pileTxt=[];
+function pileArt(p,n){
   const f=P(p[0],p[1],0);ctx.fillStyle='rgba(15,40,10,.3)';ctx.beginPath();ctx.ellipse(f[0]+2,f[1]+1,22,10,0,0,6.3);ctx.fill();
   for(let k=0;k<n;k++){
     const xo=(k%2)*.06-.03;
@@ -213,23 +237,35 @@ function drawGate(){
   });
 }
 
+const lblPix=new Map();
 function label(txt,x,y,size,col){
+  if(!CACHE||ctx!==mainCtx){labelArt(txt,x,y,size,col);return;}
+  if(!seen(x-90,y-size,x+90,y+size))return;
+  const c=lruGet(lblPix,txt+'|'+size+'|'+col,60);
+  if(stale(c,1)){ctx.font='bold '+size+'px system-ui,sans-serif';const w=ctx.measureText(txt).width/2+5;bake(c,-w,-size*.8-3,w,size*.8+3,()=>labelArt(txt,0,0,size,col));c.ver=1;}
+  stamp(c,x,y);
+}
+function labelArt(txt,x,y,size,col){
   ctx.font='bold '+size+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.lineWidth=5;ctx.strokeStyle='rgba(20,30,50,.85)';ctx.lineJoin='round';ctx.strokeText(txt,x,y);
   ctx.fillStyle=col||'#fff';ctx.fillText(txt,x,y);
 }
 const SIGN={carousel:'SLOTS',food:'BAR',ferris:'POKER',shop:'PINBALL',drop:'ROULETTE',rest:'VIP LOUNGE',coaster:'JACKPOT',bumper:'BLACKJACK'};
+const signPix=SLOTS.map(()=>({})),lotPix={};
 function drawOverlays(){
   SLOTS.forEach((sl,i)=>{
     if(!S.slots[i].built)return;
     // napis sobe s stopnjo nad zadnjo steno, da ne prekriva naprav
     const n=SIGN[sl.type],mx=S.slots[i].level>=MAXLVL,lt=mx?'MAX':'Lv '+S.slots[i].level,up=!mx&&S.money>=upCost(sl.type,S.slots[i].level);
-    ctx.font='bold 12px system-ui,sans-serif';const w1=ctx.measureText(n).width+16,w2=ctx.measureText(lt).width+14,w=w1+w2,p=P(sl.type==='coaster'?sl.cx-.3:sl.x+1,sl.y-.1,sl.type==='coaster'?2.75:1.35),x0=p[0]-w/2,y0=p[1]-11;
+    const sp=P(sl.type==='coaster'?sl.cx-.3:sl.x+1,sl.y-.1,sl.type==='coaster'?2.75:1.35),sc=signPix[i];
+    cached(sc,lt+tier(i),sp[0]-90,sp[1]-15,sp[0]+90,sp[1]+15,()=>{
+    ctx.font='bold 12px system-ui,sans-serif';const w1=ctx.measureText(n).width+16,w2=ctx.measureText(lt).width+14,w=w1+w2,p=sp,x0=p[0]-w/2,y0=p[1]-11;sc.w=w;
     ctx.fillStyle='rgba(15,15,30,.9)';rr(x0,y0,w,22,7);ctx.fill();
     ctx.save();rr(x0,y0,w,22,7);ctx.clip();ctx.fillStyle=tier(i)?TRIM[tier(i)]:'#33406a';ctx.fillRect(x0+w1,y0,w2,22);ctx.restore();
     ctx.strokeStyle=NEONC[sl.type];ctx.lineWidth=2;rr(x0,y0,w,22,7);ctx.stroke();
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(n,x0+w1/2,p[1]+.5);ctx.fillStyle=tier(i)?'#2a2010':'#ffe14d';ctx.fillText(lt,x0+w1+w2/2,p[1]+.5);
-    if(up){const bo=Math.sin(clock*6)*2,ax=x0+w+13,yy=p[1]+bo;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();[[0,-10],[10,2],[4,2],[4,9],[-4,9],[-4,2],[-10,2]].forEach((v,k)=>k?ctx.lineTo(ax+v[0],yy+v[1]):ctx.moveTo(ax+v[0],yy+v[1]));ctx.closePath();ctx.fill();ctx.stroke();}
+    });
+    if(up&&sc.w){const bo=Math.sin(clock*6)*2,ax=sp[0]+sc.w/2+13,yy=sp[1]+bo;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();[[0,-10],[10,2],[4,2],[4,9],[-4,9],[-4,2],[-10,2]].forEach((v,k)=>k?ctx.lineTo(ax+v[0],yy+v[1]):ctx.moveTo(ax+v[0],yy+v[1]));ctx.closePath();ctx.fill();ctx.stroke();}
     const q=rt[i].queue.length;
     if(q>0){const pp=P(sl.cx+(sl.side<0?2.7:-2.7),sl.cy,0.2);label(String(q),pp[0],pp[1]+20,14,'#fff');}
   });
@@ -237,14 +273,17 @@ function drawOverlays(){
     if(S.piles[i]<1)continue;
     if(i===GATE)continue; // napis bi prekril tablo nad vhodom
     const p=pilePos(i),q=P(p[0],p[1],1.3);
-    label('$'+fmt(S.piles[i]),q[0],q[1],15,'#7dff9b');
+    const u=pileTxt[i]||(pileTxt[i]={t:-9});if(clock-u.t>.35||clock<u.t){u.t=clock;u.s='$'+fmt(S.piles[i]);}
+    label(u.s,q[0],q[1],15,'#7dff9b');
   }
   {
     const lp=P(22.2,13.5,.2);
+    cached(lotPix,S.park,lp[0]-47,lp[1]-15,lp[0]+47,lp[1]+15,()=>{
     ctx.fillStyle='rgba(20,30,50,.78)';rr(lp[0]-44,lp[1]-12,88,24,12);ctx.fill();ctx.strokeStyle='#5ad6e8';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#8fe8f4';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText('P  Lv '+S.park,lp[0],lp[1]+1);
-    if(S.park<PARKMAX&&S.money>=parkCost(S.park)){const bo=Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.beginPath();ctx.moveTo(lp[0]+50,lp[1]-8+bo);ctx.lineTo(lp[0]+60,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+4+bo);ctx.lineTo(lp[0]+40,lp[1]+4+bo);ctx.closePath();ctx.fill();ctx.stroke();}
+    });
+    if(S.park<PARKMAX&&S.money>=parkCost(S.park)){const bo=Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(lp[0]+50,lp[1]-8+bo);ctx.lineTo(lp[0]+60,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+4+bo);ctx.lineTo(lp[0]+40,lp[1]+4+bo);ctx.closePath();ctx.fill();ctx.stroke();}
     const ug=guests.filter(g=>g.spot<0&&!g.foot&&g.state!=='wait').length,rp=P(22,9.8,2.3);
     label('🚗 '+ug,rp[0],rp[1],13,ug>0?'#ffe14d':'#b8c4d8');
     const tp=P(22.2,15.6,.1);label(guests.filter(g=>g.spot>=0).length+' / '+SPOT.length,tp[0],tp[1],12,'#fff');
@@ -316,20 +355,12 @@ function drawParts(){
 }
 function drawSnow(){
   if(!WT.snow)return;
-  ctx.fillStyle='rgba(255,255,255,.85)';
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();
   for(let k=0;k<60;k++){
     const x=((k*97.3+clock*(12+k%5*4)+Math.sin(clock+k)*14)%(W+20)+W+20)%(W+20)-10,y=((k*61.7+clock*(40+k%7*10))%(H+20));
-    ctx.beginPath();ctx.arc(x,y,1.4+k%3*.6,0,6.3);ctx.fill();
+    const q=1.4+k%3*.6;ctx.moveTo(x+q,y);ctx.arc(x,y,q,0,6.3);
   }
-}
-function drawVignette(){
-  const r=Math.max(W,H);
-  const g=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.42,W/2,H*.5,r*.78);
-  g.addColorStop(0,'rgba(10,30,10,0)');g.addColorStop(1,'rgba(10,30,10,.3)');
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  const w=ctx.createLinearGradient(0,0,W,H);
-  w.addColorStop(0,'rgba(255,238,190,.1)');w.addColorStop(.5,'rgba(255,238,190,0)');w.addColorStop(1,'rgba(40,40,90,.08)');
-  ctx.fillStyle=w;ctx.fillRect(0,0,W,H);
+  ctx.fill();
 }
 const NEONC={carousel:'#ffd23a',food:'#ff9a3c',ferris:'#4de08a',shop:'#ff5fa8',drop:'#9a7bff',rest:'#ff4a6a',coaster:'#ffcc33',bumper:'#35d3e8'};
 function glow(wx,wy,rx,col,a,z){
@@ -341,8 +372,7 @@ function drawLight(){
   ctx.save();ctx.globalCompositeOperation='lighter';
   SLOTS.forEach((sl,i)=>{if(!S.slots[i].built)return;
     const c=parseInt(NEONC[sl.type].slice(1),16),col='rgba('+(c>>16)+','+((c>>8)&255)+','+(c&255)+',A)';
-    const fl=.85+.15*Math.sin(clock*3+i*1.7);
-    glow(sl.cx,sl.cy,150,col,(.16+.02*Math.min(S.slots[i].level,8))*fl,0);
+    glow(sl.cx,sl.cy,150,col,[.17,.2,.26,.27,.27][tier(i)],0);
   });
   glow(10,12,420,'rgba(255,214,150,A)',.10,0);
   glow(10,21.2,170,'rgba(255,60,60,A)',.22,0);
@@ -356,39 +386,43 @@ function lampPost(x,y){
   const b=P(x,y,0),t=P(x,y,1.7);ctx.strokeStyle='#2b2f38';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(t[0],t[1]);ctx.lineTo(t[0]+12,t[1]+3);ctx.stroke();
   ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.ellipse(t[0]+13,t[1]+4,6,3,0,0,6.3);ctx.fill();
 }
+const pix=[];const pixOf=k=>pix[k]||(pix[k]={});
+const LAMPS=[[18.2,11.6],[18.2,17],[25.6,13],[25.6,19],[1.2,22.8],[17.5,22.8]],BENCHES=[[5,22.3],[13.4,22.3]],
+  STREET_TREES=[-1.5,3.6,15.2,20.5].map(x=>({x:x,y:22.4,s:11,ci:0,kind:'round'}));
 function render(){
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  WT=wt();ctx.fillStyle=WT.bg;ctx.fillRect(0,0,W,H);
-  ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*cam.x,DPR*cam.y);
-  const gk=groundKey();
+  const now=performance.now();
+  ctx.setTransform(1,0,0,1,0,0);
+  WT=wt();ctx.fillStyle=WT.bg;ctx.fillRect(0,0,cv.width,cv.height);
+  view(now);
+  const gk=groundKey(),w=S.world;
   if(gk!==gkey||!gcv){gkey=gk;buildGround();}
   drawStreet();
   ctx.drawImage(gcv,-GOX,-GOY,GW,GH);
   drawPondShimmer();
   const pads=getPads(),tasks=getTasks();
   drawTaskGround(tasks);
-  drawLight();
   drawPads(pads);
-  const items=[];
+  planRooms(now);
+  const items=[],add=(k,f)=>items.push({k:k,f:f});
   SLOTS.forEach((sl,i)=>{
-    if(S.slots[i].built)items.push({k:sl.cx+sl.cy,f:()=>drawBuilding(i)});
-    else if(!slotOpen(i))items.push({k:sl.cx+sl.cy,f:()=>drawLockedSlot(i)});
+    if(S.slots[i].built)add(sl.cx+sl.cy,()=>drawRoom(i,now));
+    else if(!slotOpen(i)){const b=roomBox(sl);add(sl.cx+sl.cy,()=>cached(roomPix[i],'locked',b[0],b[1],b[2],b[3],()=>drawLockedSlot(i)));}
   });
-  tasks.forEach(t=>items.push({k:t.x+t.y,f:()=>drawTaskItem(t)}));
-  for(let i=0;i<S.piles.length;i++){if(S.piles[i]>=1){const p=pilePos(i);items.push({k:p[0]+p[1],f:()=>drawPile(i)});}}
-  guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')items.push({k:g.x+g.y,f:()=>drawGuest(g)});});
-  staff.forEach(s=>items.push({k:s.x+s.y,f:()=>drawStaff(s)}));
-  cars.forEach(c=>{if(c.hide)return;items.push({k:c.x+c.y+.1,f:()=>drawCar(c)});});
-  
-  TREES.forEach(t=>items.push({k:t.x+t.y,f:()=>drawTree(t)}));
-  PROPS.forEach(o=>items.push({k:o.x+o.y,f:()=>drawProp(o)}));
-  items.push({k:29,f:drawGarage});
-  items.push({k:10+21.4,f:drawGate});
-  [7.5,12.5].forEach(tx=>items.push({k:tx+21.2,f:()=>topiary(tx,21.2)}));
-  [[5,22.3],[13.4,22.3]].forEach(b=>items.push({k:b[0]+b[1]+.4,f:()=>bench(b[0],b[1])}));
-  [[-1.5,22.4],[3.6,22.4],[15.2,22.4],[20.5,22.4]].forEach(t=>items.push({k:t[0]+t[1],f:()=>drawTree({x:t[0],y:t[1],s:11,ci:0,kind:'round'})}));
-  items.push({k:18.3+14.4,f:()=>parkSign(18.3,14.4)});
-  [[18.2,11.6],[18.2,17],[25.6,13],[25.6,19],[1.2,22.8],[17.5,22.8]].forEach(l=>items.push({k:l[0]+l[1]+.5,f:()=>lampPost(l[0],l[1])}));
+  tasks.forEach(t=>add(t.x+t.y,()=>drawTaskItem(t)));
+  for(let i=0;i<S.piles.length;i++){if(S.piles[i]>=1){const p=pilePos(i);add(p[0]+p[1],()=>drawPile(i));}}
+  guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
+  staff.forEach(s=>add(s.x+s.y,()=>drawStaff(s)));
+  cars.forEach(c=>{if(!c.hide)add(c.x+c.y+.1,()=>drawCarC(c));});
+  // nepremična okolica
+  let n=0;const put=(k,ver,x,y,l,t,r,b,f)=>{const c=pixOf(n++);add(k,()=>fixed(c,ver,x,y,l,t,r,b,f));};
+  TREES.concat(STREET_TREES).forEach(t=>{if(t.x>=2||t.y>22)put(t.x+t.y,w,t.x,t.y,-24,-58,26,12,()=>drawTree(t));});
+  PROPS.forEach(o=>o.k==='statue'?put(o.x+o.y,1,o.x,o.y,-48,-115,52,28,()=>drawProp(o)):put(o.x+o.y,1,o.x,o.y,-30,-54,34,20,()=>drawProp(o)));
+  put(29,1,GAR.x1,GAR.y1,-190,-185,130,50,drawGarage);
+  const g2=Math.floor(clock*4)&1;[0,1].forEach(k=>{const c=pixOf(n++);if(k===g2)add(31.4,()=>fixed(c,1,10,21.4,-100,-140,90,50,drawGate));});
+  const t2=Math.floor(clock*3)&1;[7.5,12.5].forEach(x=>[0,1].forEach(k=>{const c=pixOf(n++);if(k===t2)add(x+21.2,()=>fixed(c,w,x,21.2,-30,-80,36,20,()=>topiary(x,21.2)));}));
+  BENCHES.forEach(b=>put(b[0]+b[1]+.4,1,b[0],b[1],-24,-32,60,40,()=>bench(b[0],b[1])));
+  put(32.7,1,18.3,14.4,-16,-76,18,8,()=>parkSign(18.3,14.4));
+  LAMPS.forEach(l=>put(l[0]+l[1]+.5,1,l[0],l[1],-6,-62,24,8,()=>lampPost(l[0],l[1])));
   items.sort((a,b)=>a.k-b.k);
   items.forEach(it=>it.f());
   drawBeams();
@@ -396,7 +430,6 @@ function render(){
   drawGuide(pads,tasks);
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawSnow();
-  drawVignette();
   drawParts();
 }
 
@@ -703,7 +736,7 @@ const hv={};
 function setTxt(id,v){if(hv[id]!==v){$(id).textContent=v;hv[id]=v;}}
 function hud(){
   setTxt('money',fmt(S.money));setTxt('coins',S.chips);setTxt('gems',fmt(earnRate())+'/m');
-  if(panel&&(hv.pt=(hv.pt||0)+1)%8===0)refreshPanel();
+  if(panel&&(hv.pt=(hv.pt||0)+1)%2===0)refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
   {const all=worldReady(),e=$('nextw');
   const t=all?'🌍 World '+(S.world+1)+'<br>💵 '+fmt(worldCost()):'';
@@ -720,15 +753,24 @@ function hud(){
   else b='⚡ x2';
   if(hv.boost!==b){const e=$('boost');e.textContent=b;e.className=(n<S.boostReadyAt)?'off':'';hv.boost=b;}
 }
-let lastT=0,lastWall=0;
+let lastT=0,lastWall=0,frameN=0,fpsN=0,fpsT=0,slow=0;
+// če je pod približno 38 slik na sekundo tri sekunde zapored, se zniža ločljivost risanja
+function fps(raw){
+  if(raw>250)return; // vrnitev iz ozadja
+  fpsN++;fpsT+=raw;if(fpsT<1000)return;
+  slow=fpsT/fpsN>26?slow+1:0;fpsN=fpsT=0;
+  if(slow>=3&&DPR>1.25){slow=0;dprCap=DPR>1.5?1.5:1.25;resize();}
+}
 function frame(t){
   const wall=Date.now();
   if(lastWall&&wall-lastWall>60000){welcome='';awayEarn((wall-lastWall)/1000);save();if(welcome)toast(welcome);}
   lastWall=wall;
-  const dt=Math.min(0.05,lastT?(t-lastT)/1000:0.016);lastT=t;
+  const raw=lastT?t-lastT:16,dt=Math.min(0.05,raw/1000);lastT=t;
   requestAnimationFrame(frame); // najprej, da napaka v eni sliki ne ustavi igre
   try{update(dt);}catch(e){console.error(e);}
-  try{clampCam();updateParts(dt);render();hud();}
+  fps(raw);frameN++;
+  // pod odprtim oknom zadošča vsaka tretja slika; napisi se osvežijo vsako četrto
+  try{clampCam();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
   catch(e){console.error(e);ctx=mainCtx;for(let k=0;k<16;k++)ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});

@@ -3,8 +3,9 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='1.8';
+const VERSION='1.8.1';
 const CHANGES=[
+  {v:'1.8.1',t:['Faster drawing for a smoother game','Slower phones lower the drawing resolution on their own']},
   {v:'1.8',t:['Rooms get a new look at levels 4, 7, 10 and 12: Silver, Gold, Royal and Diamond','Floors, walls, chairs and ropes change with the machines','Each room shows its look and when the next one comes','New Busy Floor missions never run out, so you can always earn chips','Small fixes']},
   {v:'1.7',t:['All machines and tables redrawn: slots, poker, roulette, blackjack, pinball, bar, VIP lounge and jackpot wheel','Guests sit down, face their game and every guest has a seat','Dealers, a croupier and a bartender','Room name and level in one sign that no longer covers the room','Marketing now really brings more guests and costs less','Ticket upgrades and the last parking levels are worth buying','Later worlds are cheaper','Your casino earns more while you play than while you are away','Many small fixes to texts and the screen']},
   {v:'1.6',t:['Sound effects and optional music (turn on in Settings)','Pinch with two fingers to zoom','Your casino also earns while the app is in the background','New versions can start right away, without closing the app','The back button closes the open window first']},
@@ -314,7 +315,7 @@ function standPos(i,k){
 }
 function doorPos(i){const p=standPos(i,0);return [p[0],SLOTS[i].y+2];}
 function newGuest(x,y){
-  return {x:x,y:y,col:COATS[(Math.random()*COATS.length)|0],pants:PANTS[(Math.random()*PANTS.length)|0],skin:SKIN[(Math.random()*SKIN.length)|0],hair:HAIR[(Math.random()*HAIR.length)|0],
+  return {x:x,y:y,...LOOKS[(Math.random()*LOOKS.length)|0],
     state:'walk',path:[],stops:2+((Math.random()*4)|0),lane:ROAD0+0.5+Math.random()*3,cur:-1,spd:1.1+Math.random()*0.5,ph:Math.random()*6,target:-1,slot:-1,spot:-1,dead:false};
 }
 function waitingCount(){let n=0;guests.forEach(g=>{if(g.state==='wait')n++;});return n;}
@@ -647,12 +648,13 @@ function update(dt){
 
 // ---------- risanje ----------
 const cv=$('c');
-let ctx=cv.getContext('2d');
+let ctx=cv.getContext('2d',{alpha:false});
 const mainCtx=ctx;
 let W=1,H=1,DPR=1,hudT={x:60,y:30};
 const cam={x:0,y:0,z:1};
+let dprCap=2; // zniža se sama, če telefon ne dohaja
 function resize(){
-  DPR=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth||360;H=window.innerHeight||640;
+  DPR=Math.min(window.devicePixelRatio||1,dprCap);W=window.innerWidth||360;H=window.innerHeight||640;
   cv.width=Math.floor(W*DPR);cv.height=Math.floor(H*DPR);
   try{const r=$('money').getBoundingClientRect();hudT={x:(+r.left||0)-4,y:(+r.top||0)+(+r.height||38)/2};}catch(e){}
 }
@@ -738,8 +740,78 @@ function slotAt(tx,ty){
   return -1;
 }
 
+// ----- predpomnjene sličice -----
+// Zahtevni deli se narišejo enkrat na svoje platno, potem se samo prilepijo.
+const CACHE=true;
+let SC=1,OX=0,OY=0,scT=0,settled=true,budget=0,pageBudget=0;
+function wtr(){ctx.setTransform(SC,0,0,SC,OX,OY);}
+function view(now){
+  const s=DPR*cam.z;if(s!==SC){SC=s;scT=now;}
+  settled=now-scT>160;budget=8;pageBudget=1;OX=Math.round(DPR*cam.x);OY=Math.round(DPR*cam.y);wtr();
+}
+function seen(x0,y0,x1,y1){return x1*SC+OX>0&&x0*SC+OX<cv.width&&y1*SC+OY>0&&y0*SC+OY<cv.height;}
+function bake(c,x0,y0,x1,y1,f){
+  const s=SC,ix=Math.floor(x0*s),iy=Math.floor(y0*s),w=Math.ceil(x1*s)-ix+1,h=Math.ceil(y1*s)-iy+1;
+  if(!c.cv){c.cv=document.createElement('canvas');c.g=c.cv.getContext('2d');}
+  const g=c.g;
+  if(c.cv.width!==w||c.cv.height!==h){c.cv.width=w;c.cv.height=h;}else{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);}
+  const old=ctx;ctx=g;g.setTransform(s,0,0,s,-ix,-iy);g.lineJoin='round';
+  try{f();}catch(e){c.cv=null;throw e;}finally{ctx=old;}
+  c.sc=s;c.ix=ix;c.iy=iy;
+}
+function stamp(c,px,py){
+  const r=SC/c.sc,x=OX+Math.round((px||0)*SC),y=OY+Math.round((py||0)*SC);
+  ctx.setTransform(r,0,0,r,x+c.ix*r,y+c.iy*r);ctx.drawImage(c.cv,0,0);wtr();
+}
+const stale=(c,ver)=>!c.cv||c.ver!==ver||(c.sc!==SC&&settled&&budget-->0);
+function cached(c,ver,x0,y0,x1,y1,f){ // nepremičen del sveta
+  if(!seen(x0,y0,x1,y1))return;
+  if(!CACHE){f();return;}
+  if(stale(c,ver)){bake(c,x0,y0,x1,y1,f);c.ver=ver;}
+  stamp(c);
+}
+function fixed(c,ver,x,y,l,t,r,b,f){const p=P(x,y,0);cached(c,ver,p[0]+l,p[1]+t,p[0]+r,p[1]+b,f);}
+// premični deli z istim izgledom si delijo sličico; najdlje neuporabljena se zamenja
+function lruGet(m,key,cap){
+  let c=m.get(key);if(c)m.delete(key);
+  else if(m.size>=cap){const k=m.keys().next().value;c=m.get(k);m.delete(k);c.ver=null;}
+  else c={};
+  m.set(key,c);return c;
+}
+const carPix=new Map(),AQ=Math.PI/64;
+function drawCarC(c){
+  const p=P(c.x,c.y,0);if(!seen(p[0]-50,p[1]-64,p[0]+50,p[1]+30))return;
+  if(!CACHE||c.y<GAR.y1+1.1&&c.x>GAR.x0&&c.x<GAR.x1){drawCar(c);return;}
+  const q=((Math.round(c.a/AQ)%128)+128)%128,on=!!c.brake&&c.state!=='parked'&&c.state!=='wantout';
+  const s=lruGet(carPix,c.k+'|'+(c.k===3||c.k===4?'':c.col)+'|'+q+'|'+on,64);
+  if(stale(s,1)){bake(s,-50,-64,50,30,()=>drawCar({x:0,y:0,a:q*AQ,k:c.k,col:c.col,brake:on,state:'drive'}));s.ver=1;}
+  stamp(s,p[0],p[1]);
+}
+// hoja gostov: 8 korakov in mirovanje, v štirih smereh, na skupnem platnu za vsak izgled
+const folk=new Map();
+function folkPage(o,g){
+  const s=SC,w=Math.ceil(28*s),h=Math.ceil(35*s),ax=Math.ceil(13*s),ay=Math.ceil(28*s);
+  if(!g){g={cv:document.createElement('canvas')};g.g=g.cv.getContext('2d');}
+  g.cv.width=w*9;g.cv.height=h*4;
+  const old=ctx;ctx=g.g;
+  try{for(let d=0;d<4;d++)for(let k=0;k<9;k++){ctx.setTransform(s,0,0,s,k*w+ax,d*h+ay);step(0,0,o,k,!!(d&1),d&2?1:-1);}}finally{ctx=old;}
+  g.sc=s;g.w=w;g.h=h;g.ax=ax;g.ay=ay;return g;
+}
+function step(x,y,o,k,back,sg){const a=k*Math.PI/4;person(x,y,{col:o.col,pants:o.pants,skin:o.skin,hair:o.hair,hat:o.hat,btn:o.btn,walk:k<8?a:null,bob:k<8?Math.abs(Math.sin(a))*1.2:0,back:back,sg:sg});}
+function drawFolk(o,x,y,walk,ph,lk){
+  const p=P(x,y,0);if(!seen(p[0]-13,p[1]-28,p[0]+15,p[1]+7))return;
+  const k=walk?Math.floor((clock*12+(ph||0))*4/Math.PI)&7:8;
+  const id=o.col+o.pants+o.skin+(o.hat||o.hair);let g=folk.get(id);
+  if(!CACHE||SC>2.4){step(x,y,o,k,lk.back,lk.sg);return;}
+  if((!g||g.sc!==SC&&settled)&&pageBudget>0){pageBudget--;g=folkPage(o,g);folk.set(id,g);}
+  if(!g){step(x,y,o,k,lk.back,lk.sg);return;}
+  const r=SC/g.sc,d=(lk.back?1:0)+(lk.sg>0?2:0);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(g.cv,k*g.w,d*g.h,g.w,g.h,OX+Math.round(p[0]*SC)-g.ax*r,OY+Math.round(p[1]*SC)-g.ay*r,g.w*r,g.h*r);wtr();
+}
+
 // ----- predhodno narisana tla (kakovostna tekstura) -----
-const GS=2,GOX=1100,GOY=320,GW=2300,GH=1176;
+const GS=1.75,GOX=1100,GOY=320,GW=2300,GH=1176;
 let gcv=null,gkey='';
 function groundKey(){let k=''+S.world;for(let i=0;i<SLOTS.length;i++)k+=S.slots[i].built?'b'+tier(i):slotOpen(i)?'o':'l';return k;}
 const FLOOR={carousel:['#3f6bb0','#4a78c0'],food:['#e9954c','#f2a35c'],ferris:['#6fbf9f','#7fcaad'],shop:['#c27a98','#cd88a5'],drop:['#7258b0','#7e66bd'],rest:['#a8445a','#b6526a'],coaster:['#d6ac46','#e0b956'],bumper:['#2c8c9c','#389aaa']};
@@ -982,21 +1054,26 @@ function buildGround(){
   });
   box(17.7,0,.3,21.7,0,.5,'#7f89aa');
   box(2,21.7,6.2,.3,0,.5,'#7f89aa');box(11.8,21.7,6.2,.3,0,.5,'#7f89aa');
+  drawLight();
+  TREES.forEach(t=>{if(t.x<2)drawTree(t);}); // levo od stene ni ničesar, kar bi jih lahko prekrilo
   ctx=old;
 }
 
 function drawStreet(){
-  const X0=-70,X1=100,walk=WT.snow?'#dfe6ed':'#c9c3b7',strip=(y0,y1,c)=>poly([P(X0,y0),P(X1,y0),P(X1,y1),P(X0,y1)],c);
+  const vx=x=>(x-OX)/SC/32+25.35,X0=vx(0)-8,X1=vx(cv.width)+8,walk=WT.snow?'#dfe6ed':'#c9c3b7',strip=(y0,y1,c)=>poly([P(X0,y0),P(X1,y0),P(X1,y1),P(X0,y1)],c);
   strip(22,23,walk);strip(28,28.9,walk);
   strip(22.94,28.06,'#9a9da5');strip(23.02,27.98,'#565963');
   strip(23.2,23.24,'rgba(255,255,255,.5)');strip(27.76,27.8,'rgba(255,255,255,.5)');
-  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2.4;ctx.setLineDash([22,18]);
-  const a=P(X0,25.35),b=P(X1,25.35);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([]);
+  // prekinjena črta: samo vidni deli, z enim klicem
+  const st=40/35.777,ln=22/35.777;ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2.4;ctx.beginPath();
+  for(let k=Math.floor((X0+70)/st);-70+k*st<X1;k++){const a=P(-70+k*st,25.35),b=P(-70+k*st+ln,25.35);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}
+  ctx.stroke();
   // prehod za pešce pred vhodom
   poly([P(9.1,23.3),P(10.9,23.3),P(10.9,27.7),P(9.1,27.7)],'#565963');
   for(let k=0;k<8;k++){const y=23.4+k*.54;poly([P(9.2,y),P(10.8,y),P(10.8,y+.28),P(9.2,y+.28)],'rgba(255,255,255,.72)');}
 }
 function drawPondShimmer(){
+  const o=P(1,19);if(!seen(o[0]-100,o[1]-60,o[0]+100,o[1]+60))return;
   for(let k=0;k<7;k++){
     const q=P(0.3+((k*0.37)%1.5),17.3+((k*0.61)%3.3));
     const a=.35+.35*Math.sin(clock*2+k*1.7);
