@@ -21,7 +21,7 @@ Turn an empty building into the best casino in the world! An idle tycoon game fo
 - 🎁 **Daily gifts, a lucky wheel and missions**
 - 🌍 **12 worlds**, each harder than the last
 - 💤 **Earnings while you are away**
-- 🔄 **Updates that install by themselves**, never while you play
+- 🔄 **Updates that install by themselves**, or right away if you choose so in Settings
 
 No ads and no in-app purchases.
 

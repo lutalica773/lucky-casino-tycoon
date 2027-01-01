@@ -663,7 +663,7 @@ function refreshPanel(){
       h+='<div class="card"><div class="row"><div class="ri">🔔</div><div class="rt"><b>Reminders</b><span>'+T[1]+'</span></div><button class="btn'+(q==='off'?' off':'')+'" data-a="note" aria-pressed="'+(q==='on')+'">'+T[0]+'</button></div>'
        +(q==='on'?'<div class="row"><div class="ri">📨</div><div class="rt"><b>Test</b><span>Sends one now. If later ones never arrive, set battery use for this app to Unrestricted in your phone settings.</span></div><button class="btn" data-a="notetest">SEND</button></div>':'')+'</div>';}
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERTXT+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
-     +''+'<div class="row"><div class="ri">🗓️</div><div class="rt"><b>Updates</b><span>'+(nextUpd().slice(4)||'They install by themselves when the game starts, never while you play.')+'</span></div></div>'+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
+     +''+'<div class="row"><div class="ri">🗓️</div><div class="rt"><b>Updates</b><span>'+(upd.ready?'Update '+upd.ready.v+' is ready.':nextUpd().slice(4)||'They install by themselves when the game starts.')+'</span></div>'+(upd.ready?'<button class="btn" data-a="upd">UPDATE</button>':'')+'</div>'+(inApp()?'<div class="row"><div class="ri">📣</div><div class="rt"><b>Tell me right away</b><span>'+(updNow()?'The game tells you as soon as an update is out, and you choose when to install it.':'Off: updates wait until you open the game again.')+'</span></div><button class="btn'+(updNow()?'':' off')+'" data-a="updnow" aria-pressed="'+updNow()+'">'+(updNow()?'ON':'OFF')+'</button></div>':'')+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
     h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by '+BYDEVS(DEVS.map(x=>'<b>'+x+'</b>'))+'</p>'+(BETA?'<p>This is a beta. Things can still change or break.</p>':'')+'<p>For fun only. The money in the game is not real and cannot be won or paid out.</p><p><a href="https://github.com/lutalica773/lucky-casino-tycoon/blob/main/store/privacy-policy.md" target="_blank" rel="noopener">Privacy policy</a></p></div>';
     h+='<div class="card"><div class="row"><div class="ri">🔄</div><div class="rt"><b>Reset current world</b><span>Starts '+worldName(S.world)+' over. You keep your worlds, level, chips and cars.</span></div><button class="btn red" data-a="resetw">RESET</button></div></div><div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
@@ -721,7 +721,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -1033,10 +1033,10 @@ window.__back=()=>{
   return false;
 };
 // ---------- posodobitve (samo v aplikaciji) ----------
-// Nameščajo se same: na loading zaslonu in v ozadju, med igranjem nikoli. release.json pove, katera različica velja (live)
+// Nameščajo se same na loading zaslonu in v ozadju; med igranjem le, če igralec izbere takojšnje obvestilo in potrdi. release.json pove, katera različica velja (live)
 // in katera pride (next) ob času at; sha je commit z deli igre, zato delo na veji main igralcev ne doseže pred časom.
 const VERREF=['main','refs/heads/main','HEAD'],REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/',RELAPI='https://api.github.com/repos/lutalica773/lucky-casino-tycoon/contents/game/release.json?ref=main';
-const upd={next:null,t:-1e9},mono=()=>performance.now(); // mono: prestavljena ura telefona ne ustavi preverjanja
+const upd={next:null,ready:null,asked:'',t:-1e9},mono=()=>performance.now(); // mono: prestavljena ura telefona ne ustavi preverjanja
 const newer=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let k=0;k<3;k++){const d=(x[k]|0)-(y[k]|0);if(d)return d>0;}return false;};
 const goodRel=q=>!!q&&/^\d+(\.\d+){1,2}$/.test(q.v)&&/^[0-9a-f]{40}$/.test(q.sha);
 const relAt=q=>{const t=q&&/^\d+(\.\d+){1,2}$/.test(q.v)?Date.parse(q.at):NaN;return isNaN(t)?0:t;};
@@ -1049,7 +1049,7 @@ function getRel(){
     const now=Date.now(),nx=best.next,at=relAt(nx);let rel=goodRel(best.live)?best.live:null;
     if(at&&now>=at&&goodRel(nx)&&(!rel||newer(nx.v,rel.v)))rel=nx;
     upd.next=at&&now<at&&newer(nx.v,VERSION)?{v:nx.v,at:at,m:String(nx.m||'').slice(0,300)}:null;
-    return rel&&newer(rel.v,VERSION)?rel:null;
+    return upd.ready=rel&&newer(rel.v,VERSION)?rel:null;
   });
 }
 const whenTx=t=>{try{return new Date(t).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}catch(e){return new Date(t).toString().slice(0,21);}};
@@ -1067,12 +1067,27 @@ async function selfLoad(rel){
   try{html=(await Promise.all(['p1.html','p2.js','p3.js','p4.html'].map(async f=>{const q=await fetch(REPORAW+rel.sha+'/game/'+f,{signal:c.signal});if(!q.ok)throw 0;return q.text();}))).join('');}finally{clearTimeout(t);}
   const m=html.match(/const VERSION='([\d.]+)'/);
   if(html.length<5000||!html.includes('</html>')||!m||m[1]!==rel.v)throw 0;
+  if(S)save();gone=true;try{ac.close();}catch(e){}
   for(let i=setTimeout(()=>{},0);i>0;i--)clearTimeout(i); // ustavi vse časovnike stare igre
   document.open();document.write(html);document.close();
 }
 // starejša aplikacija po prenosu pokliče igro; nova različica se uporabi ob naslednjem zagonu
 window.__update=()=>{};window.__updateFail=()=>{};
-setInterval(()=>{if(!S||document.hidden||!inApp())return;if(mono()-upd.t>18e5)getRel().catch(()=>{});tellNext();},5000);
+// izbira igralca: takoj povej za novo različico ali počakaj na naslednji zagon
+const UPKEY='parkTycoon_updnow';
+const updNow=()=>{try{return localStorage.getItem(UPKEY)==='1';}catch(e){return false;}};
+function setUpdNow(on){try{localStorage.setItem(UPKEY,on?'1':'0');}catch(e){}upd.asked='';if(on)upd.t=-1e9;}
+function tellReady(){
+  const q=upd.ready;if(!q||!updNow()||upd.asked===q.v||!booted||panel||leg||busy()||!helpSeen())return;upd.asked=q.v;
+  confirmBox('Update '+q.v+' is ready!','It takes a few seconds and your progress stays. Choose Later and it installs the next time you open the game.','Update now',updateNow,null,[(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>fixTxt(String(x).slice(0,160))),String(q.m||'').slice(0,600)]);
+  $('confirm').querySelector('.no').textContent='Later';
+}
+function updateNow(){
+  const q=upd.ready;if(!q)return;closePanel();save();
+  confirmBox('Updating to '+q.v+'...','The game starts again by itself in a moment.','',()=>{});const e=$('confirm');e.querySelector('.act').remove();
+  selfLoad(q).catch(()=>{e.remove();toast('The update could not be downloaded. Check your internet and try again in Settings.');});
+}
+setInterval(()=>{if(!S||document.hidden||!inApp())return;if(mono()-upd.t>(updNow()?18e4:18e5))getRel().catch(()=>{});tellNext();tellReady();},5000);
 // ---------- HUD in zanka ----------
 function questInfo(){
   if(!S.open)return ['🚪',(waitingCount()>0?'Guests are waiting! ':'')+'Tap the gate to open the casino (cost '+GATE_PRICE+')'];
@@ -1133,6 +1148,7 @@ function fps(raw){
   if(Q<3&&DPR>QCAP[3]){slowMs=ms;setQ(Q+1);}
 }
 function frame(t){
+  if(gone)return;
   if(lastT&&t>=lastT&&t-lastT<10.5){requestAnimationFrame(frame);return;} // zaslon s 120 Hz: zadošča 60 slik
   const wall=Date.now();
   if(lastWall&&wall-lastWall>60000){awayEarn((wall-lastWall)/1000);save();showAway();}

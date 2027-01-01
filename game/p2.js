@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.4',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.5',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.5',m:"You decide how updates reach you: right away while you play, or quietly the next time you open the game.",t:["New: choose in Settings if the game tells you about an update right away or waits until you open it again"]},
   {v:'3.0.4',m:"Want to play your world again from the start? Now you can, without losing everything else.",t:["New: reset only the current world in Settings; you keep your worlds, level, chips and cars"]},
   {v:'3.0.3',m:"Thank you for the report! You now build the garage first and then expand the parking lot around it.",t:["Fixed: the parking lot could be expanded before you built a garage", "Better: the garage is now a building of its own that you build in every world", "Fixed: cars could block the way into the parking lot for a few minutes"]},
   {v:'3.0.2',m:"Good catch by one of our players! The second garage now comes before the upgrades of the second parking lot.",t:["Fixed: the second parking lot could be upgraded before its garage was built"]},
@@ -226,7 +227,8 @@ function awayEarn(secs){
   // denar čaka v S.away, dokler ga igralec ne pobere, tudi če vmes zapre igro
   S.away={m:(S.away?S.away.m:0)+m,s:(S.away?S.away.s:0)+gone};
 }
-function save(){try{S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+let gone=false; // nova različica je že prevzela zaslon: stara igra ne shranjuje in ne teče več
+function save(){if(gone)return;try{S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
 // ---------- pomožne ----------
 const $=id=>document.getElementById(id);
