@@ -538,6 +538,22 @@ function givePrize(q){
   if(q[0]==='⚡'||q[0]==='🎁')S.boostUntil=Math.max(Date.now(),S.boostUntil)+(q[0]==='⚡'?q[1]:10)*60000;
   sfx('level');save();return t;
 }
+// novoletno darilo razvijalcev: enkrat na igro, samo 1. 1. 2027 po uri telefona
+const NYDAY='2027-1-1',nyReady=()=>{const d=new Date();return S.open&&!S.ny&&d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()===NYDAY;};
+const NYMSG='Happy New Year! Thank you for playing our game and helping us make it better. Here is a small gift from us. We wish you a lucky 2027!';
+const nyList=()=>'<div class="ny"><div><i>🪙</i><b>27</b><small>chips</small></div><div><i>💵</i><b>'+fmt(cashPack(27))+'</b><small>cash</small></div><div><i>⚡</i><b>27 min</b><small>x2 income</small></div></div>';
+function takeNY(){
+  if(!nyReady()){toast('This gift was only here on 1 January 2027.');return;}
+  S.ny=1;S.chips+=27;S.money+=cashPack(27);S.boostUntil=Math.max(Date.now(),S.boostUntil)+27*60000;sfx('level');save();
+  [[6,8],[10,11],[14,14]].forEach(q=>fxBurst(q[0],q[1],44));toast('🎆 Happy New Year 2027! 🪙 27, cash and x2 income are yours.');
+}
+let nyShown=false;
+function tellNY(){
+  if(nyShown||!booted||!nyReady()||document.hidden||panel||leg||busy()||!helpSeen())return;nyShown=true;
+  confirmBox('🎆 Happy New Year 2027!','','COLLECT',takeNY);const e=$('confirm');e.querySelector('.no').textContent='Later';
+  const z=e.querySelector('.scr');z.innerHTML='<div class="devm"><b>Message from the developers</b><p>'+NYMSG+'</p><i>'+BYDEVS(DEVS)+'</i></div>'+nyList()+'<p>Collect it today. The gift is gone after midnight.</p>';__more(z);
+}
+setInterval(()=>{if(S)tellNY();},1000);
 function takeGift(){
   if(!giftReady())return;const k=giftStep();
   S.gift={day:dayNo(),n:k+1};toast('🎁 Day '+(k+1)+': '+givePrize(DAILY[k]));
@@ -560,7 +576,7 @@ function wheelPic(){
 const waitTxt=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min';};
 function giftPanel(){
   const k=giftStep(),on=giftReady(),sp=spinReady(),n=new Date(),mid=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;
-  return '<div class="card"><h2 class="gh">🎁 Daily gift</h2><p class="gp">Come back every day. The gifts get better for 7 days in a row.</p><div class="days">'
+  return (nyReady()?'<div class="card"><h2 class="gh">🎆 New Year gift</h2><p class="gp">From the developers, only today, 1 January 2027.</p>'+nyList()+'<button class="btn wide" data-a="ny">COLLECT</button></div>':'')+'<div class="card"><h2 class="gh">🎁 Daily gift</h2><p class="gp">Come back every day. The gifts get better for 7 days in a row.</p><div class="days">'
     +DAILY.map((q,i)=>'<div class="'+(i<k||(i===k&&!on)?'got':i===k?'now':'')+'"><small>DAY '+(i+1)+'</small><i>'+(i<k||(i===k&&!on)?'✅':q[0])+'</i><b>'+(q[0]==='💵'?fmt(cashPack(q[1])):q[0]==='🎁'?q[1]+' 🪙 + ⚡':q[1]+' chips')+'</b></div>').join('')+'</div>'
     +'<button class="btn wide'+(on?'':' off')+'" data-a="gift">'+(on?'COLLECT':'NEXT IN '+waitTxt(mid))+'</button></div>'
     +'<div class="card"><h2 class="gh">🎡 Lucky wheel</h2><p class="gp">One free spin every '+SPINH+' hours. Every field has the same chance.</p>'+wheelPic()
@@ -714,7 +730,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='mi'){
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
-  else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();}
+  else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();if(a==='ny')takeNY();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
   else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='gfx')setGfx({auto:'low',low:'high',high:'auto'}[gfx]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
@@ -1116,7 +1132,7 @@ function hud(){
   if(panel&&(hv.pt=(hv.pt||0)+1)%2===0&&!pressed())refreshPanel();
   {const n=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n).length,d=$('mDot');d.style.display=n?'block':'none';d.textContent=n;}
   if(S.spin.win>=0&&!spinning&&!busy())endSpin(); // vrtenje, prekinjeno z zaprtjem igre
-  {const g=(S.open?1:0)+(giftReady()?2:0)+(spinReady()?2:0);if(hv.gift!==g){hv.gift=g;$('gDot').style.display=g>1?'block':'none';$('gDot').textContent=g>>1;}}
+  {const g=(S.open?1:0)+(giftReady()?2:0)+(spinReady()?2:0)+(nyReady()?2:0);if(hv.gift!==g){hv.gift=g;$('gDot').style.display=g>1?'block':'none';$('gDot').textContent=g>>1;}}
   {const all=worldReady(),e=$('nextw');
   mdot(all);
   const t=all?'🌍 World '+(S.world+1)+'<br>💵 '+fmt(worldCost()):'';

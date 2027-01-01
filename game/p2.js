@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.7',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.8',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.8',m:"Happy New Year! A small gift is waiting for you in the game. Collect it before 1 January 2027 is over. We wish you a lucky 2027!",t:["New: a New Year gift from the developers with 27 chips, cash and 27 minutes of double income, only on 1 January 2027"]},
   {v:'3.0.7',m:"We heard you: the game was not smooth enough. We rebuilt how the casino is drawn, so your phone has far less work to do.",t:["Fixed: the game stuttered, above all when the casino was full or you moved the map", "Fixed: every update made the game stutter again until it found the right picture quality", "New: Graphics in Settings; choose Auto, Low or High"]},
   {v:'3.0.6',m:"You asked for more time to read what is new, so this screen now waits for you. Tap Play when you are ready!",t:["Fixed: the loading screen was too fast to read what is new; now it waits until you tap Play"]},
   {v:'3.0.5',m:"You decide how updates reach you: right away while you play, or quietly the next time you open the game.",t:["New: choose in Settings if the game tells you about an update right away or waits until you open it again"]},
@@ -184,7 +185,7 @@ const SPINH=4,dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.get
 function freshState(){
   return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,gar2:0,air:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
-    g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,gift:{day:0,n:0},spin:{at:0,win:-1},vipT:50,last:Date.now()};
+    g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,gift:{day:0,n:0},ny:0,spin:{at:0,win:-1},vipT:50,last:Date.now()};
 }
 function load(){
   S=freshState();
@@ -211,6 +212,7 @@ function load(){
     {const n=Date.now();S.boostReadyAt=Math.min(S.boostReadyAt,n+120000);MKT.forEach((m,i)=>{if(S.mk[i])S.mk[i]=Math.min(+S.mk[i]||0,n+m.min*60000);});}
     // dnevno darilo in kolo sreče; če je ura telefona prestavljena nazaj, čakanje ne traja dlje kot običajno
     S.vipT=clamp(+d.vipT||50,5,300);
+    S.ny=d.ny===1?1:0;
     if(d.gift)S.gift={day:Math.min(d.gift.day|0,dayNo()),n:Math.max(0,d.gift.n|0)};
     if(d.spin){S.spin={at:Math.min(+d.spin.at||0,Date.now()+SPINH*36e5),win:-1};const w=d.spin.win;if(Number.isInteger(w)&&w>=0&&w<8)S.spin.win=w;}
     if(d.away&&+d.away.m>0)S.away={m:Math.floor(+d.away.m),s:Math.max(0,+d.away.s||0)};
