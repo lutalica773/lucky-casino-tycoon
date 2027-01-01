@@ -1,13 +1,11 @@
 {
- "n": 8,
+ "n": 9,
  "live": {
-  "v": "3.0.7",
-  "sha": "4a1ef404d04276317f341bdb00e9a75a3d889f06",
-  "m": "We heard you: the game was not smooth enough. We rebuilt how the casino is drawn, so your phone has far less work to do.",
+  "v": "3.0.8",
+  "sha": "8495b00450b24581bd8b4501143d5b45ecdd2be6",
+  "m": "Happy New Year! A small gift is waiting for you in the game. Collect it before 1 January 2027 is over. We wish you a lucky 2027!",
   "t": [
-   "Fixed: the game stuttered, above all when the casino was full or you moved the map",
-   "Fixed: every update made the game stutter again until it found the right picture quality",
-   "New: Graphics in Settings; choose Auto, Low or High"
+   "New: a New Year gift from the developers with 27 chips, cash and 27 minutes of double income, only on 1 January 2027"
   ]
  },
  "next": null
