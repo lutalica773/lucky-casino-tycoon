@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.2',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.3',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.3',m:"Thank you for the report! You now build the garage first and then expand the parking lot around it.",t:["Fixed: the parking lot could be expanded before you built a garage", "Better: the garage is now a building of its own that you build in every world", "Fixed: cars could block the way into the parking lot for a few minutes"]},
   {v:'3.0.2',m:"Good catch by one of our players! The second garage now comes before the upgrades of the second parking lot.",t:["Fixed: the second parking lot could be upgraded before its garage was built"]},
   {v:'3.0.1',m:"Thank you for telling us so quickly! The game should run much smoother now, and every golden plane can be reached in every world.",t:["Fixed: the game stuttered, most of all near the airstrip", "Fixed: the airstrip stopped before its last level; now it has 10 levels in every world", "Better: slower phones now find the right picture quality faster"]},
   {v:'3.0',m:"Welcome to the VIP life! Guests now land beside your casino with a golden plane. The screen is much cleaner too: all buttons are in one menu.",t:["New: a VIP airstrip with 10 levels and 4 golden planes", "New: VIP guests land and bring cash to your casino", "New: one menu button for everything", "New: updates install by themselves, with the date announced first", "Fixed: the top row was too low on some phones"]},
@@ -319,11 +320,11 @@ function buyGlobal(k){
   const G=GLOBALS[k],l=S.g[k];if(l>=G.max)return false;const c=G.cost(l);if(S.money<c)return false;
   S.money-=c;S.g[k]++;sfx('up');addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
 }
-function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast('🅿 Parking expanded!');save();return true;}
+function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast(S.park===2?'🏢 Garage is open!':'🅿 Parking expanded!');save();return true;}
 function buyGar2(){if(!S.park2||S.gar2>=g2Max())return false;const c=gar2Cost(S.gar2);if(S.money<c)return false;S.money-=c;S.gar2++;sfx('build');addXp(4);fxBurst(1,32.2,40);toast(S.gar2===1?'🏢 Second garage is open!':'🏢 Second garage expanded!');save();return true;}
-// najprej garaža, šele nato višje stopnje drugega parkirišča
-const lot2Open=()=>!S.park2||S.gar2>0;
-function buyPark2(){if(S.park2>=p2Max()||!lot2Open())return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}
+// garaža ob prvem parkirišču: prva nadgradnja jo zgradi, naslednje širijo parkirišče
+const hasGar=()=>S.park>1;
+function buyPark2(){if(S.park2>=p2Max())return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}
 function getTasks(){
   const a=[];
   if(!S.open)return a;
@@ -511,7 +512,7 @@ function junction(c){
   else if(mv==='WT'||mv==='WR')d=onLane(c,LANE_W)?c.x-L-24.3:-1;
   else d=c.y<23?22.75-c.y-L:-1;
   if(c.res){ // sprosti, ko je zadnji del avta zunaj
-    if(mv==='EL'||mv==='WR'?c.y<23.4-L:mv==='OL'||mv==='ET'?c.x>23.6+L:c.x<20.4-L)c.res='',c.passed=true;
+    if(mv==='EL'||mv==='WR'?c.y<(c.v<.05?23.78:23.4)-L:mv==='OL'||mv==='ET'?c.x>23.6+L:c.x<20.4-L)c.res='',c.passed=true;
     return 99;
   }
   if(c.passed||d<-.3||d>2.5)return 99;
@@ -847,6 +848,7 @@ function spawnGuest(){
   }
   const used=new Set(guests.map(x=>x.spot));cars.forEach(c=>{if(c.spot>=0&&!c.left)used.add(c.spot);});
   g.spot=-1;for(let k=0;k<SPOT.length;k++)if(!used.has(k)){g.spot=k;break;}
+  if(g.spot<0&&!hasGar()){g.foot=true;S.piles[GATE]+=gateFee();guests.push(g);guestFromCar(g);return;} // polno, garaže še ni
   S.piles[GATE]+=gateFee();
   g.state='drive';guests.push(g);sendCar(g);
 }
@@ -899,7 +901,7 @@ function autoCollect(dt){
 }
 function clampCam(){
   const fy=H*0.52,w=screenToWorld(W/2,fy,0),s=softT>0?.15:1; // po prekinjenem sledenju se vrne mehko
-  let cx=clamp(w[0],w[1]<20?Math.max(-3,6-(20-w[1])*1.4):clamp(6-(w[1]-20)*.75,0,6),16),cy=clamp(w[1],6.5,30);
+  let cx=clamp(w[0],w[1]<20?Math.max(-3,6-(20-w[1])*1.4):clamp(6-(w[1]-20)*.75,0,6),w[1]<18?19.5:16+Math.max(0,20-w[1])*1.75),cy=clamp(w[1],6.5,30);
   cx=w[0]+(cx-w[0])*s;cy=w[1]+(cy-w[1])*s;
   if(cx!==w[0]||cy!==w[1]){const p=P(cx,cy,0);cam.x=W/2-p[0]*cam.z;cam.y=fy-p[1]*cam.z;}
 }

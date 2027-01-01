@@ -278,7 +278,7 @@ function labelArt(txt,x,y,size,col){
   ctx.fillStyle=col||'#fff';ctx.fillText(txt,x,y);
 }
 const SIGN={carousel:'SLOTS',food:'BAR',ferris:'POKER',shop:'PINBALL',drop:'ROULETTE',rest:'VIP LOUNGE',coaster:'JACKPOT',bumper:'BLACKJACK'};
-const airPix={},signPix=SLOTS.map(()=>({})),lotPix={},lot2Pix={},gar2Pix={};
+const airPix={},signPix=SLOTS.map(()=>({})),lotPix={},lot2Pix={},gar2Pix={},gar1Pix={};
 function upArrow(ax,ay){const yy=ay+Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();[[0,-10],[10,2],[4,2],[4,9],[-4,9],[-4,2],[-10,2]].forEach((v,k)=>k?ctx.lineTo(ax+v[0],yy+v[1]):ctx.moveTo(ax+v[0],yy+v[1]));ctx.closePath();ctx.fill();ctx.stroke();}
 function drawOverlays(){
   SLOTS.forEach((sl,i)=>{
@@ -302,7 +302,10 @@ function drawOverlays(){
     ctx.fillStyle='#8fe8f4';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText('P  Lv '+S.park,lp[0],lp[1]+1);
     });
-    if(S.park<PARKMAX&&S.money>=parkCost(S.park)){const bo=Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(lp[0]+50,lp[1]-8+bo);ctx.lineTo(lp[0]+60,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+4+bo);ctx.lineTo(lp[0]+40,lp[1]+4+bo);ctx.closePath();ctx.fill();ctx.stroke();}
+    if(hasGar()&&S.park<PARKMAX&&S.money>=parkCost(S.park)){const bo=Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(lp[0]+50,lp[1]-8+bo);ctx.lineTo(lp[0]+60,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+4+bo);ctx.lineTo(lp[0]+40,lp[1]+4+bo);ctx.closePath();ctx.fill();ctx.stroke();}
+    if(S.open&&!hasGar()){const g=P(22,10,.1),t='GARAGE  💵 '+fmt(parkCost(1));
+      cached(gar1Pix,t,g[0]-77,g[1]-17,g[0]+77,g[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(g[0]-74,g[1]-13,148,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,g[0],g[1]+1);});
+      if(S.money>=parkCost(1))upArrow(g[0]+88,g[1]);}
     if(S.open){const a=S.air?P(-.65,10.7,2.75):P(AIR.x,7,.1),t=S.air?'✈️ Lv '+S.air:'VIP AIRSTRIP  💵 '+fmt(airCost(0)),h=S.air?38:92;
       cached(airPix,t,a[0]-h-3,a[1]-17,a[0]+h+3,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-h,a[1]-13,h*2,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});
       if(S.air<airMax()&&S.money>=airCost(S.air))upArrow(a[0]+h+14,a[1]);}
@@ -312,7 +315,7 @@ function drawOverlays(){
     ctx.fillStyle='rgba(20,30,50,.85)';rr(b2[0]-h2,b2[1]-13,h2*2,26,13);ctx.fill();ctx.strokeStyle=S.park2?'#5ad6e8':'#ffc400';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle=S.park2?'#8fe8f4':'#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t2,b2[0],b2[1]+1);
     });
-    if(S.park2<p2Max()&&lot2Open()&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
+    if(S.park2<p2Max()&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
     if(S.park2){ // napis druge garaže
       const g2=S.gar2?P(.2,32.2,2.15):P(.2,32.2,.1),t3=S.gar2?'Lv '+S.gar2:'GARAGE  💵 '+fmt(gar2Cost(0)),h3=S.gar2?28:74;
       cached(gar2Pix,t3,g2[0]-h3-3,g2[1]-17,g2[0]+h3+3,g2[1]+17,()=>{
@@ -449,7 +452,7 @@ function render(){
   let n=0;const put=(k,ver,x,y,l,t,r,b,f)=>{const c=pixOf(n++);add(k,()=>fixed(c,ver,x,y,l,t,r,b,f));};
   TREES.concat(STREET_TREES).forEach(t=>{if(t.x>=2||t.y>22)put(t.x+t.y,w,t.x,t.y,-24,-58,26,12,()=>drawTree(t));});
   PROPS.forEach(o=>o.k==='statue'?put(o.x+o.y,1,o.x,o.y,-48,-115,52,28,()=>drawProp(o)):put(o.x+o.y,1,o.x,o.y,-30,-54,34,20,()=>drawProp(o)));
-  put(29,1,GAR.x1,GAR.y1,-190,-185,130,50,drawGarage);
+  {const c=pixOf(n++);if(hasGar())add(29,()=>fixed(c,1,GAR.x1,GAR.y1,-190,-185,130,50,drawGarage));}
 // levi steber je za gosti, ki gredo skozi vhod, desni steber in napis pa pred njimi
   put(30.1,1,8.3,21.4,-34,-100,40,34,()=>gatePost(8.3));put(33,1,11.2,21.4,-34,-100,40,34,()=>gatePost(11.2));
   const g2=Math.floor(clock*4)&1;[0,1].forEach(k=>{const c=pixOf(n++);if(k===g2)add(33.05,()=>fixed(c,1,10,21.4,-100,-190,90,50,drawGate));});
@@ -490,7 +493,7 @@ function handleTap(px,py){
     for(const pd of getPads()){if(pd.kind==='gate'&&w[0]>=pd.x-1&&w[0]<=pd.x+pd.w+1&&w[1]>=pd.y-1&&w[1]<=pd.y+pd.d+1){if(!completePad(pd))toast('Need 💵 '+fmt(pd.price-pd.paid));save();return;}}
     for(let i=0;i<SLOTS.length;i++){const sl=SLOTS[i];
       if(w[0]>=sl.x&&w[0]<=sl.x+4&&w[1]>=sl.y&&w[1]<=sl.y+4){tapSlot(i);return;}}
-    if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=LOT.y0&&w[1]<=LOT.y1)||(S.open&&(inLot2(w[0],w[1])||(S.park2&&w[0]>-2.6&&w[0]<3&&w[1]>28.9&&w[1]<34.4)))){openPanel({t:'park'});return;}
+    if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=GAR.y0&&w[1]<=LOT.y1)||(S.open&&(inLot2(w[0],w[1])||(S.park2&&w[0]>-2.6&&w[0]<3&&w[1]>28.9&&w[1]<34.4)))){openPanel({t:'park'});return;}
   }
 }
 function tapSlot(i){
@@ -511,7 +514,7 @@ function missions(){
   [25,100,300,1000,3000].forEach((n,k)=>L.push({id:'serv'+n,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:5+k*5}));
   // po zadnji nalogi se nadaljuje vsakih 2000 gostov, da žetonov nikoli ne zmanjka
   for(let n=5000;;n+=2000){const id='serv'+n;if(S.claimed[id])continue;if(S.claimed.serv3000)L.push({id:id,t:'Busy Floor',d:'Serve '+n+' customers.',n:n,v:S.serv,r:15});break;}
-  for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
+  for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:k===2?'Build the garage at the parking lot.':'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
   [1,3,6,9].forEach((k,q)=>k<=p2Max()&&L.push({id:'lot2'+k,t:'Across the Street',d:k===1?'Build the second parking lot.':'Upgrade the second parking lot to level '+k+'.',n:k,v:S.park2,r:10+q*8}));
   [1,3,5].forEach((k,q)=>k<=g2Max()&&L.push({id:'gar2'+k,t:'Second Garage',d:k===1?'Build the garage at the second parking lot.':'Upgrade the second garage to level '+k+'.',n:k,v:S.gar2,r:15+q*10}));
   [1,3,6,9].forEach((k,q)=>k<=airMax()&&L.push({id:'air'+k,t:'VIP Airstrip',d:k===1?'Build the VIP airstrip.':'Upgrade the VIP airstrip to level '+k+'.',n:k,v:S.air,r:12+q*8}));
@@ -608,8 +611,8 @@ function refreshPanel(){
      +'<div class="ring" style="border-color:#d8404a"><small>CARS</small><b>'+guests.filter(g=>g.state!=='wait'&&!g.foot).length+'</b></div>'
      +'<div class="ring" style="border-color:#3a78b0"><small>GARAGE</small><b>'+ug+'</b></div></div>'
      +'<div class="lb"><i style="width:'+Math.max(8,S.park/PARKMAX*100)+'%"></i><span>Level '+S.park+'</span><span>Level '+PARKMAX+'</span></div></div>';
-    h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>'+(roomCap()<=parkCap()&&!mx?'Build more rooms first to use more parking.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>'
-     +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+p2Max()+')':'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+(lot2Open()?'+2 spots and +3 guests, on top of all other limits.':'Build the second garage first, then you can upgrade this lot.'))+'</span></div>'+(m2?'<button class="btn off">MAX</button>':!lot2Open()?'<button class="btn off" aria-label="Locked">🔒</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
+    h+='<div class="card"><div class="row"><div class="ri">'+(hasGar()?'🚗':'🏢')+'</div><div class="rt"><b>'+(hasGar()?'Expand parking':'Build a garage')+'</b><span>'+(!hasGar()?'+8 guests. Cars that find no spot in the lot park here. Then you can expand the parking.':roomCap()<=parkCap()&&!mx?'+8 guests. Your casino is still small, so they come when it has more games.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park',hasGar()?'UPGRADE':'BUILD'))+'</div></div>'
+     +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+p2Max()+')':'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
     if(l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+g2Max()+')':'Build a second garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
   }else if(panel.t==='air'){
     const l=S.air,k=jetOf(Math.max(1,l)),mx=l>=airMax(),nx=JETS[k+1];t='VIP AIRSTRIP';
@@ -935,7 +938,7 @@ const TUT=[
   {ic:'🏠',t:'Rooms',d:'A list of all rooms and the level that opens them.',el:'#bFl',menu:1,all:1},
   {ic:'⚡',t:'Double income',d:'Tap this for 30 seconds of double income. Then it needs time to recharge.',el:'#boost',menu:1,all:1},
   {ic:'🛎️',t:'Services',d:'Raise the ticket price so guests pay more at the entrance.',el:'#mgr',menu:1,all:1},
-  {ic:'🅿️',t:'Parking',d:'More parking means more guests. Tap the lot to expand it. Later you can build a second one across the street.',at:()=>[(LOT.x0+LOT.x1)/2,(LOT.y0+LOT.y1)/2,.2,150],all:1},
+  {ic:'🅿️',t:'Parking',d:'More parking means more guests. Build the garage, then expand the lot. Later you can build a second one across the street.',at:()=>[(LOT.x0+LOT.x1)/2,(LOT.y0+LOT.y1)/2,.2,150],all:1},
   {ic:'✈️',t:'VIP airstrip',d:'Build a runway later. VIPs land in golden planes and bring cash.',el:'#bAir',menu:1,all:1},
   {ic:'⚙️',t:'Settings',d:'Sound, reminders and this tutorial are here.',el:'#bSet',menu:1,all:1},
   {ic:'🏆',t:'You are ready!',d:'Drag to look around and pinch to zoom. Build all rooms, upgrade them to the top and move on to the next world. Good luck!',b:'Play',cam:()=>[CAM0[0],CAM0[1],0],all:1}
