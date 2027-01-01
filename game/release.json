@@ -1,13 +1,11 @@
 {
- "n": 2,
+ "n": 3,
  "live": {
-  "v": "3.0.1",
-  "sha": "605a7864e54d4fa99f5cfa9e4eb60fc1606ee0b4",
-  "m": "Thank you for telling us so quickly! The game should run much smoother now, and every golden plane can be reached in every world.",
+  "v": "3.0.2",
+  "sha": "75db15af880d7cc3d74806977df42c583260ceaa",
+  "m": "Good catch by one of our players! The second garage now comes before the upgrades of the second parking lot.",
   "t": [
-   "Fixed: the game stuttered, most of all near the airstrip",
-   "Fixed: the airstrip stopped before its last level; now it has 10 levels in every world",
-   "Better: slower phones now find the right picture quality faster"
+   "Fixed: the second parking lot could be upgraded before its garage was built"
   ]
  },
  "next": null
