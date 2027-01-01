@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.10',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.11',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.11',m:"Looking for gift codes? You get them on our Discord server. The game now shows you step by step how it works.",t:["New: a short guide in the game on how to get gift codes", "Better: the Discord button now has the Discord logo"]},
   {v:'3.0.10',m:"We now have a Discord server! Join us there for new gift codes, news and a chat with other players.",t:["New: a Discord button next to the gift codes, under Menu and Rewards"]},
   {v:'3.0.9',m:"You can now redeem gift codes. We will share new codes with you from time to time, so keep an eye out for them!",t:["New: redeem gift codes under Menu and Rewards", "New: the app can tell you about gifts and events; for this, install the newest app over the one you have"]},
   {v:'3.0.8',m:"Happy New Year! A small gift is waiting for you in the game. Collect it before 1 January 2027 is over. We wish you a lucky 2027!",t:["New: a New Year gift from the developers with 27 chips, cash and 27 minutes of double income, only on 1 January 2027"]},
