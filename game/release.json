@@ -1,11 +1,12 @@
 {
- "n": 9,
+ "n": 10,
  "live": {
-  "v": "3.0.8",
-  "sha": "8495b00450b24581bd8b4501143d5b45ecdd2be6",
-  "m": "Happy New Year! A small gift is waiting for you in the game. Collect it before 1 January 2027 is over. We wish you a lucky 2027!",
+  "v": "3.0.9",
+  "sha": "d65634d0b372dd329d235c2d33e0d1ea65b73ab1",
+  "m": "You can now redeem gift codes. We will share new codes with you from time to time, so keep an eye out for them!",
   "t": [
-   "New: a New Year gift from the developers with 27 chips, cash and 27 minutes of double income, only on 1 January 2027"
+   "New: redeem gift codes under Menu and Rewards",
+   "New: the app can tell you about gifts and events; for this, install the newest app over the one you have"
   ]
  },
  "next": null
