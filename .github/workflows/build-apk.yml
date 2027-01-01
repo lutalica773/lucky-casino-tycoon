@@ -32,4 +32,10 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest android/LuckyCasinoTycoon.apk --title "Lucky Casino Tycoon APK" --notes "Latest APK build"
+          # GitHub sometimes refuses the new release right after the old one is deleted, so try again
+          for i in 1 2 3 4 5 6; do
+            gh release create latest android/LuckyCasinoTycoon.apk --title "Lucky Casino Tycoon APK" --notes "Latest APK build" && exit 0
+            sleep 10
+            gh release delete latest -y --cleanup-tag || true
+          done
+          exit 1
