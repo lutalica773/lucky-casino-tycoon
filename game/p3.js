@@ -554,6 +554,40 @@ function tellNY(){
   const z=e.querySelector('.scr');z.innerHTML='<div class="devm"><b>Message from the developers</b><p>'+NYMSG+'</p><i>'+BYDEVS(DEVS)+'</i></div>'+nyList()+'<p>Collect it today. The gift is gone after midnight.</p>';__more(z);
 }
 setInterval(()=>{if(S)tellNY();},1000);
+// kode z darili: game/codes.json vsebuje le zgoščene vrednosti, zato kode v javnem repozitoriju ni mogoče prebrati
+const CODEKEY='parkTycoon_codes',codeClean=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,24);
+const codesUsed=()=>{try{const a=JSON.parse(localStorage.getItem(CODEKEY));return Array.isArray(a)?a:[];}catch(e){return [];}};
+async function codeHash(c){
+  const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(c),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('lucky-casino-tycoon'),iterations:150000},k,128);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+// vrne besedilo nagrade ali vrže sporočilo za igralca
+async function redeem(txt){
+  const c=codeClean(txt);if(c.length<4)throw 'Type the whole code.';
+  let q,h;try{q=await newest('codes.json');h=await codeHash(c);}catch(e){throw 'No connection. Check your internet and try again.';}
+  const o=(Array.isArray(q.codes)?q.codes:[]).find(x=>x&&x.h===h);
+  if(!o)throw 'This code does not exist. Check the spelling.';
+  const used=codesUsed();if(used.includes(h))throw 'You have already used this code.';
+  if(!(Date.parse(o.until)>Date.now()))throw 'This code is no longer valid.';
+  try{localStorage.setItem(CODEKEY,JSON.stringify(used.concat(h)));}catch(e){throw 'Your phone could not save the code. Free up some space and try again.';}
+  const n=(x,m)=>clamp(Math.floor(+x)||0,0,m),ch=n(o.chips,500),mi=n(o.cash,480),bo=n(o.boost,240),t=[];
+  if(ch){S.chips+=ch;t.push('🪙 '+ch);}
+  if(mi){const m=cashPack(mi);S.money+=m;t.push('💵 '+fmt(m));}
+  if(bo){S.boostUntil=Math.max(Date.now(),S.boostUntil)+bo*60000;t.push('⚡ x2 for '+bo+' min');}
+  sfx('level');save();return t.join('  ');
+}
+function codeBox(){
+  closePanel();confirmBox('🎟️ Redeem a code','','REDEEM',()=>{});
+  const e=$('confirm'),y=e.querySelector('.yes'),z=e.querySelector('.scr');e.querySelector('.no').textContent='Close';
+  z.innerHTML='<p>We share gift codes with our players. Each code works once.</p><input id="codeIn" type="text" maxlength="30" placeholder="YOUR CODE" aria-label="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="codeMsg" role="status"></p>';
+  const i=$('codeIn'),m=$('codeMsg');let wait=false;
+  y.onclick=()=>{
+    if(wait)return;wait=true;y.textContent='...';m.className='';m.textContent='';
+    redeem(i.value).then(t=>{i.value='';i.blur();m.className='good';m.textContent='You got '+t;fxBurst(10,11,50);},x=>{m.className='bad';m.textContent=typeof x==='string'?x:'Something went wrong. Try again.';}).then(()=>{wait=false;y.textContent='REDEEM';});
+  };
+  i.onkeydown=k=>{if(k.key==='Enter')y.onclick();};
+}
 function takeGift(){
   if(!giftReady())return;const k=giftStep();
   S.gift={day:dayNo(),n:k+1};toast('🎁 Day '+(k+1)+': '+givePrize(DAILY[k]));
@@ -580,7 +614,8 @@ function giftPanel(){
     +DAILY.map((q,i)=>'<div class="'+(i<k||(i===k&&!on)?'got':i===k?'now':'')+'"><small>DAY '+(i+1)+'</small><i>'+(i<k||(i===k&&!on)?'✅':q[0])+'</i><b>'+(q[0]==='💵'?fmt(cashPack(q[1])):q[0]==='🎁'?q[1]+' 🪙 + ⚡':q[1]+' chips')+'</b></div>').join('')+'</div>'
     +'<button class="btn wide'+(on?'':' off')+'" data-a="gift">'+(on?'COLLECT':'NEXT IN '+waitTxt(mid))+'</button></div>'
     +'<div class="card"><h2 class="gh">🎡 Lucky wheel</h2><p class="gp">One free spin every '+SPINH+' hours. Every field has the same chance.</p>'+wheelPic()
-    +'<button class="btn wide'+(sp?'':' off')+'" data-a="spin">'+(spinning?'GOOD LUCK!':sp?'SPIN':'NEXT IN '+waitTxt(S.spin.at-Date.now()))+'</button></div>';
+    +'<button class="btn wide'+(sp?'':' off')+'" data-a="spin">'+(spinning?'GOOD LUCK!':sp?'SPIN':'NEXT IN '+waitTxt(S.spin.at-Date.now()))+'</button></div>'
+    +'<div class="card"><h2 class="gh">🎟️ Redeem a code</h2><p class="gp">Got a gift code from the developers? Use it here.</p><button class="btn wide" data-a="code">ENTER CODE</button></div>';
 }
 function buyShop(k){
   const o=SHOP[k];if(!o)return;
@@ -730,7 +765,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='mi'){
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
-  else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();if(a==='ny')takeNY();}
+  else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();if(a==='ny')takeNY();if(a==='code'){codeBox();return;}}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
   else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='gfx')setGfx({auto:'low',low:'high',high:'auto'}[gfx]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
@@ -1050,17 +1085,19 @@ window.__back=()=>{
 // ---------- posodobitve (samo v aplikaciji) ----------
 // Nameščajo se same na loading zaslonu in v ozadju; med igranjem le, če igralec izbere takojšnje obvestilo in potrdi. release.json pove, katera različica velja (live)
 // in katera pride (next) ob času at; sha je commit z deli igre, zato delo na veji main igralcev ne doseže pred časom.
-const VERREF=['main','refs/heads/main','HEAD'],REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/',RELAPI='https://api.github.com/repos/lutalica773/lucky-casino-tycoon/contents/game/release.json?ref=main';
+const VERREF=['main','refs/heads/main','HEAD'],REPORAW='https://raw.githubusercontent.com/lutalica773/lucky-casino-tycoon/',RELAPI='https://api.github.com/repos/lutalica773/lucky-casino-tycoon/contents/game/';
 const upd={next:null,ready:null,asked:'',t:-1e9},mono=()=>performance.now(); // mono: prestavljena ura telefona ne ustavi preverjanja
 const newer=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let k=0;k<3;k++){const d=(x[k]|0)-(y[k]|0);if(d)return d>0;}return false;};
 const goodRel=q=>!!q&&/^\d+(\.\d+){1,2}$/.test(q.v)&&/^[0-9a-f]{40}$/.test(q.sha);
 const relAt=q=>{const t=q&&/^\d+(\.\d+){1,2}$/.test(q.v)?Date.parse(q.at):NaN;return isNaN(t)?0:t;};
 const askRel=(u,o)=>fetch(u,Object.assign({cache:'no-store'},o)).then(q=>{if(!q.ok)throw 0;return q.json();});
 // raw.githubusercontent.com vsak naslov do 5 minut vrača iz predpomnilnika, API pa ima omejitev na uro: vpraša vse in vzame najnovejše
+const newest=f=>Promise.all(VERREF.map(r=>askRel(REPORAW+r+'/game/'+f)).concat(askRel(RELAPI+f+'?ref=main',{headers:{Accept:'application/vnd.github.raw+json'}})).map(p=>Promise.race([p,new Promise((a,b)=>setTimeout(b,12000))]).catch(()=>null))).then(L=>{
+  let best=null;L.forEach(q=>{if(q&&typeof q==='object'&&(!best||(q.n|0)>(best.n|0)))best=q;});if(!best)throw 0;return best;
+});
 function getRel(){
   upd.t=mono();
-  return Promise.all(VERREF.map(r=>askRel(REPORAW+r+'/game/release.json')).concat(askRel(RELAPI,{headers:{Accept:'application/vnd.github.raw+json'}})).map(p=>p.catch(()=>null))).then(L=>{
-    let best=null;L.forEach(q=>{if(q&&typeof q==='object'&&(!best||(q.n|0)>(best.n|0)))best=q;});if(!best)throw 0;
+  return newest('release.json').then(best=>{
     const now=Date.now(),nx=best.next,at=relAt(nx);let rel=goodRel(best.live)?best.live:null;
     if(at&&now>=at&&goodRel(nx)&&(!rel||newer(nx.v,rel.v)))rel=nx;
     upd.next=at&&now<at&&newer(nx.v,VERSION)?{v:nx.v,at:at,m:String(nx.m||'').slice(0,300)}:null;

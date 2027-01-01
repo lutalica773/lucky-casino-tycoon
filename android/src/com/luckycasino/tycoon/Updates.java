@@ -55,11 +55,13 @@ final class Updates {
 
   // cas izida v obliki 2027-01-08T17:00:00Z (UTC); 0 = ni napovedi
   static long at(JSONObject r) {
-    if (r == null || !r.optString("v").matches(VERSION)) return 0;
+    return r == null || !r.optString("v").matches(VERSION) ? 0 : time(r.optString("at"));
+  }
+  static long time(String s) {
     try {
       SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
       f.setTimeZone(TimeZone.getTimeZone("UTC"));
-      return f.parse(r.optString("at")).getTime();
+      return f.parse(s).getTime();
     } catch (Exception e) { return 0; }
   }
 

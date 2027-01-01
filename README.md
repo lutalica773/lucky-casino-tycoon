@@ -50,6 +50,12 @@ Players get only what `game/release.json` points to. Pushing other files changes
    - announced: `"next": {"v": "3.1", "sha": "...", "at": "2027-01-08T17:00:00Z", "m": "...", "t": ["New: ..."]}`. `at` is UTC. The date can be announced before `sha` is known; add `sha` before the date.
    - at once: put it into `"live"` and set `"next": null`.
 
+### Messages to players
+Add `"push": {"id": "easter27", "title": "...", "text": "...", "until": "2027-04-05T20:00:00Z"}` next to `live` in `game/release.json` and raise `n` by 1. Phones with app 3.0.9 or newer and reminders turned on show each `id` once, within a few hours and only between 9:00 and 21:00.
+
+### Gift codes
+`python3 tools/new_code.py CODE --until 2027-01-31T22:59:59Z --chips 20 --cash 15 --boost 10`, then push `game/codes.json`. Only a hash of the code is stored. No game update is needed.
+
 Changes in `android/` need a new upload to Google Play.
 
 ### Google Play bundle

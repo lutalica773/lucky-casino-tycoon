@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.8',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.9',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.9',m:"You can now redeem gift codes. We will share new codes with you from time to time, so keep an eye out for them!",t:["New: redeem gift codes under Menu and Rewards", "New: the app can tell you about gifts and events; for this, install the newest app over the one you have"]},
   {v:'3.0.8',m:"Happy New Year! A small gift is waiting for you in the game. Collect it before 1 January 2027 is over. We wish you a lucky 2027!",t:["New: a New Year gift from the developers with 27 chips, cash and 27 minutes of double income, only on 1 January 2027"]},
   {v:'3.0.7',m:"We heard you: the game was not smooth enough. We rebuilt how the casino is drawn, so your phone has far less work to do.",t:["Fixed: the game stuttered, above all when the casino was full or you moved the map", "Fixed: every update made the game stutter again until it found the right picture quality", "New: Graphics in Settings; choose Auto, Low or High"]},
   {v:'3.0.6',m:"You asked for more time to read what is new, so this screen now waits for you. Tap Play when you are ready!",t:["Fixed: the loading screen was too fast to read what is new; now it waits until you tap Play"]},

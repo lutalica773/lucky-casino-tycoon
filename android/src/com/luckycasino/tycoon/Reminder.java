@@ -32,7 +32,7 @@ public class Reminder extends BroadcastReceiver {
   };
 
   // Nova razlicica se v ozadju prenese sama; obvestilo jo napove in pove, ko je pripravljena (enkrat na razlicico).
-  static final int CHECK = 100, NEWS_ID = 2;
+  static final int CHECK = 100, NEWS_ID = 2, PUSH_ID = 3;
   static String find(String text, String regex) {
     java.util.regex.Matcher m = java.util.regex.Pattern.compile(regex).matcher(text);
     return m.find() ? m.group(1) : "";
@@ -48,9 +48,10 @@ public class Reminder extends BroadcastReceiver {
   }
 
   // enkratno obvestilo; key loci napoved od izida
-  static boolean tell(Context c, String key, String id, String title, String text) {
+  static boolean tell(Context c, String key, String id, String title, String text) { return tell(c, key, id, title, text, NEWS_ID); }
+  static boolean tell(Context c, String key, String id, String title, String text, int note) {
     SharedPreferences p = c.getSharedPreferences("app", Context.MODE_PRIVATE);
-    if (!enabled(c) || id.equals(p.getString(key, "")) || !post(c, NEWS_ID, title, text)) return false;
+    if (!enabled(c) || id.equals(p.getString(key, "")) || !post(c, note, title, text)) return false;
     p.edit().putString(key, id).apply();
     return true;
   }
@@ -62,6 +63,14 @@ public class Reminder extends BroadcastReceiver {
     return tell(c, "soon", v + "|" + t, "Update " + v + " is coming", "It comes out on " + when + " and installs by itself.");
   }
 
+  // Sporocilo razvijalcev iz release.json: push = {id, title, text, until}; vsak id se pokaze enkrat in samo do casa until (UTC).
+  static boolean message(Context c, org.json.JSONObject q, long now) {
+    if (q == null || now >= Updates.time(q.optString("until"))) return false;
+    String id = q.optString("id"), title = q.optString("title"), text = q.optString("text");
+    if (id.isEmpty() || title.isEmpty() || text.isEmpty()) return false;
+    return tell(c, "push", id, title.substring(0, Math.min(80, title.length())), text.substring(0, Math.min(300, text.length())), PUSH_ID);
+  }
+
   static class Check extends Thread {
     final Context c; final PendingResult r;
     Check(Context c, PendingResult r) { this.c = c; this.r = r; }
@@ -69,6 +78,7 @@ public class Reminder extends BroadcastReceiver {
       try {
         long now = System.currentTimeMillis();
         org.json.JSONObject all = Updates.fetch();
+        if (all != null) message(c, all.optJSONObject("push"), now);
         String v = Updates.install(c, Updates.due(all, now));
         if (!v.isEmpty()) tell(c, "told", v, "Update " + v + " is ready!", "It is already installed. Open the game to see what is new.");
         else if (all != null) announce(c, all.optJSONObject("next"), Updates.versionOf(MainActivity.readGame(c)), now);
