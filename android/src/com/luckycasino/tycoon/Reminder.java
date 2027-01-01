@@ -10,7 +10,7 @@ import java.util.TimeZone;
 public class Reminder extends BroadcastReceiver {
   static final String CHANNEL = "news";
   static final long HOUR = 3600000L;
-  // ure po izhodu; po 2 urah odsotnosti legendarni avto res pride takoj, po 8 urah casino res neha sluziti
+  // ure po izhodu; po 2 urah odsotnosti legendarni avto res pride takoj, po 8 urah casino res neha sluziti, po vec kot enem dnevu res zmanjka elektrike
   static final int[] AFTER = {1, 3, 8, 26, 50, 74};
   static final String[][][] TEXT = {
     {{"Your casino is making money", "The vault is filling up. Come back and put your cash to work!"},
@@ -22,9 +22,8 @@ public class Reminder extends BroadcastReceiver {
     {{"Your vault is full", "Your casino has stopped earning. Come back to get the cash flowing again."},
      {"You are missing out on extra income", "8 hours of earnings are waiting. Nothing more is added until you return."},
      {"The cash is piling up", "Your vault can't hold any more. Time to collect and upgrade."}},
-    {{"A big opportunity is slipping away", "Your cash could already be a new upgrade. Put it to work!"},
-     {"The high rollers are asking for you", "Your casino is waiting, and so is your cash."},
-     {"One upgrade could change everything", "Your earnings are ready to spend."}},
+    {{"Your casino has lost power!", "The guests are in the dark. Come and help bring the lights back!"},
+     {"The power is out!", "Nothing works without electricity. Find the fuses and a reward is yours."}},
     {{"Your rivals are not sleeping", "Collect your cash and upgrade before they catch up."},
      {"Your guests are asking where the boss is", "The vault is full. Collect it and get the casino earning again."}},
     {{"Your casino misses its boss", "The vault is full and a legendary car is on its way."},

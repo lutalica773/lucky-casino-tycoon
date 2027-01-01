@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.11',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.1',m:"Something is always going on in the casino now! Watch out for robbers, look after famous guests and bring the lights back when the power goes out. Good luck!",t:["New: the Great Robbery; hire a security team, tap the robbers and stop their van", "New: a Star in Town; give a famous guest what they want and earn double income", "New: Power Cut; find the five fuses with your flashlight", "New: a safe in the casino, where your cash is kept"]},
   {v:'3.0.11',m:"Looking for gift codes? You get them on our Discord server. The game now shows you step by step how it works.",t:["New: a short guide in the game on how to get gift codes", "Better: the Discord button now has the Discord logo"]},
   {v:'3.0.10',m:"We now have a Discord server! Join us there for new gift codes, news and a chat with other players.",t:["New: a Discord button next to the gift codes, under Menu and Rewards"]},
   {v:'3.0.9',m:"You can now redeem gift codes. We will share new codes with you from time to time, so keep an eye out for them!",t:["New: redeem gift codes under Menu and Rewards", "New: the app can tell you about gifts and events; for this, install the newest app over the one you have"]},
@@ -81,6 +82,8 @@ const SFX={
   up:t=>[523,659,784].forEach((f,k)=>note(fxBus,f,t+k*.065,.16,.24,'triangle')),
   coin:t=>{note(fxBus,988,t,.09,.2,'square');note(fxBus,1319,t+.08,.3,.16,'square');},
   build:t=>{note(fxBus,130,t,.16,.45,'sine',62);[392,523,659,1047].forEach((f,k)=>note(fxBus,f,t+.1+k*.08,.24,.22,'triangle'));},
+  siren:t=>[0,1,2].forEach(k=>{note(fxBus,620,t+k*.36,.2,.1,'sawtooth',900);note(fxBus,900,t+k*.36+.18,.2,.1,'sawtooth',620);}),
+  down:t=>{note(fxBus,420,t,1.1,.3,'sawtooth',45);note(fxBus,210,t+.05,1.2,.25,'triangle',30);},
   leg:t=>[659,880,1175,880,1175,1568].forEach((f,k)=>note(fxBus,f,t+k*.1,.16,.2,'triangle')),
   level:t=>[523,659,784,1047,1319].forEach((f,k)=>{note(fxBus,f,t+k*.09,.34,.22,'triangle');note(fxBus,f*2,t+k*.09,.18,.05,'sine');})
 };
@@ -188,7 +191,7 @@ const SPINH=4,dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.get
 function freshState(){
   return {chips:5,serv:0,claimed:{},mk:{},mkSel:0,park:1,park2:0,gar2:0,air:0,world:1,money:500,open:false,gatePaid:0,level:1,xp:0,
     slots:SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0})),piles:new Array(SLOTS.length+1).fill(0),
-    g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,gift:{day:0,n:0},ny:0,spin:{at:0,win:-1},vipT:50,last:Date.now()};
+    g:{staff:0,ticket:0},legs:{},legLast:'',legT:75,boostUntil:0,boostReadyAt:0,away:null,gift:{day:0,n:0},ny:0,evT:150,evN:0,evNext:'',spin:{at:0,win:-1},vipT:50,last:Date.now()};
 }
 function load(){
   S=freshState();
@@ -216,6 +219,7 @@ function load(){
     // dnevno darilo in kolo sreče; če je ura telefona prestavljena nazaj, čakanje ne traja dlje kot običajno
     S.vipT=clamp(+d.vipT||50,5,300);
     S.ny=d.ny===1?1:0;
+    S.evT=clamp(d.evT===undefined?150:+d.evT||0,45,1500);S.evN=Math.max(0,d.evN|0);S.evNext=d.evNext==='dark'?'dark':'';
     if(d.gift)S.gift={day:Math.min(d.gift.day|0,dayNo()),n:Math.max(0,d.gift.n|0)};
     if(d.spin){S.spin={at:Math.min(+d.spin.at||0,Date.now()+SPINH*36e5),win:-1};const w=d.spin.win;if(Number.isInteger(w)&&w>=0&&w<8)S.spin.win=w;}
     if(d.away&&+d.away.m>0)S.away={m:Math.floor(+d.away.m),s:Math.max(0,+d.away.s||0)};
@@ -224,6 +228,7 @@ function load(){
 }
 // zaslužek, ko igra ne teče (zaprta ali v ozadju): največ 8 ur, 15 % polne zasedenosti (med igranjem je približno 25 %)
 function awayEarn(secs){
+  if(secs>86400){S.evNext='dark';S.evT=6;} // po enem dnevu v casinu res zmanjka elektrike, kot pove obvestilo
   if(secs>7200)S.legT=Math.min(S.legT,12); // po daljši odsotnosti legendarni avto pride takoj, kot obljubi obvestilo
   if(!(secs>60)||!S.open)return;
   const gone=secs,now=Date.now();secs=Math.min(secs,VAULT*3600);
@@ -535,9 +540,9 @@ function junction(c){
   // na parkirišče le, če je v dovozu prostor in ga ne zapira avto, ki zapelje vzvratno
   const full=into&&(laneFull(c)||(hold&&spotCenter(hold.spot)[1]+2.4>20.4)||cars.some(o=>o!==c&&(o.res==='EL'||o.res==='WR'||(moving(o)&&o.x>IN_X-.5&&o.x<IN_X+.6&&o.y>19.8&&o.y<23.6&&o.v<1.5))));
   c.full=full;
-  const no=full||cars.some(o=>o!==c&&((o.res&&CROSS[mv].includes(o.res))||(o.no&&!o.res&&!o.passed&&!o.full&&o.no<c.no&&CROSS[mv].includes(o.mv))));
+  const no=full||cars.some(o=>o!==c&&((o.res&&CROSS[mv].includes(o.res))||(o.no&&!o.res&&!o.passed&&!o.full&&o.no<c.no&&!(evRoad()&&o.mv[0]==='O')&&CROSS[mv].includes(o.mv))));
   c.mv=mv;
-  if(no)return Math.max(0,d);
+  if(no||mv[0]==='O'&&evRoad())return Math.max(0,d);
   c.res=mv;return 99;
 }
 // ----- drugo parkirišče: uvoz in izvoz z bližnjega pasu, med vrstama enosmerna pot -----
@@ -567,6 +572,7 @@ const clear2=x=>!cars.some(o=>{if(!moving(o)||o.y<28.4||o.x>OUT2+.5)return false
 function merge2(c){
   const d=c.y-carLen(c)/2-28.3;
   if(d<-.3||d>2.5||Math.abs(c.x-OUT2)>.4)return 99;
+  if(evRoad())return Math.max(0,d);
   if(!cars.some(o=>o!==c&&moving(o)&&onLane(o,LANE_E)&&o.x>OUT2-9&&o.x<OUT2+2.4&&(o.x+carLen(o)/2>OUT2-1.7||(OUT2-1.7-o.x-carLen(o)/2)/Math.max(.01,o.v)<1.8)))return 99;
   return Math.max(0,d);
 }
@@ -583,7 +589,7 @@ function onZebra(o){
 }
 function updateZebra(dt){
   zeb.t+=dt;
-  if(zeb.ph===0){if(zeb.t>11&&guests.some(g=>g.hold)){zeb.ph=1;zeb.t=0;}}
+  if(zeb.ph===0){if(zeb.t>11&&!evRoad()&&guests.some(g=>g.hold)){zeb.ph=1;zeb.t=0;}}
   else if(zeb.ph===1){if(!cars.some(onZebra)){zeb.ph=2;zeb.t=0;}}
   else if(zeb.ph===2){if(zeb.t>2.4){zeb.ph=3;zeb.t=0;}}
   else if(!guests.some(onRoad)){zeb.ph=0;zeb.t=0;}
@@ -596,7 +602,7 @@ function roadStop(c){
   }
   const L=carLen(c)/2,E=onLane(c,LANE_E),W=onLane(c,LANE_W),br=c.v*c.v/(2*BRAKE);let d=99;
   if(zeb.ph&&(E||W)){const z=E?8.75-c.x-L:c.x-L-11.25;if(z>-.2&&(z>=br-.15||zeb.ph>1))d=Math.max(0,z);}
-  if(E&&!isP2(c)&&cars.some(o=>isP2(o)&&o.state==='out'&&o.yield>2)){const z=OUT2-1.9-c.x-L;if(z>-.1&&z>=br-.15)d=Math.min(d,Math.max(0,z));}
+  if(E&&!isP2(c)&&!evRoad()&&cars.some(o=>isP2(o)&&o.state==='out'&&o.yield>2)){const z=OUT2-1.9-c.x-L;if(z>-.1&&z>=br-.15)d=Math.min(d,Math.max(0,z));}
   return d;
 }
 // avto, ki ne more na parkirišče, ne dela kolone na cesti: pelje naprej, gost pa pride peš
@@ -607,7 +613,7 @@ function passBy(c){
   if(g){g.carObj=null;g.spot=g.p2=-1;g.foot=true;guestFromCar(g);}
 }
 // na cesti se že ustavlja ali je avtov preveč: novih za zdaj ne spuščaj
-function roadBusy(){let n=0,q=0;cars.forEach(c=>{if(moving(c)&&c.y>23&&c.y<27.6&&c.x>-16&&c.x<40){n++;if(c.v<.6)q++;}});return q>=2||n>=9;}
+function roadBusy(){if(evRoad())return true;let n=0,q=0;cars.forEach(c=>{if(moving(c)&&c.y>23&&c.y<27.6&&c.x>-16&&c.x<40){n++;if(c.v<.6)q++;}});return q>=2||n>=9;}
 // še na cesti pred zavojem na parkirišče
 const beforeTurn=c=>c.state==='drive'&&!c.res&&!c.passed&&onLane(c,c.fromW?LANE_E:LANE_W)&&(isP2(c)?c.x<IN2-1.15:c.fromW?c.x<IN_X-1.15:c.x>IN_X+1.15);
 let hold=null,ambT=1;
@@ -716,7 +722,7 @@ const LEG=[
   {id:'baron',n:'Emerald Baron',k:7,col:'#0f8a5a',acc:'#f2cf6a',m:2.6,t:'Belongs to a very rich, very secret guest.'},
   {id:'high',n:'Rainbow High Roller',k:8,col:'#ff5b5b',acc:'#ffffff',rainbow:true,m:3,t:'The rarest car on the Strip.'}
 ];
-let leg=null;
+let leg=null,ev=null; // ev: dogodek (rop, zvezdnik, izpad elektrike)
 const legCount=()=>LEG.filter(o=>S.legs[o.id]).length;
 // denar: nekaj minut običajnega zaslužka, za nov avto dvojno
 const legCash=(o,isNew)=>Math.max(100,Math.floor(incMin()/(boostOn()?2:1)*.3*o.m*(isNew?2:1)));
@@ -724,7 +730,7 @@ function legNext(){
   const fresh=LEG.filter(o=>!S.legs[o.id]),all=fresh.length?fresh:LEG,L=all.filter(o=>o.id!==S.legLast);
   return L.length?L[(Math.random()*L.length)|0]:all[0];
 }
-const busy=()=>!!($('tut')||$('away')||$('confirm')||$('report')||$('menu').classList.contains('on')||$('help').classList.contains('on'));
+const busy=()=>!!(evBusy()||$('tut')||$('away')||$('confirm')||$('report')||$('menu').classList.contains('on')||$('help').classList.contains('on'));
 function updateLeg(dt){
   const halt=!!(panel||!S.open||busy()||!leg&&air&&air.st==='in');if(leg)leg.halt=halt;
   if(halt)return; // ne beži, ko je odprto okno
@@ -768,13 +774,14 @@ function lookAtLeg(){if(!leg){if(air){closePanel();airCam=true;}return;}airCam=f
 // Približa se avtu in mu sledi, dokler ni ujet ali ne odpelje, nato se vrne na prejšnji pogled. Premik s prstom sledenje prekine (napis ga vrne).
 let legCam=null,softT=0;
 const LEGZ=1.5,legY=()=>Math.max(H*.52,Math.min(H-85,300)); // na nizkem zaslonu pod napisom
-function freeCam(){if(airCam){airCam=false;softT=.7;}if(legCam){legCam=null;softT=.7;}if(leg)leg.free=true;}
+function freeCam(){if(ev)ev.free=true;if(airCam){airCam=false;softT=.7;}if(legCam){legCam=null;softT=.7;}if(leg)leg.free=true;}
+const zoomTo=(z,k)=>{cam.z=Math.abs(z-cam.z)<.012?z:cam.z+(z-cam.z)*k;}; // povečava se mora ustaliti, sicer se vse slike rišejo znova
 function followLeg(dt){
   if(!leg&&!legCam)return false;
   if(leg&&!leg.free&&!legCam){if(drag.active||pinch)return false;legCam={w:screenToWorld(W/2,legY(),0),z:cam.z};}
   if(!legCam)return false;
   const t=leg?[clamp(leg.x+leg.d*.8,0,23),leg.y,Math.max(LEGZ,legCam.z)]:[legCam.w[0],legCam.w[1],legCam.z],c=screenToWorld(W/2,legY(),0),k=1-Math.exp(-dt*(leg?4.5:6));
-  const x=c[0]+(t[0]-c[0])*k,y=c[1]+(t[1]-c[1])*k;cam.z+=(t[2]-cam.z)*k;
+  const x=c[0]+(t[0]-c[0])*k,y=c[1]+(t[1]-c[1])*k;zoomTo(t[2],k);
   const p=P(x,y,0);cam.x=W/2-p[0]*cam.z;cam.y=legY()-p[1]*cam.z;
   if(!leg&&Math.hypot(t[0]-x,t[1]-y)<.05&&Math.abs(cam.z-t[2])<.01){cam.z=t[2];legCam=null;}
   return true;
@@ -945,7 +952,7 @@ function update(dt){
         r.running=true;r.t=0;
       }
     }else{
-      r.t+=dt;
+      if(!evDark())r.t+=dt; // brez elektrike igre stojijo
       if(r.t>=dur(i)){
         S.piles[i]+=incRide(i)*r.riders.length;
         const d=doorPos(i);
@@ -967,7 +974,7 @@ function update(dt){
     }
   }
   guests=guests.filter(g=>!g.dead);
-  updateCars(dt);
+  updateCars(dt);updateEv(dt);
   saveT+=dt;
   if(saveT>5){saveT=0;save();}
 }
@@ -1851,7 +1858,7 @@ function drawStairs(){
 }
 function followAir(dt){
   if(!airCam)return false;if(!air||air.st==='out'&&air.y<-14){airCam=false;softT=.7;return false;}
-  const c=screenToWorld(W/2,legY(),0),k=1-Math.exp(-dt*3.2),tx=air.x+1.6,ty=clamp(air.y,-3,9.5),x=c[0]+(tx-c[0])*k,y=c[1]+(ty-c[1])*k,p=P(x,y,0);cam.z+=(clamp(W/430,.8,1.3)-cam.z)*k;const q=P(x,y,0);cam.x=W/2-q[0]*cam.z;cam.y=legY()-q[1]*cam.z;return true;
+  const c=screenToWorld(W/2,legY(),0),k=1-Math.exp(-dt*3.2),tx=air.x+1.6,ty=clamp(air.y,-3,9.5),x=c[0]+(tx-c[0])*k,y=c[1]+(ty-c[1])*k,p=P(x,y,0);zoomTo(clamp(W/430,.8,1.3),k);const q=P(x,y,0);cam.x=W/2-q[0]*cam.z;cam.y=legY()-q[1]*cam.z;return true;
 }
 // gozd in skale okoli casina; blizu je redko, da casina nič ne moti, proti robu gosteje
 const WILD=(()=>{
