@@ -1,13 +1,11 @@
 {
- "n": 4,
+ "n": 5,
  "live": {
-  "v": "3.0.3",
-  "sha": "233be6c81788a03284796e78523fbfa3574e5109",
-  "m": "Thank you for the report! You now build the garage first and then expand the parking lot around it.",
+  "v": "3.0.4",
+  "sha": "11a2cab0640ec66a58d7185ea105157472d5fb24",
+  "m": "Want to play your world again from the start? Now you can, without losing everything else.",
   "t": [
-   "Fixed: the parking lot could be expanded before you built a garage",
-   "Better: the garage is now a building of its own that you build in every world",
-   "Fixed: cars could block the way into the parking lot for a few minutes"
+   "New: reset only the current world in Settings; you keep your worlds, level, chips and cars"
   ]
  },
  "next": null
