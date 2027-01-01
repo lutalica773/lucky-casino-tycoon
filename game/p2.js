@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.6',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.7',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.7',m:"We heard you: the game was not smooth enough. We rebuilt how the casino is drawn, so your phone has far less work to do.",t:["Fixed: the game stuttered, above all when the casino was full or you moved the map", "Fixed: every update made the game stutter again until it found the right picture quality", "New: Graphics in Settings; choose Auto, Low or High"]},
   {v:'3.0.6',m:"You asked for more time to read what is new, so this screen now waits for you. Tap Play when you are ready!",t:["Fixed: the loading screen was too fast to read what is new; now it waits until you tap Play"]},
   {v:'3.0.5',m:"You decide how updates reach you: right away while you play, or quietly the next time you open the game.",t:["New: choose in Settings if the game tells you about an update right away or waits until you open it again"]},
   {v:'3.0.4',m:"Want to play your world again from the start? Now you can, without losing everything else.",t:["New: reset only the current world in Settings; you keep your worlds, level, chips and cars"]},
@@ -968,16 +969,20 @@ function update(dt){
 
 // ---------- risanje ----------
 const cv=$('c');
-let ctx=cv.getContext('2d',{alpha:false});
+let ctx=cv.getContext('2d',{alpha:false}),VW=cv.width,VH=cv.height; // VW, VH: velikost platna, na katerega se riše
 const mainCtx=ctx;
 let W=1,H=1,DPR=1,hudT={x:60,y:30};
 const cam={x:0,y:0,z:1};
-const QCAP=[2,1.5,1.25,1.15],QROOM=[50,75,110,170],QKEY='parkTycoon_quality';
-let Q=(()=>{try{const q=String(localStorage.getItem(QKEY)).split('|');return q[0]===VERSION?clamp(q[1]|0,0,3):0;}catch(e){return 0;}})(),dprCap=QCAP[Q]; // zniža se sama, če telefon ne dohaja
-function setQ(q){Q=q;dprCap=QCAP[q];resize();try{localStorage.setItem(QKEY,VERSION+'|'+q);}catch(e){}}
+const QCAP=[2,1.5,1.25,1.15,1.15],QROOM=[50,90,140,220,260],QKEY='parkTycoon_quality2',GFXKEY='parkTycoon_gfx';
+// izbira igralca: auto (igra sama znižuje kakovost, 4 = enakomernih 30 slik), low ali high
+let gfx=(()=>{try{const g=localStorage.getItem(GFXKEY);return g==='low'||g==='high'?g:'auto';}catch(e){return 'auto';}})();
+let Q=(()=>{if(gfx==='high')return 0;let q=0;try{q=clamp(localStorage.getItem(QKEY)|0,0,3);}catch(e){}return gfx==='low'?3:q;})(),dprCap=QCAP[Q];
+function setQ(q){Q=q;dprCap=QCAP[q];resize();lowFx();try{if(gfx==='auto')localStorage.setItem(QKEY,q);}catch(e){}}
+function setGfx(g){gfx=g;try{localStorage.setItem(GFXKEY,g);}catch(e){}setQ(g==='low'?3:0);}
+const lowFx=()=>document.body.classList.toggle('lowq',Q>1);
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,dprCap);W=window.innerWidth||360;H=window.innerHeight||640;
-  cv.width=Math.floor(W*DPR);cv.height=Math.floor(H*DPR);
+  cv.width=VW=Math.floor(W*DPR);cv.height=VH=Math.floor(H*DPR);
   try{const r=$('money').getBoundingClientRect();hudT={x:(+r.left||0)-4,y:(+r.top||0)+(+r.height||38)/2};}catch(e){}
 }
 function P(x,y,z){return [(x-y)*32,(x+y)*16-(z||0)*32];}
@@ -1071,7 +1076,7 @@ function view(now){
   const s=DPR*cam.z;if(s!==SC){SC=s;scT=now;}
   settled=now-scT>160;budget=8;pageBudget=1;OX=Math.round(DPR*cam.x);OY=Math.round(DPR*cam.y);wtr();
 }
-function seen(x0,y0,x1,y1){return x1*SC+OX>0&&x0*SC+OX<cv.width&&y1*SC+OY>0&&y0*SC+OY<cv.height;}
+function seen(x0,y0,x1,y1){return x1*SC+OX>0&&x0*SC+OX<VW&&y1*SC+OY>0&&y0*SC+OY<VH;}
 function bake(c,x0,y0,x1,y1,f){
   const s=SC,ix=Math.floor(x0*s),iy=Math.floor(y0*s),w=Math.ceil(x1*s)-ix+1,h=Math.ceil(y1*s)-iy+1;
   if(!c.cv){c.cv=document.createElement('canvas');c.g=c.cv.getContext('2d');}
@@ -1114,17 +1119,21 @@ function drawCarC(c){
 }
 // vrteča se platišča čez shranjeno sliko avta; hitro vrtenje je umirjeno, da na zaslonu ne utripa ali teče nazaj
 function rollCar(c,dt){const w=c.v/CARS[c.k].r;c.roll=((c.roll||0)-(c.rev?-1:1)*w/(1+w/20)*dt)%(Math.PI*2);}
+const wheelPix=new Map();
 function drawWheels(c,a){
-  const M=CARS[c.k],ca=Math.cos(a),sa=Math.sin(a),near=ca-sa>=0?1:-1,v=near*(M.w+.016);
-  M.ax.forEach(u=>{
-    const e=P(c.x+u*ca-v*sa,c.y+u*sa+v*ca,M.r),R=M.r*.68;
-    ctx.save();ctx.transform((ca-sa)*32,(ca+sa)*16,0,-32,e[0],e[1]);
-    ctx.fillStyle='#3a3e47';ctx.beginPath();ctx.arc(0,0,R,0,6.3);ctx.fill();
-    ctx.strokeStyle='#d5dae2';ctx.lineWidth=.046;ctx.beginPath();
-    for(let k=0;k<5;k++){const b=k*Math.PI*.4+.3+c.roll;ctx.moveTo(0,0);ctx.lineTo(Math.cos(b)*R,Math.sin(b)*R);}
-    ctx.stroke();ctx.strokeStyle='#c3c9d2';ctx.lineWidth=.028;ctx.beginPath();ctx.arc(0,0,R,0,6.3);ctx.stroke();
-    ctx.fillStyle='#8d95a1';ctx.beginPath();ctx.arc(0,0,M.r*.16,0,6.3);ctx.fill();ctx.restore();
-  });
+  const M=CARS[c.k],ca=Math.cos(a),sa=Math.sin(a),near=ca-sa>=0?1:-1,v=near*(M.w+.016),w=Math.PI*.4,n=Math.floor(((c.roll%w+w)%w)/w*6)%6,q=Math.round(a/AQ);
+  const s=lruGet(wheelPix,c.k+'|'+q+'|'+n,360),e=34*M.r+2,p=P(c.x,c.y,0),X=Math.round(p[0]*SC),Y=Math.round(p[1]*SC);
+  if(stale(s,1)){bake(s,-e,-e,e,e,()=>wheelArt(M,ca,sa,n*w/6));s.ver=1;}
+  M.ax.forEach(u=>{const o=P(u*ca-v*sa,u*sa+v*ca,M.r);stamp(s,(X+Math.round(o[0]*SC))/SC,(Y+Math.round(o[1]*SC))/SC);});
+}
+function wheelArt(M,ca,sa,roll){
+  const R=M.r*.68;
+  ctx.save();ctx.transform((ca-sa)*32,(ca+sa)*16,0,-32,0,0);
+  ctx.fillStyle='#3a3e47';ctx.beginPath();ctx.arc(0,0,R,0,6.3);ctx.fill();
+  ctx.strokeStyle='#d5dae2';ctx.lineWidth=.046;ctx.beginPath();
+  for(let k=0;k<5;k++){const b=k*Math.PI*.4+.3+roll;ctx.moveTo(0,0);ctx.lineTo(Math.cos(b)*R,Math.sin(b)*R);}
+  ctx.stroke();ctx.strokeStyle='#c3c9d2';ctx.lineWidth=.028;ctx.beginPath();ctx.arc(0,0,R,0,6.3);ctx.stroke();
+  ctx.fillStyle='#8d95a1';ctx.beginPath();ctx.arc(0,0,M.r*.16,0,6.3);ctx.fill();ctx.restore();
 }
 function drawBrake(c){
   const M=CARS[c.k],q=M.body[M.body.length-2],ca=Math.cos(c.a),sa=Math.sin(c.a);
@@ -1479,7 +1488,7 @@ function buildGround(){
 }
 
 function drawStreet(){
-  const vx=x=>(x-OX)/SC/32+25.35,X0=vx(0)-8,X1=vx(cv.width)+8,walk=WT.snow?'#dfe6ed':'#bdb8ae',strip=(y0,y1,c)=>poly([P(X0,y0),P(X1,y0),P(X1,y1),P(X0,y1)],c);
+  const vx=x=>(x-OX)/SC/32+25.35,X0=vx(0)-8,X1=vx(VW)+8,walk=WT.snow?'#dfe6ed':'#bdb8ae',strip=(y0,y1,c)=>poly([P(X0,y0),P(X1,y0),P(X1,y1),P(X0,y1)],c);
   strip(22,23,walk);strip(28,28.9,walk);
   strip(22.86,28.14,'#d3d1ca');strip(22.94,28.06,'#8b8d94');strip(23.02,27.98,ASPH);
   [23.55,24.45,25.95,26.85].forEach(y=>strip(y,y+.34,'rgba(12,14,22,.13)'));strip(23.02,23.16,'rgba(0,0,0,.16)');strip(27.84,27.98,'rgba(0,0,0,.16)');
@@ -1537,7 +1546,9 @@ function lot2Art(){
   arrow(IN2,30,0,1);arrow(7.5,AI2,1,0);arrow(13,AI2,1,0);arrow(OUT2,30.6,0,-1);R(OUT2-.7,28.98,OUT2+.7,29.12,w);
 }
 // semafor za pešce ob prehodu
-function crossLight(x,y){
+const crossPix={};
+function crossLight(x,y){const k=x+'|'+(zeb.ph===2);fixed(crossPix[k]||(crossPix[k]={}),1,x,y,-8,-56,8,4,()=>crossArt(x,y));}
+function crossArt(x,y){
   const b=P(x,y,0),t=P(x,y,1.35),go=zeb.ph===2;line(b,t,'#2b2f38',3);
   ctx.fillStyle='#1a1d25';rr(t[0]-5,t[1]-9,10,18,3);ctx.fill();
   ctx.fillStyle=go?'#4a1a1a':'#ff4a3a';ctx.beginPath();ctx.arc(t[0],t[1]-4,3,0,6.3);ctx.fill();
@@ -1592,11 +1603,45 @@ function drawGrass(){
   if(grassK===key){
     const w=grassS.width,h=grassS.height,x0=((OX%w)+w)%w-w,y0=((OY%h)+h)%h-h;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);
-    for(let x=x0;x<cv.width;x+=w)for(let y=y0;y<cv.height;y+=h)if(x+w>0&&y+h>0)ctx.drawImage(grassS,x,y);
+    for(let x=x0;x<VW;x+=w)for(let y=y0;y<VH;y+=h)if(x+w>0&&y+h>0)ctx.drawImage(grassS,x,y);
     ctx.restore();return;
   }
   ctx.save();ctx.scale(1/1.5,1/1.5);ctx.fillStyle=grass;
-  const k=1.5/SC;ctx.fillRect(-OX*k,-OY*k,cv.width*k,cv.height*k);ctx.restore();
+  const k=1.5/SC;ctx.fillRect(-OX*k,-OY*k,VW*k,VH*k);ctx.restore();
+}
+// ----- plast ozadja -----
+// Trava, gozd, cesta, tla casina, drugo parkirišče in steza so ena pripravljena slika z robom okoli zaslona.
+// Znova se nariše šele, ko se kaj zgradi, ko se povečava umiri ali ko kamera pride čez rob.
+const back={cv:null,g:null,cv2:null,g2:null,key:'',sc:0,ox:0,oy:0,m:0,rough:false};
+function paintBack(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=WT.bg;ctx.fillRect(0,0,VW,VH);wtr();
+  drawGrass();drawWild(WILD.back);drawStreet();ctx.drawImage(gcv,-GOX,-GOY,GW,GH);drawLot2();drawAirGround();
+}
+function drawBack(){
+  const b=back,key=gkey+'|'+S.park2+'|'+S.gar2+'|'+(S.air?1:0)+'|'+VW+'x'+VH,same=b.cv&&b.key===key;
+  if(same&&b.sc!==SC&&!settled){ // med povečevanjem se ista slika le raztegne
+    const q=SC/b.sc,x=OX-(b.ox+b.m)*q,y=OY-(b.oy+b.m)*q;
+    if(x<=0&&y<=0&&x+b.cv.width*q>=VW&&y+b.cv.height*q>=VH){ctx.setTransform(q,0,0,q,x,y);ctx.drawImage(b.cv,0,0);wtr();return;}
+  }
+  const dx=OX-b.ox,dy=OY-b.oy;
+  if(!same||b.sc!==SC||b.rough&&settled||Math.abs(dx)>b.m||Math.abs(dy)>b.m){
+    const m=Math.round(90*DPR),w=VW+2*m,h=VH+2*m,shift=same&&b.sc===SC&&!(b.rough&&settled)&&Math.abs(dx)<w*.7&&Math.abs(dy)<h*.7;
+    const cv2=b.cv2||document.createElement('canvas'),g=b.g2||cv2.getContext('2d',{alpha:false}),o=[ctx,VW,VH,OX,OY,budget];
+    if(cv2.width!==w||cv2.height!==h){cv2.width=w;cv2.height=h;}
+    b.cv2=b.cv;b.g2=b.g;b.cv=cv2;b.g=g; // stara slika postane pomožna
+    ctx=g;ctx.lineJoin='round';VW=w;VH=h;OX+=m;OY+=m;budget=999;ctx.save();
+    try{
+      if(shift){ // premik: staro se prekopira, na novo se nariše le odkriti rob
+        ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(b.cv2,dx,dy);ctx.beginPath();
+        if(dx)ctx.rect(dx>0?0:w+dx,0,Math.abs(dx),h);
+        if(dy)ctx.rect(dx>0?dx:0,dy>0?0:h+dy,w-Math.abs(dx),Math.abs(dy));
+        ctx.clip();
+      }
+      paintBack();
+    }catch(e){b.key='';throw e;}finally{ctx.restore();[ctx,VW,VH,OX,OY,budget]=o;}
+    b.key=key;b.sc=SC;b.ox=OX;b.oy=OY;b.m=m;b.rough=!settled;
+  }
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(b.cv,OX-b.ox-b.m,OY-b.oy-b.m);wtr();
 }
 // ----- letalska steza za VIP goste -----
 // Leži na travniku ob zahodni steni. Letalo pristane v smeri +y, VIP gost odnese denar v svoj salon, nato letalo odleti.
@@ -1703,6 +1748,9 @@ const airPixG={};
 function drawAirGround(){
   const A=AIR,a=P(A.x-A.w-1.3,A.y1+.5),b=P(1.2,A.y0),t=P(A.x-A.w,A.y0-.5),d=P(1,A.y1+.5);
   cached(airPixG,S.world+'|'+(S.air?1:0),a[0]-6,t[1]-10,b[0]+20,d[1]+10,airGroundArt);
+}
+function airLights(){
+  const A=AIR,a=P(A.x-A.w-1.3,A.y1+.5),b=P(1.2,A.y0),t=P(A.x-A.w,A.y0-.5),d=P(1,A.y1+.5);
   if(!air||!S.air||!seen(a[0],t[1]-10,b[0]+20,d[1]+10))return;
   const f=(clock*1.5)%6|0;ctx.fillStyle='#fff8c8';ctx.beginPath();
   for(let y=A.y0+.4+f*1.5;y<A.y1;y+=9)[A.x-A.w-.2,A.x+A.w+.2].forEach(x=>{const p=P(x,y,.06);ctx.moveTo(p[0]+3,p[1]);ctx.arc(p[0],p[1],3,0,6.3);});ctx.fill();

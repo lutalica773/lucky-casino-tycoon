@@ -17,7 +17,7 @@ const hasWheel=i=>SLOTS[i].type==='coaster'||SLOTS[i].type==='drop'; // kolo se 
 const roomBox=sl=>[(sl.x-sl.y-4)*32-56,(sl.x+sl.y)*16-125,(sl.x+4-sl.y)*32+56,(sl.x+sl.y+8)*16+40];
 let roomLast=0;
 function planRooms(now){
-  const free=now-roomLast>=QROOM[Q];let n=0;roomDue=[];
+  const free=settled&&now-roomLast>=QROOM[Q];let n=0;roomDue=[];
   SLOTS.forEach((sl,i)=>{const c=roomPix[i];
     if(S.slots[i].built&&seen(...roomBox(sl))){c.vis=now;n++;if(free&&now-c.t>(rt[i].running?hasWheel(i)?200:60:400))roomDue.push(i);}
     else if(c.cv&&now-c.vis>4000){c.cv=null;roomTop[i].cv=null;}});
@@ -422,15 +422,10 @@ const LAMPS=[[18.2,11.6],[18.2,17],[26.2,13],[25.6,19],[1.2,22.93],[17.5,22.93],
   STREET_TREES=[-26,-19,-12.5,-7,-1.5,3.6,15.2,19.4,28,34.5,41,48].map(x=>({x:x,y:22.22,s:11,ci:0,kind:'round'}));
 function render(){
   const now=performance.now();
-  ctx.setTransform(1,0,0,1,0,0);
-  WT=wt();ctx.fillStyle=WT.bg;ctx.fillRect(0,0,cv.width,cv.height);
-  view(now);
+  WT=wt();view(now);
   const gk=groundKey(),w=S.world;
   if(gk!==gkey||!gcv){gkey=gk;buildGround();}
-  drawGrass();drawWild(WILD.back);
-  drawStreet();
-  ctx.drawImage(gcv,-GOX,-GOY,GW,GH);
-  drawLot2();drawAirGround();if(air)jetShadow(air.k,air);
+  drawBack();airLights();if(air)jetShadow(air.k,air);
   if(Q<2)drawPondShimmer();
   const pads=getPads(),tasks=getTasks();
   drawTaskGround(tasks);
@@ -658,7 +653,7 @@ function refreshPanel(){
     CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Beta '+c.v+'</h2>'+(c.m?'<div class="devm"><b>Message from the developers</b><p>'+c.m+'</p><i>'+BYDEVS(DEVS)+'</i></div>':'')+chgList(c.t)+'</div>';});
   }else if(panel.t==='set'){
     t='SETTINGS';
-    h+='<div class="card">'+[['fx','🔊','Sound effects'],['music','🎵','Music']].map(x=>'<div class="row"><div class="ri">'+x[1]+'</div><div class="rt"><b>'+x[2]+'</b></div><button class="btn'+(snd[x[0]]?'':' off')+'" data-a="snd:'+x[0]+'" aria-pressed="'+snd[x[0]]+'">'+(snd[x[0]]?'ON':'OFF')+'</button></div>').join('')+'</div>';
+    h+='<div class="card">'+[['fx','🔊','Sound effects'],['music','🎵','Music']].map(x=>'<div class="row"><div class="ri">'+x[1]+'</div><div class="rt"><b>'+x[2]+'</b></div><button class="btn'+(snd[x[0]]?'':' off')+'" data-a="snd:'+x[0]+'" aria-pressed="'+snd[x[0]]+'">'+(snd[x[0]]?'ON':'OFF')+'</button></div>').join('')+'<div class="row"><div class="ri">🎨</div><div class="rt"><b>Graphics</b><span>'+({auto:'The game finds the best setting for your phone.',low:'Less detail, runs smoother and saves battery.',high:'Sharpest picture, for fast phones.'}[gfx])+'</span></div><button class="btn" data-a="gfx">'+gfx.toUpperCase()+'</button></div></div>';
     if(inApp()){const q=noteState(),T={on:['ON','They come 1, 3 and 8 hours after you leave, then once a day. Only between 9:00 and 21:00.'],off:['OFF','Phone notifications when cash or a legendary car is waiting.'],blocked:['ALLOW','Your phone blocks them. Tap ALLOW and turn on notifications.'],old:['GET APP','Reminders need the new app version. Download it and install it over this one. Your progress stays.']}[q];
       h+='<div class="card"><div class="row"><div class="ri">🔔</div><div class="rt"><b>Reminders</b><span>'+T[1]+'</span></div><button class="btn'+(q==='off'?' off':'')+'" data-a="note" aria-pressed="'+(q==='on')+'">'+T[0]+'</button></div>'
        +(q==='on'?'<div class="row"><div class="ri">📨</div><div class="rt"><b>Test</b><span>Sends one now. If later ones never arrive, set battery use for this app to Unrestricted in your phone settings.</span></div><button class="btn" data-a="notetest">SEND</button></div>':'')+'</div>';}
@@ -721,7 +716,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='gfx')setGfx({auto:'low',low:'high',high:'auto'}[gfx]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -1145,15 +1140,16 @@ let slowMs=0,qLock=false;
 function fps(raw){
   if(raw>250||panel||tut||document.hidden){fpsN=fpsT=slow=0;return;} // vrnitev iz ozadja, odprto okno
   fpsN++;fpsT+=raw;if(fpsT<1000)return;
-  const ms=fpsT/fpsN;fpsN=fpsT=0;slow=ms>21?slow+1:0;
-  if(slow<2||qLock)return;slow=0;
+  const ms=fpsT/fpsN;fpsN=fpsT=0;slow=ms>(Q>2?25:21)?slow+1:0;
+  if(slow<2||qLock||gfx==='high'||Q>3)return;slow=0;
   // varčevanje z baterijo omeji zaslon na 30 slik: nižja kakovost tam ne pomaga, zato se vrne
   if(slowMs&&ms>31&&ms<36&&slowMs>31&&slowMs<36){qLock=true;if(Q>0)setQ(Q-1);return;}
-  if(Q<3&&DPR>QCAP[3]){slowMs=ms;setQ(Q+1);}
+  slowMs=ms;setQ(Q<3&&(window.devicePixelRatio||1)<=QCAP[Q+1]?3:Q+1);
 }
 function frame(t){
   if(gone)return;
   if(lastT&&t>=lastT&&t-lastT<10.5){requestAnimationFrame(frame);return;} // zaslon s 120 Hz: zadošča 60 slik
+  if(Q>3&&t>=lastT&&t-lastT<26){requestAnimationFrame(frame);return;} // enakomernih 30 slik je bolj gladko kot neenakomernih 40
   const wall=Date.now();
   if(lastWall&&wall-lastWall>60000){awayEarn((wall-lastWall)/1000);save();showAway();}
   lastWall=wall;
@@ -1184,7 +1180,7 @@ function preBoot(){
   const tm=setTimeout(end,4000);getRel().then(end,()=>end());
 }
 const BOOT=[
-  ['Opening your save...',()=>{load();resize();cam.z=clamp(W/470,0.75,1.4);centerCam();}],
+  ['Opening your save...',()=>{load();resize();lowFx();cam.z=clamp(W/470,0.75,1.4);centerCam();}],
   ['Building the casino...',()=>{WT=wt();gkey=groundKey();buildGround();}],
   ['Welcoming the guests...',warmUp],
   ['Opening the doors...',()=>{questBtn();clampCam();render();hud();}]
