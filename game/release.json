@@ -1,11 +1,11 @@
 {
- "n": 5,
+ "n": 6,
  "live": {
-  "v": "3.0.4",
-  "sha": "11a2cab0640ec66a58d7185ea105157472d5fb24",
-  "m": "Want to play your world again from the start? Now you can, without losing everything else.",
+  "v": "3.0.5",
+  "sha": "5d09b4993452eaa67409d90768205cc5d5052a03",
+  "m": "You decide how updates reach you: right away while you play, or quietly the next time you open the game.",
   "t": [
-   "New: reset only the current world in Settings; you keep your worlds, level, chips and cars"
+   "New: choose in Settings if the game tells you about an update right away or waits until you open it again"
   ]
  },
  "next": null
