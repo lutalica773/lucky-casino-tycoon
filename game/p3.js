@@ -312,7 +312,7 @@ function drawOverlays(){
     ctx.fillStyle='rgba(20,30,50,.85)';rr(b2[0]-h2,b2[1]-13,h2*2,26,13);ctx.fill();ctx.strokeStyle=S.park2?'#5ad6e8':'#ffc400';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle=S.park2?'#8fe8f4':'#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t2,b2[0],b2[1]+1);
     });
-    if(S.park2<p2Max()&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
+    if(S.park2<p2Max()&&lot2Open()&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
     if(S.park2){ // napis druge garaže
       const g2=S.gar2?P(.2,32.2,2.15):P(.2,32.2,.1),t3=S.gar2?'Lv '+S.gar2:'GARAGE  💵 '+fmt(gar2Cost(0)),h3=S.gar2?28:74;
       cached(gar2Pix,t3,g2[0]-h3-3,g2[1]-17,g2[0]+h3+3,g2[1]+17,()=>{
@@ -609,7 +609,7 @@ function refreshPanel(){
      +'<div class="ring" style="border-color:#3a78b0"><small>GARAGE</small><b>'+ug+'</b></div></div>'
      +'<div class="lb"><i style="width:'+Math.max(8,S.park/PARKMAX*100)+'%"></i><span>Level '+S.park+'</span><span>Level '+PARKMAX+'</span></div></div>';
     h+='<div class="card"><div class="row"><div class="ri">🚗</div><div class="rt"><b>Expand parking</b><span>'+(roomCap()<=parkCap()&&!mx?'Build more rooms first to use more parking.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park'))+'</div></div>'
-     +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+p2Max()+')':'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
+     +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+p2Max()+')':'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+(lot2Open()?'+2 spots and +3 guests, on top of all other limits.':'Build the second garage first, then you can upgrade this lot.'))+'</span></div>'+(m2?'<button class="btn off">MAX</button>':!lot2Open()?'<button class="btn off" aria-label="Locked">🔒</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
     if(l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+g2Max()+')':'Build a second garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
   }else if(panel.t==='air'){
     const l=S.air,k=jetOf(Math.max(1,l)),mx=l>=airMax(),nx=JETS[k+1];t='VIP AIRSTRIP';

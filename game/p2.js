@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.0.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.0.2',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.0.2',m:"Good catch by one of our players! The second garage now comes before the upgrades of the second parking lot.",t:["Fixed: the second parking lot could be upgraded before its garage was built"]},
   {v:'3.0.1',m:"Thank you for telling us so quickly! The game should run much smoother now, and every golden plane can be reached in every world.",t:["Fixed: the game stuttered, most of all near the airstrip", "Fixed: the airstrip stopped before its last level; now it has 10 levels in every world", "Better: slower phones now find the right picture quality faster"]},
   {v:'3.0',m:"Welcome to the VIP life! Guests now land beside your casino with a golden plane. The screen is much cleaner too: all buttons are in one menu.",t:["New: a VIP airstrip with 10 levels and 4 golden planes", "New: VIP guests land and bring cash to your casino", "New: one menu button for everything", "New: updates install by themselves, with the date announced first", "Fixed: the top row was too low on some phones"]},
   {v:'2.9.6',m:"Legendary cars now follow the traffic rules. That gives you a little more time to catch them!",t:['Fixed: legendary cars drive in their own lane, not in the middle', 'Fixed: legendary cars no longer drive through other cars']},
@@ -320,7 +321,9 @@ function buyGlobal(k){
 }
 function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast('🅿 Parking expanded!');save();return true;}
 function buyGar2(){if(!S.park2||S.gar2>=g2Max())return false;const c=gar2Cost(S.gar2);if(S.money<c)return false;S.money-=c;S.gar2++;sfx('build');addXp(4);fxBurst(1,32.2,40);toast(S.gar2===1?'🏢 Second garage is open!':'🏢 Second garage expanded!');save();return true;}
-function buyPark2(){if(S.park2>=p2Max())return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}
+// najprej garaža, šele nato višje stopnje drugega parkirišča
+const lot2Open=()=>!S.park2||S.gar2>0;
+function buyPark2(){if(S.park2>=p2Max()||!lot2Open())return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}
 function getTasks(){
   const a=[];
   if(!S.open)return a;
