@@ -958,6 +958,9 @@ function showNews(go){
   const L=CHANGES.filter((c,k)=>!k||old&&newer(c.v,old)).slice(0,6); // tudi izpuščene različice
   splash.hold("What's new in "+VERTXT,'',[['PLAY',()=>{seen();splash.resume();go();}]],[].concat(...L.map(c=>c.t)).slice(0,10).map(fixTxt),CHANGES[0].m,BYDEVS(DEVS));
 }
+// gumb za Discord v kotu: napis se po nekaj sekundah skrči v ikono; med dogodki in lovom na avto ga ni, da ni v napoto
+$('dcb').insertAdjacentHTML('afterbegin',DCPIC);$('dcb').addEventListener('click',()=>openUrl(DISCORD));
+let dcT=0;function dcHud(){const b=$('dcb');b.classList.toggle('off',!!(ev||leg));if(!dcT&&booted&&!busy()&&!panel)dcT=setTimeout(()=>b.classList.add('min'),8000);}
 function questBtn(){document.body.classList.toggle('newbie',!helpSeen());}
 function helpSeen(){try{return !!localStorage.getItem(HELPKEY);}catch(e){return false;}}
 function openHelp(){endDrag();$('hnow').textContent=questInfo()[1];const e=$('help');e.classList.add('on');const z=e.querySelector('.scr');z.scrollTop=0;__more(z);}
@@ -1261,7 +1264,7 @@ function starDone(){
     '<div class="er"><span>❤️ '+n+' of '+STARN+'</span><span>⚡ x2 for '+b+' min</span>'+(c?'<span>🪙 '+c+'</span>':'')+'</div>');
 }
 // ----- izpad elektrike -----
-const FUSEAT=[[7.6,18.1],[12.2,17.2],[9.4,15.2],[7.5,12.5],[12.3,11.3],[10.2,8.8],[7.4,7],[12.3,6.6],[9.4,3.6],[11.8,2.9],[4.6,20.9],[15.4,20.9]],DARKT=60;
+const FUSEAT=[[7.6,18.1],[12.2,17.2],[9.4,15.2],[7.5,12.5],[12.3,11.3],[10.2,8.8],[7.4,7],[12.3,6.6],[9.4,3.6],[11.8,2.9],[9.3,20.2],[11.2,19.6]],DARKT=60;
 function darkAsk(){
   evTalk('tech','Electrician','The casino has no power! The guests are standing in the dark and nothing works. Please help us bring it back: slide your finger over the screen to move the flashlight, and find the 5 fuses!',[['🔦 TURN ON THE FLASHLIGHT',()=>{
     const a=FUSEAT.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
@@ -1484,6 +1487,7 @@ function hud(){
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
   if(hv.xpw!==w){$('xpfill').style.width=w;hv.xpw=w;}
   setTxt('guestbox','👥 '+inCount()+'/'+maxGuests());
+  dcHud();
   if(document.body.classList.contains('newbie')){const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);}
   const n=Date.now();let b;
   if(n<S.boostUntil){const s=Math.ceil((S.boostUntil-n)/1000);b='⚡ '+(s<60?s+' s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}

@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.1.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.1.1',m:"Our Discord is now just one tap away. Come and say hello, share your casino and get new gift codes!",t:["New: a small Discord button in the corner of the screen", "Fixed: in the power cut, every fuse can now be reached on all screens"]},
   {v:'3.1',m:"Something is always going on in the casino now! Watch out for robbers, look after famous guests and bring the lights back when the power goes out. Good luck!",t:["New: the Great Robbery; hire a security team, tap the robbers and stop their van", "New: a Star in Town; give a famous guest what they want and earn double income", "New: Power Cut; find the five fuses with your flashlight", "New: a safe in the casino, where your cash is kept"]},
   {v:'3.0.11',m:"Looking for gift codes? You get them on our Discord server. The game now shows you step by step how it works.",t:["New: a short guide in the game on how to get gift codes", "Better: the Discord button now has the Discord logo"]},
   {v:'3.0.10',m:"We now have a Discord server! Join us there for new gift codes, news and a chat with other players.",t:["New: a Discord button next to the gift codes, under Menu and Rewards"]},
