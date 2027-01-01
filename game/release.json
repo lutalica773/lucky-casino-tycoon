@@ -1,1 +1,13 @@
-{"n": 12, "live": {"v": "3.1", "sha": "bac2b044117885020d95fc4cb495a9ccfcad2803", "m": "Something is always going on in the casino now! Watch out for robbers, look after famous guests and bring the lights back when the power goes out. Good luck!", "t": ["New: the Great Robbery; hire a security team, tap the robbers and stop their van", "New: a Star in Town; give a famous guest what they want and earn double income", "New: Power Cut; find the five fuses with your flashlight", "New: a safe in the casino, where your cash is kept"]}, "next": null}
+{
+ "n": 13,
+ "live": {
+  "v": "3.1.1",
+  "sha": "4d807fbe3d356a361daa406edd648ab82d680af2",
+  "m": "Our Discord is now just one tap away. Come and say hello, share your casino and get new gift codes!",
+  "t": [
+   "New: a small Discord button in the corner of the screen",
+   "Fixed: in the power cut, every fuse can now be reached on all screens"
+  ]
+ },
+ "next": null
+}
