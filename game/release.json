@@ -1,12 +1,11 @@
 {
- "n": 10,
+ "n": 11,
  "live": {
-  "v": "3.0.9",
-  "sha": "d65634d0b372dd329d235c2d33e0d1ea65b73ab1",
-  "m": "You can now redeem gift codes. We will share new codes with you from time to time, so keep an eye out for them!",
+  "v": "3.0.10",
+  "sha": "6aff0a369095837bcda499dc3190aee2358dcef9",
+  "m": "We now have a Discord server! Join us there for new gift codes, news and a chat with other players.",
   "t": [
-   "New: redeem gift codes under Menu and Rewards",
-   "New: the app can tell you about gifts and events; for this, install the newest app over the one you have"
+   "New: a Discord button next to the gift codes, under Menu and Rewards"
   ]
  },
  "next": null
