@@ -895,9 +895,13 @@ function warmUp(){
 }
 const HELPKEY='parkTycoon_help',VERKEY='parkTycoon_version';
 // po posodobitvi enkrat pokaži novosti (novim igralcem ne)
-function showNews(){
-  let old=null;try{old=localStorage.getItem(VERKEY);localStorage.setItem(VERKEY,VERSION);}catch(e){return;}
-  if(old!==VERSION&&helpSeen())openPanel({t:'news'});
+// prvi zagon nove različice: novosti ostanejo na loading zaslonu, dokler igralec ne pritisne PLAY
+function showNews(go){
+  const seen=()=>{try{localStorage.setItem(VERKEY,VERSION);return localStorage.getItem(VERKEY)===VERSION;}catch(e){return false;}};
+  let old=null;try{old=localStorage.getItem(VERKEY);}catch(e){}
+  if(old===VERSION||!helpSeen()){seen();go();return;}
+  const L=CHANGES.filter((c,k)=>!k||old&&newer(c.v,old)).slice(0,6); // tudi izpuščene različice
+  splash.hold("What's new in "+VERTXT,'',[['PLAY',()=>{seen();splash.resume();go();}]],[].concat(...L.map(c=>c.t)).slice(0,10).map(fixTxt),CHANGES[0].m,BYDEVS(DEVS));
 }
 function questBtn(){document.body.classList.toggle('newbie',!helpSeen());}
 function helpSeen(){try{return !!localStorage.getItem(HELPKEY);}catch(e){return false;}}
@@ -1174,7 +1178,7 @@ function preBoot(){
   let done=false;const end=q=>{
     if(done)return;done=true;clearTimeout(tm);
     if(!q){if(nextUpd())splash.note(nextUpd());boot(0);return;}
-    splash.hold('Updating to '+q.v,'The game starts by itself in a moment. Your progress stays.',[],(Array.isArray(q.t)?q.t:[]).slice(0,5).map(x=>fixTxt(String(x).slice(0,160))),String(q.m||'').slice(0,600),BYDEVS(DEVS));
+    splash.hold('Updating to '+q.v+'...','Your progress stays. You will see what is new in a moment.',[]);
     selfLoad(q).catch(()=>{splash.resume();boot(0);});
   };
   const tm=setTimeout(end,4000);getRel().then(end,()=>end());
@@ -1191,11 +1195,11 @@ function boot(k){
     setTimeout(()=>{try{BOOT[k][1]();}catch(e){splash.fail();throw e;}boot(k+1);},60);
     return;
   }
-  splash.done(()=>{
+  showNews(()=>splash.done(()=>{
     booted=true;
-    requestAnimationFrame(frame);showNews();if(!helpSeen())startTut();
+    requestAnimationFrame(frame);if(!helpSeen())startTut();
     showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
-  });
+  }));
 }
 window.__G={zeb,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
 preBoot();
