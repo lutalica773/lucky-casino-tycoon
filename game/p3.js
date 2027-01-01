@@ -577,11 +577,14 @@ async function redeem(txt){
   if(bo){S.boostUntil=Math.max(Date.now(),S.boostUntil)+bo*60000;t.push('⚡ x2 for '+bo+' min');}
   sfx('level');save();return t.join('  ');
 }
+// aplikacija zunanje povezave odpre v Discordu ali brskalniku
+const DISCORD='https://discord.gg/5yZxucyGS',openUrl=u=>{save();if(/; wv\)/.test(navigator.userAgent))location.href=u;else window.open(u,'_blank','noopener');};
+const DCPIC='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#fff" d="M4 4h16a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4v-4H4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><circle cx="8" cy="11" r="1.6" fill="#5865f2"/><circle cx="12" cy="11" r="1.6" fill="#5865f2"/><circle cx="16" cy="11" r="1.6" fill="#5865f2"/></svg>';
 function codeBox(){
   closePanel();confirmBox('🎟️ Redeem a code','','REDEEM',()=>{});
   const e=$('confirm'),y=e.querySelector('.yes'),z=e.querySelector('.scr');e.querySelector('.no').textContent='Close';
-  z.innerHTML='<p>We share gift codes with our players. Each code works once.</p><input id="codeIn" type="text" maxlength="30" placeholder="YOUR CODE" aria-label="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="codeMsg" role="status"></p>';
-  const i=$('codeIn'),m=$('codeMsg');let wait=false;
+  z.innerHTML='<p>We share gift codes on our Discord. Each code works once.</p><input id="codeIn" type="text" maxlength="30" placeholder="YOUR CODE" aria-label="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="codeMsg" role="status"></p><button type="button" id="codeDc" class="dc">'+DCPIC+'JOIN OUR DISCORD</button>';
+  const i=$('codeIn'),m=$('codeMsg');let wait=false;$('codeDc').onclick=()=>openUrl(DISCORD);
   y.onclick=()=>{
     if(wait)return;wait=true;y.textContent='...';m.className='';m.textContent='';
     redeem(i.value).then(t=>{i.value='';i.blur();m.className='good';m.textContent='You got '+t;fxBurst(10,11,50);},x=>{m.className='bad';m.textContent=typeof x==='string'?x:'Something went wrong. Try again.';}).then(()=>{wait=false;y.textContent='REDEEM';});
@@ -615,7 +618,7 @@ function giftPanel(){
     +'<button class="btn wide'+(on?'':' off')+'" data-a="gift">'+(on?'COLLECT':'NEXT IN '+waitTxt(mid))+'</button></div>'
     +'<div class="card"><h2 class="gh">🎡 Lucky wheel</h2><p class="gp">One free spin every '+SPINH+' hours. Every field has the same chance.</p>'+wheelPic()
     +'<button class="btn wide'+(sp?'':' off')+'" data-a="spin">'+(spinning?'GOOD LUCK!':sp?'SPIN':'NEXT IN '+waitTxt(S.spin.at-Date.now()))+'</button></div>'
-    +'<div class="card"><h2 class="gh">🎟️ Redeem a code</h2><p class="gp">Got a gift code from the developers? Use it here.</p><button class="btn wide" data-a="code">ENTER CODE</button></div>';
+    +'<div class="card"><h2 class="gh">🎟️ Redeem a code</h2><p class="gp">Got a gift code from the developers? Use it here. We share new codes on our Discord.</p><button class="btn wide" data-a="code">ENTER CODE</button><button class="btn wide dc" data-a="dc">'+DCPIC+'JOIN OUR DISCORD</button></div>';
 }
 function buyShop(k){
   const o=SHOP[k];if(!o)return;
@@ -765,7 +768,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='mi'){
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
-  else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();if(a==='ny')takeNY();if(a==='code'){codeBox();return;}}
+  else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();if(a==='ny')takeNY();if(a==='code'){codeBox();return;}if(a==='dc'){openUrl(DISCORD);return;}}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
   else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='gfx')setGfx({auto:'low',low:'high',high:'auto'}[gfx]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
