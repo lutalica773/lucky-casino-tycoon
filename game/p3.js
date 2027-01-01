@@ -665,7 +665,7 @@ function refreshPanel(){
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERTXT+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
      +''+'<div class="row"><div class="ri">🗓️</div><div class="rt"><b>Updates</b><span>'+(nextUpd().slice(4)||'They install by themselves when the game starts, never while you play.')+'</span></div></div>'+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
     h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by '+BYDEVS(DEVS.map(x=>'<b>'+x+'</b>'))+'</p>'+(BETA?'<p>This is a beta. Things can still change or break.</p>':'')+'<p>For fun only. The money in the game is not real and cannot be won or paid out.</p><p><a href="https://github.com/lutalica773/lucky-casino-tycoon/blob/main/store/privacy-policy.md" target="_blank" rel="noopener">Privacy policy</a></p></div>';
-    h+='<div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
+    h+='<div class="card"><div class="row"><div class="ri">🔄</div><div class="rt"><b>Reset current world</b><span>Starts '+worldName(S.world)+' over. You keep your worlds, level, chips and cars.</span></div><button class="btn red" data-a="resetw">RESET</button></div></div><div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
     h+='<div class="card"><div class="top"><div class="ic">📣</div><div><p>A campaign lets more guests into your casino while it is active. Campaigns add up.</p></div></div></div>';
@@ -721,7 +721,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -826,12 +826,17 @@ function askNextWorld(){
 }
 function nextWorld(){
   if(!worldReady()||S.money<worldCost())return;
-  S.world++;S.money=Math.round(500*worldPrice());
-  S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
-  S.piles=new Array(SLOTS.length+1).fill(0);S.park=1;S.park2=0;S.gar2=0;S.air=0; // tudi parkirišči in garaža gredo od začetka
-  legCam=null;clearRuntime();closePanel();centerCam();save();fxBurst(CAM0[0],CAM0[1],60);
+  S.world++;startWorld();fxBurst(CAM0[0],CAM0[1],60);
   toast('🌍 World '+S.world+' · '+worldName(S.world)+'! Income x'+Math.pow(1.5,S.world-1).toFixed(2));
 }
+// sobe, parkirišči, garaži, letališče in denar tega sveta gredo na začetek, ostalo ostane
+function startWorld(){
+  S.money=Math.round(500*worldPrice());
+  S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
+  S.piles=new Array(SLOTS.length+1).fill(0);S.park=1;S.park2=0;S.gar2=0;S.air=0; // tudi parkirišči in garaža gredo od začetka
+  legCam=null;clearRuntime();closePanel();centerCam();save();
+}
+function resetWorld(){S.away=null;startWorld();toast('🔄 '+worldName(S.world)+' starts over!');}
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
   if($('away'))$('away').remove();
