@@ -309,6 +309,8 @@ function drawOverlays(){
     if(S.open){const a=S.air?P(-.65,10.7,2.75):P(AIR.x,7,.1),t=S.air?'✈️ Lv '+S.air:'VIP AIRSTRIP  💵 '+fmt(airCost(0)),h=S.air?38:92;
       cached(airPix,t,a[0]-h-3,a[1]-17,a[0]+h+3,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-h,a[1]-13,h*2,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});
       if(S.air<airMax()&&S.money>=airCost(S.air))upArrow(a[0]+h+14,a[1]);}
+    if(S.open&&coll.a>.99){const a=P(26.3,CG.y1+.55,0),t='🏎️  '+legCount()+' / '+LEG.length;
+      cached(collPix,t,a[0]-50,a[1]-17,a[0]+50,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-46,a[1]-13,92,26,13);ctx.fill();ctx.strokeStyle='#e0b040';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});}
     // napis drugega parkirišča
     const b2=P(10.2,S.park2?LOT2.y1+.35:32.2,.2),t2=S.park2?'P2  Lv '+S.park2:'BUILD PARKING  💵 '+fmt(park2Cost(0)),h2=S.park2?44:98;
     cached(lot2Pix,t2,b2[0]-h2-3,b2[1]-17,b2[0]+h2+3,b2[1]+17,()=>{
@@ -416,7 +418,7 @@ function lampPost(x,y){
   const b=P(x,y,0),t=P(x,y,1.7);ctx.strokeStyle='#2b2f38';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(t[0],t[1]);ctx.lineTo(t[0]+12,t[1]+3);ctx.stroke();
   ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.ellipse(t[0]+13,t[1]+4,6,3,0,0,6.3);ctx.fill();
 }
-const pix=[];const pixOf=k=>pix[k]||(pix[k]={});
+const collPix={},pix=[];const pixOf=k=>pix[k]||(pix[k]={});
 const LOT2TREES=[[-2.6,31,'round'],[18.6,31.2,'pine'],[1.2,35.4,'pine'],[18.6,34.8,'round']].map(t=>({x:t[0],y:t[1],s:11,ci:0,kind:t[2]}));
 const LAMPS=[[18.2,11.6],[18.2,17],[26.2,13],[25.6,19],[1.2,22.93],[17.5,22.93],[-15,22.93],[-31,22.93],[33.8,22.93],[50,22.93],[-10,28.75],[-26,28.75],[31,28.75],[47,28.75]],BENCHES=[[5,22.16],[13.4,22.16]],
   STREET_TREES=[-26,-19,-12.5,-7,-1.5,3.6,15.2,19.4,28,34.5,41,48].map(x=>({x:x,y:22.22,s:11,ci:0,kind:'round'}));
@@ -463,6 +465,7 @@ function render(){
   {const c=pixOf(n++);if(S.park2)add(31.6,()=>fixed(c,1,2.7,28.8,-16,-76,18,8,()=>parkSign(2.7,28.8)));}
   {const c=pixOf(n++);if(S.gar2)add(31,()=>fixed(c,1,GAR2.x1,GAR2.y1,-150,-190,150,60,drawGarage2));}
   if(S.park2)[[8.8,22.93],[11.2,28.3]].forEach(l=>add(l[0]+l[1],()=>crossLight(l[0],l[1])));
+  add(61,drawColl);
   put(9.9,ev&&ev.open?2:1,8,.45,-40,-60,44,44,()=>drawSafe(!!(ev&&ev.open)));
   items.sort((a,b)=>a.k-b.k);
   items.forEach(it=>it.f());
@@ -483,6 +486,7 @@ function endDrag(){drag.active=false;drag.id=-1;tap=null;}
 function screenToWorld(px,py,z){const X=(px-cam.x)/cam.z,Y=(py-cam.y)/cam.z+z*32;return [(Y/16+X/32)/2,(Y/16-X/32)/2];}
 function handleTap(px,py){
   if(panel)return;
+  if(coll.on){collTap(px,py);return;}
   if(tut||evTap(px,py))return;
   if(legTap(px,py)||vipTap(px,py)||airTap(px,py))return;
   for(const z of [0,1,2]){
@@ -490,6 +494,7 @@ function handleTap(px,py){
     for(const pd of getPads()){if(pd.kind==='gate'&&w[0]>=pd.x-1&&w[0]<=pd.x+pd.w+1&&w[1]>=pd.y-1&&w[1]<=pd.y+pd.d+1){if(!completePad(pd))toast('Need 💵 '+fmt(pd.price-pd.paid));save();return;}}
     for(let i=0;i<SLOTS.length;i++){const sl=SLOTS[i];
       if(w[0]>=sl.x&&w[0]<=sl.x+4&&w[1]>=sl.y&&w[1]<=sl.y+4){tapSlot(i);return;}}
+    if(S.open&&inColl(w[0],w[1])){openColl();return;}
     if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=GAR.y0&&w[1]<=LOT.y1)||(S.open&&(inLot2(w[0],w[1])||(S.park2&&w[0]>-2.6&&w[0]<3&&w[1]>28.9&&w[1]<34.4)))){openPanel({t:'park'});return;}
   }
 }
@@ -700,15 +705,16 @@ function refreshPanel(){
     h+='</div>';
   }else if(panel.t==='caught'){
     const o=LEG.find(x=>x.id===panel.id),n=legCount();t=panel.isNew?'NEW CAR!':'CAUGHT!';
-    h+='<div class="card legbig"><img src="'+legPic(o)+'" alt=""><h2>'+o.n+'</h2><p>'+o.t+'</p><b class="cash">+💵 '+fmt(panel.v)+'</b><p>'+(panel.isNew?(n===LEG.length?'Collection complete! You own every legendary car.':'Added to your collection: '+n+' / '+LEG.length):'You already own this one, so you keep the cash. Caught '+S.legs[o.id]+' times.')+'</p></div>'
-     +'<div class="card"><div class="row"><div class="ri">📖</div><div class="rt"><b>Car collection</b><span>See all legendary cars.</span></div><button class="btn" data-a="legs">OPEN</button></div></div>';
+    h+='<div class="card legbig"><img src="'+legPic(o)+'" alt=""><i class="cls '+legClass(o).k+'">'+legClass(o).t+'</i><h2>'+o.n+'</h2><p>'+o.t+'</p><b class="cash">+💵 '+fmt(panel.v)+'</b><p>'+(panel.isNew?(n===LEG.length?'Collection complete! You own every legendary car.':'Added to your collection: '+n+' / '+LEG.length):'You already own this one, so you keep the cash. Caught '+S.legs[o.id]+' times.')+'</p></div>'
+     +'<div class="card"><div class="row"><div class="ri">📖</div><div class="rt"><b>Car collection</b><span>See all cars.</span></div><button class="btn" data-a="legs">OPEN</button></div><div class="row"><div class="ri">🏠</div><div class="rt"><b>Your garage</b><span>'+(panel.isNew?'The car is parked there now.':'All your cars are parked there.')+'</span></div><button class="btn" data-a="garage">VISIT</button></div></div>';
   }else if(panel.t==='gift'){
     t='REWARDS';h+=giftPanel();
   }else if(panel.t==='legs'){
     const n=legCount();t='CAR COLLECTION';
     h+='<div class="card"><div class="top"><div class="ic">🏎️</div><div><h2>'+n+' / '+LEG.length+' cars</h2><p>A legendary car drives past your casino every few minutes. Tap it before it gets away to add it here and win cash. New cars pay double.</p><p><b>'+(leg?'A car is on the road right now!':'🕒 Next car '+aboutTxt(S.legT)+'.')+'</b></p></div></div>'
-     +'<div class="lb" style="margin-top:10px"><i style="width:'+Math.max(4,n/LEG.length*100)+'%"></i><span></span><span></span></div></div><div class="legs">'
-     +LEG.map(o=>{const q=S.legs[o.id]|0;return '<div class="'+(q?'':'no')+'"><img src="'+legPic(o)+'" alt=""><b>'+(q?o.n:'???')+'</b><span>'+(q?'Caught '+q+'x':'Not caught yet')+'</span></div>';}).join('')+'</div>';
+     +'<div class="lb" style="margin-top:10px"><i style="width:'+Math.max(4,n/LEG.length*100)+'%"></i><span></span><span></span></div><button class="btn wide" data-a="garage">🏠 VISIT YOUR GARAGE</button></div>'
+     +[['Ultra legendary','Rare and worth about three times more cash.',o=>o.u],['Legendary','Watch the road, one comes every few minutes.',o=>!o.u&&!o.cl],['Classics','Old cars that never go out of style.',o=>o.cl]].map(g=>{const G=LEG.filter(g[2]);return '<div class="legh"><b>'+g[0]+' '+G.filter(o=>S.legs[o.id]).length+' / '+G.length+'</b><span>'+g[1]+'</span></div><div class="legs">'
+     +G.map(o=>{const q=S.legs[o.id]|0;return '<div class="'+(q?'':'no')+(o.u?' u':'')+'"><img src="'+legPic(o)+'" alt=""><b>'+(q?o.n:'???')+'</b><span>'+(q?'Caught '+q+'x':'Not caught yet')+'</span></div>';}).join('')+'</div>';}).join('');
   }else if(panel.t==='news'){
     t='WHAT\'S NEW';
     CHANGES.forEach(c=>{h+='<div class="card"><h2 style="margin:0 0 8px;font-size:19px">Beta '+c.v+'</h2>'+(c.m?'<div class="devm"><b>Message from the developers</b><p>'+c.m+'</p><i>'+BYDEVS(DEVS)+'</i></div>':'')+chgList(c.t)+'</div>';});
@@ -766,7 +772,8 @@ $('panel').addEventListener('click',e=>{
   if(panel.t==='room'){
     if(a==='up1')buyRoom(panel.i,1);else if(a==='up5')buyRoom(panel.i,5);
     else if(a==='prev'||a==='next'){const bl=builtIdx(),k=bl.indexOf(panel.i),d=a==='next'?1:-1;if(bl.length)panel.i=bl[(k+d+bl.length)%bl.length];}
-  }else if(panel.t==='caught'){if(a==='legs'){openPanel({t:'legs'});return;}}
+  }else if(panel.t==='caught'){if(a==='legs'){openPanel({t:'legs'});return;}if(a==='garage'){openColl();return;}}
+  else if(panel.t==='legs'){if(a==='garage'){openColl();return;}}
   else if(panel.t==='air'){if(a==='air')buyAir();}
   else if(panel.t==='park'){if(a==='park')buyPark();else if(a==='park2')buyPark2();else if(a==='gar2')buyGar2();}
   else if(panel.t==='mk'){
@@ -894,13 +901,13 @@ function startWorld(){
   S.money=Math.round(500*worldPrice());
   S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
   S.piles=new Array(SLOTS.length+1).fill(0);S.park=1;S.park2=0;S.gar2=0;S.air=0; // tudi parkirišči in garaža gredo od začetka
-  legCam=null;clearRuntime();closePanel();centerCam();save();
+  closeColl(true);legCam=null;clearRuntime();closePanel();centerCam();save();
 }
 function resetWorld(){S.away=null;startWorld();toast('🔄 '+worldName(S.world)+' starts over!');}
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
   if($('away'))$('away').remove();
-  S=freshState();clearTimeout(spinning);spinning=0;gkey='';leg=legCam=null;legBanner(false);
+  S=freshState();clearTimeout(spinning);spinning=0;gkey='';closeColl(true);leg=legCam=null;legBanner(false);
   clearRuntime();closePanel();centerCam();save();
   try{localStorage.removeItem(HELPKEY);}catch(e){}questBtn();startTut(); // nova igra se začne z vodičem
 }
@@ -1089,6 +1096,7 @@ function askNote(){
   else confirmBox('Get reminders?','We can tell you when your vault is filling up or a legendary car is near your casino. A few messages at most, never at night. You can turn them off in Settings.','Turn on',()=>setNote(true),()=>setNote(false));
 }
 setInterval(()=>{if(S&&clock>25)askNote();},5000);
+$('collx').addEventListener('click',()=>closeColl());
 window.__back=()=>{
   if($('evd')&&!evUi()){const b=$('evd').querySelector('button:not([disabled])');if(b)b.click();return true;}
   if($('away')&&!$('confirm')){takeAway();return true;}
@@ -1098,6 +1106,7 @@ window.__back=()=>{
   if(o){o.remove();return true;}
   if($('help').classList.contains('on')){closeHelp();return true;}
   if(panel){closePanel();return true;}
+  if(coll.on){closeColl();return true;}
   return false;
 };
 // ---------- dogodki: veliki rop, zvezdnik v mestu, izpad elektrike ----------
@@ -1524,7 +1533,7 @@ function frame(t){
   try{update(dt);}catch(e){console.error(e);}
   fps(raw);frameN++;
   // pod odprtim oknom zadošča vsaka tretja slika; napisi se osvežijo vsako četrto
-  try{if(softT>0)softT-=dt;if(tut)tutCam(dt);else if(!followLeg(dt)&&!followAir(dt)&&!followEv(dt))clampCam();tutPlace();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
+  try{if(softT>0)softT-=dt;if(tut)tutCam(dt);else if(!followColl(dt)&&!followLeg(dt)&&!followAir(dt)&&!followEv(dt))clampCam();tutPlace();updateParts(dt);if(!panel||frameN%3===0)render();if(frameN%4===0)hud();}
   catch(e){console.error(e);ctx=mainCtx;for(let k=0;k<16;k++)ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save();});
@@ -1563,6 +1572,6 @@ function boot(k){
     showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   }));
 }
-window.__G={startEv,ev:()=>ev,evNow:k=>{S.evT=0;S.evNext=k;},zeb,walkLight,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
+window.__G={coll,openColl,closeColl,collTap,COLLP,drawCar,startEv,ev:()=>ev,evNow:k=>{S.evT=0;S.evNext=k;},zeb,walkLight,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
 preBoot();
 })();

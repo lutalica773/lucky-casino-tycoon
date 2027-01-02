@@ -17,7 +17,7 @@ Turn an empty building into the best casino in the world! An idle tycoon game fo
 - 🎲 **8 rooms** to build and upgrade: slots, poker, roulette, blackjack, jackpot wheel and more
 - ✈️ **VIP airstrip** where guests land in golden planes and bring cash
 - 🅿️ **Parking lots and garages** that let more guests in
-- 🏎️ **12 legendary cars** to catch and collect
+- 🏎️ **22 rare cars** to catch and park in your own guarded garage
 - 🎁 **Daily gifts, a lucky wheel and missions**
 - 🌍 **12 worlds**, each harder than the last
 - 💤 **Earnings while you are away**

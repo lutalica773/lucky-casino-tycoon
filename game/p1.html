@@ -168,6 +168,18 @@ body:not(.newbie) #qbtn,body:not(.newbie) #quest{display:none}
 .er{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.er span{padding:9px 13px;border-radius:12px;background:#dff5cf;color:#20601a;font-size:18px;font-weight:900}
 #legb{position:fixed;left:50%;top:calc(76px + var(--st,0px));transform:translateX(-50%);z-index:6;display:none;border:2px solid #fff3c4;border-radius:14px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:15px;white-space:nowrap;background:linear-gradient(#f2b92e,#d9801e);color:#3a1c00;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 #legb.on{display:block;animation:legp .7s ease-in-out infinite alternate}
+#legb.ultra{background:linear-gradient(#ff6ad5,#8a2be2);border-color:#ffe28a;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+#collb,#collx{display:none}
+body.coll #collx{display:flex;position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;flex-direction:column;align-items:center;justify-content:center;width:68px;height:68px;padding:0;border:2px solid #ffe28a;border-radius:16px;background:linear-gradient(#e5533d,#b3261a);color:#fff;font-family:inherit;font-weight:900;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer}
+#collx svg{width:38px;height:35px}
+body.coll #collb{display:block;position:fixed;left:12px;right:92px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;min-height:68px;box-sizing:border-box;padding:9px 12px;border:2px solid #e0b040;border-radius:16px;background:rgba(20,26,48,.93);color:#fff;max-width:440px}
+#collb b{display:block;font-size:17px;font-weight:900}#collb span{display:block;font-size:13px;font-weight:600;line-height:1.3;color:#d5dcf2}
+#collb i,#panel .cls{display:inline-block;font-style:normal;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;border-radius:9px;padding:2px 9px;color:#3a1c00;background:#f2c14a}
+#collb i.u,#panel .cls.u{background:linear-gradient(90deg,#ff5ac8,#8a2be2);color:#fff}#collb i.c,#panel .cls.c{background:#f0a050}
+body.coll #dcb,body.coll #gear,body.coll #quest,body.coll #qbtn{display:none}
+#panel .legh{margin:16px 4px 9px;color:#fff}#panel .legh b{display:block;font-size:18px;font-weight:900}#panel .legh span{font-size:13px;font-weight:600;opacity:.85}
+#panel .legs .u{background:linear-gradient(#fff,#ffd9f4);outline:3px solid #ff6ad5}#panel .legs .no.u{background:#d6c3de}
+#panel .btn.wide{width:100%;margin-top:10px}
 #legb span{display:block;font-size:12px;font-weight:700}
 @keyframes legp{to{transform:translateX(-50%) scale(1.06)}}
 #panel .legs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -355,6 +367,8 @@ window.addEventListener('error',function(){window.__splash.fail();});</script>
 <button id="dcb" type="button" aria-label="Join our Discord"><span>Join our<br>Discord</span></button>
 <button id="evb" type="button"></button>
 <div id="evk"><div class="tm"><i></i></div><div class="bs"><button type="button" data-w="0">🍹<small>Drink</small></button><button type="button" data-w="1">🎰<small>Game</small></button><button type="button" data-w="2">📸<small>Photo</small></button><button type="button" data-w="3">🍔<small>Food</small></button></div></div>
+<div id="collb"></div>
+<button id="collx" type="button" aria-label="Exit garage"><svg viewBox="0 0 48 44" aria-hidden="true"><path d="M4 20 24 5l20 15v20H4z" fill="#33406a" stroke="#ffe28a" stroke-width="3" stroke-linejoin="round"/><path d="M12 40V24h24v16" fill="#14182a"/><path d="M17 32h15m-6-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exit</span></button>
 <button id="legb" type="button"><b></b><span>Tap the car to catch it!</span></button>
 <div id="menu" role="dialog" aria-label="Menu"><div class="box"><div class="mh"><h2>Menu</h2><button id="mclose" type="button" aria-label="Close">✕</button></div><div id="mnews"></div><button id="nextw" type="button"></button><div class="mg"><button id="bMi" type="button"><i>📋</i><span>Missions</span><em id="mDot"></em></button><button id="gift" type="button"><i>🎁</i><span>Rewards</span><em id="gDot"></em></button><button id="boost" type="button"><i>⚡</i><span id="bTx">2x cash</span></button><button id="bFl" type="button"><i>🏠</i><span>Rooms</span></button><button id="bPark" type="button"><i>🅿️</i><span>Parking</span></button><button id="bAir" type="button"><i>✈️</i><span>VIP airstrip</span></button><button id="bCar" type="button"><i>🏎️</i><span>Cars</span></button><button id="bMk" type="button"><i>📣</i><span>Marketing</span></button><button id="mgr" type="button"><i>🛎️</i><span>Services</span></button><button id="bLo" type="button"><i>📍</i><span>Worlds</span></button><button id="bSt" type="button"><i>📈</i><span>Statistics</span></button><button id="bSet" type="button"><i>⚙️</i><span>Settings</span></button><button id="rep" type="button"><i>📨</i><span>Report</span></button></div></div></div>
 <div id="bpill"></div><div id="toast"></div>
