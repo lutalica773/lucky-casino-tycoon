@@ -1,16 +1,16 @@
 {
- "n": 14,
+ "n": 15,
  "live": {
-  "v": "3.1.2",
-  "sha": "a8efd879c4e27e049ac38121350083245ae804fc",
-  "m": "It is now much easier to see when something is ready: your daily gift, the free spin, campaigns, the VIP plane and the next legendary car. Thank you for telling us what was not clear!",
+  "v": "3.2",
+  "sha": "9b24591d81502e98f5badc577b879bbd3f4282ea",
+  "m": "Your legendary cars finally have a home! Visit the new car collection across the street, tap it and the roof opens. Nine new cars are on the road too. Can you catch all five ultra legendary ones?",
   "t": [
-   "New: today's and tomorrow's gifts are marked, and the button says which day comes next",
-   "New: see when the next VIP plane and the next legendary car arrive",
-   "New: collect all finished missions with one tap",
-   "Better: every campaign shows how long it still runs",
-   "Better: a new lucky wheel icon",
-   "Fixed: the walk light stays green and blinks until everyone has crossed the street"
+   "New: a guarded garage for the cars you caught, with a fence, cameras and a roof that opens",
+   "New: five ultra legendary cars, rare and worth about three times more cash",
+   "New: Money Truck, Ice Queen and Galaxy X",
+   "New: Retro King, the first classic car",
+   "Better: the car collection is sorted by class",
+   "Fixed: the guest counter no longer goes above the maximum"
   ]
  },
  "next": null
