@@ -1494,10 +1494,11 @@ HERO[21]={w:.4,r:.172,ax:[.47,-.48],body:[[.8,.07],[.85,.13],[.78,.19],[.62,.235
     const ring=s=>{const L=[];for(let k=0;k<=10;k++){const u=.25-k*.052;L.push(S(u,s*(.265-.035*Math.pow(Math.abs(k-4)/6,2))));}for(let k=10;k>=0;k--){const u=.14-k*.037;L.push(S(u,s*(.185-.015*Math.pow(Math.abs(k-4)/6,2))));}return L;};
     gl(ring(near));if(H.fwd)gl(arc(.38,.11,.25,10).concat(arc(.12,.05,.18,10).reverse()),1);
     if(!H.fwd)for(let k=0;k<4;k++){const u=-.3-k*.07;H.pl([S(u,-.045),S(u,.045)],'#07090d',1.5);}
-    // značilna črta C za vrati in hrbtna linija po sredini
-    const s=near*(H.w+.012),C=[];for(let k=0;k<=8;k++)C.push(S(.27-k*.066,near*(.262-.012*Math.sin(k/8*Math.PI))));
-    C.push(S(-.31,near*.31),S(-.33,near*.36));[[-.325,.25],[-.3,.19],[-.22,.14],[-.08,.118],[.12,.112]].forEach(q=>C.push([q[0],s,q[1]]));H.pls(C,'#0a0b0f',3);H.pls(C,'#aeb6c4',1.1);
-    H.poly([[-.1,s,.235],[-.27,s,.28],[-.29,s,.2],[-.2,s,.155]],'#07090d');
+    // črta C za vrati: rob v barvi karoserije, ki ga izda le tanek odsev, za njo temen zajem zraka
+    const s=near*(H.w+.012),K=[S(.2,near*.262),S(.02,near*.252),S(-.16,near*.262),S(-.27,near*.3),S(-.325,near*.35),[-.325,s,.235],[-.285,s,.18],[-.2,s,.142],[-.06,s,.12],[.1,s,.11],[.24,s,.108]],C=[];
+    for(let k=0;k<K.length-1;k++){const a=K[Math.max(0,k-1)],b=K[k],c=K[k+1],d=K[Math.min(K.length-1,k+2)];for(let q=0;q<5;q++){const t=q/5;C.push([0,1,2].map(e=>.5*(2*b[e]+(c[e]-a[e])*t+(2*a[e]-5*b[e]+4*c[e]-d[e])*t*t+(3*b[e]-a[e]-3*c[e]+d[e])*t*t*t)));}}C.push(K[K.length-1]);
+    H.poly([[-.13,s,.25],[-.25,s,.275],[-.295,s,.235],[-.27,s,.19],[-.2,s,.16]],'#07090d');
+    H.pls(C,'#0b0c10',1.9);H.pls(C.slice(4,24),shade(H.raw,1.75),.75);H.pls(C.slice(26,47),'rgba(196,203,216,.62)',.6);
     {const a=H.pt(.27,near*.39,.33);ctx.fillStyle='#14161b';ctx.strokeStyle='rgba(190,200,215,.5)';ctx.lineWidth=.6;ctx.beginPath();ctx.ellipse(a[0],a[1],2.6,1.7,0,0,6.3);ctx.fill();ctx.stroke();}
     if(H.fwd){ // podkvasta maska in štiri lučke v vsakem žarometu
       const g=[];for(let k=0;k<=14;k++){const t=-.55+k*(Math.PI+1.1)/14;g.push([.868,Math.cos(t)*.066,.128+Math.sin(t)*.066]);}g.push([.868,-.05,.055],[.868,.05,.055]);H.poly(g,'#05060a','#d8dee8',1.2);H.pl([[.872,-.014,.185],[.872,.014,.185]],'#e0243c',1.7);
