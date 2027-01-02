@@ -273,9 +273,12 @@ body:not(.newbie) #qbtn,body:not(.newbie) #quest{display:none}
 @media (max-height:600px){#away svg{display:none}#away p:first-of-type{margin-top:8px}#away button{margin-top:8px}}
 @media (max-width:400px){#panel .row .ri{width:46px;font-size:32px}}
 #panel .gh{margin:0;font-size:20px}
+#panel .wi{width:1.15em;height:1.15em;vertical-align:-.2em}
+#panel .days div{position:relative}#panel .days em{position:absolute;left:50%;top:-11px;transform:translateX(-50%);padding:1px 7px;border-radius:8px;background:#2f8a1c;color:#fff;font-style:normal;font-size:10px;line-height:15px;font-weight:900;white-space:nowrap}#panel .days em.tm{background:#4a5ab0}
+#panel .mk button{position:relative}#panel .mk em{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:1px 6px;border-radius:8px;background:#2f8a1c;color:#fff;font-style:normal;font-size:11px;line-height:15px;font-weight:800;white-space:nowrap}
 #panel .gp{margin:4px 0 10px;font-size:14px;font-weight:600;color:#36405c}
-#panel .days{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-#panel .days div{min-width:0;padding:7px 2px;border-radius:12px;background:#e8ecf6;text-align:center;box-shadow:inset 0 0 0 2px #cdd5e6}
+#panel .days{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 7px;margin-top:18px}
+#panel .days div{min-width:0;padding:8px 2px 7px;border-radius:12px;background:#e8ecf6;text-align:center;box-shadow:inset 0 0 0 2px #cdd5e6}
 #panel .days div:last-child{grid-column:span 2;background:#ffe9a8;box-shadow:inset 0 0 0 2px #e0a92e}
 #panel .days .now{background:#fff3c4;box-shadow:inset 0 0 0 3px #f2a91e}
 #panel .days .got{background:#d9f2d0!important;box-shadow:inset 0 0 0 2px #8fce7a!important}
@@ -293,7 +296,7 @@ body:not(.newbie) #qbtn,body:not(.newbie) #quest{display:none}
 <div id="splash"><div class="beam"></div><div class="beam b"></div><svg class="city" id="splC" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div class="sign"><svg aria-hidden="true"><rect rx="15" stroke="#a8641a" stroke-dasharray="0 12"/><rect class="on" rx="15" stroke="#fff3b8" stroke-dasharray="0 24"/></svg><h1>LUCKY<br>CASINO<span>TYCOON</span></h1></div>
 <div class="slot"><div class="reel"><div class="strip"><i class="s">7</i><i>🍒</i><i>💎</i><i>🔔</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>🔔</i><i>🍋</i><i>🍒</i><i class="s">7</i></div></div><div class="reel"><div class="strip"><i class="s">7</i><i>💎</i><i>🍒</i><i>🍋</i><i class="s">7</i></div></div><div class="knob"></div></div>
-<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="foot"><div class="dev">Developed by <b>lutalica773</b>, <b>jemburek45</b> &amp; <b>sebastian23</b></div><div class="ver" id="splV"></div><div>&copy; 2026 Lucky Casino Tycoon. All rights reserved.<br>For fun only. No real money and no real prizes.</div></div></div>
+<div class="lbar"><b id="splB"></b><em id="splP">0%</em></div><div class="stat" id="splS">Loading...</div><div class="tip" id="splT"></div><div id="splU" role="alert"></div><div class="foot"><div class="dev">Developed by <b>lutalica773</b>, <b>jemburek45</b> &amp; <b>sebastian23</b></div><div class="ver" id="splV"></div><div>&copy; 2026-2027 Lucky Casino Tycoon. All rights reserved.<br>For fun only. No real money and no real prizes.</div></div></div>
 <script>
 (function(){var d=document.documentElement;function f(){var e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)';d.appendChild(e);var i=e.offsetHeight;e.remove();
   if(i>56)i=i/(window.devicePixelRatio||1);if(screen.height-innerHeight>i*.6&&screen.height-innerHeight<200)i=0;d.style.setProperty('--st',Math.round(Math.min(i,38))+'px');}

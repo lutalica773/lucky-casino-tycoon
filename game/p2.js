@@ -3,10 +3,11 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.1.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.1.2',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
+  {v:'3.1.2',m:"It is now much easier to see when something is ready: your daily gift, the free spin, campaigns, the VIP plane and the next legendary car. Thank you for telling us what was not clear!",t:["New: today's and tomorrow's gifts are marked, and the button says which day comes next", "New: see when the next VIP plane and the next legendary car arrive", "New: collect all finished missions with one tap", "Better: every campaign shows how long it still runs", "Better: a new lucky wheel icon", "Fixed: the walk light stays green and blinks until everyone has crossed the street"]},
   {v:'3.1.1',m:"Our Discord is now just one tap away. Come and say hello, share your casino and get new gift codes!",t:["New: a small Discord button in the corner of the screen", "Fixed: in the power cut, every fuse can now be reached on all screens"]},
   {v:'3.1',m:"Something is always going on in the casino now! Watch out for robbers, look after famous guests and bring the lights back when the power goes out. Good luck!",t:["New: the Great Robbery; hire a security team, tap the robbers and stop their van", "New: a Star in Town; give a famous guest what they want and earn double income", "New: Power Cut; find the five fuses with your flashlight", "New: a safe in the casino, where your cash is kept"]},
   {v:'3.0.11',m:"Looking for gift codes? You get them on our Discord server. The game now shows you step by step how it works.",t:["New: a short guide in the game on how to get gift codes", "Better: the Discord button now has the Discord logo"]},
@@ -593,8 +594,10 @@ function updateZebra(dt){
   if(zeb.ph===0){if(zeb.t>11&&!evRoad()&&guests.some(g=>g.hold)){zeb.ph=1;zeb.t=0;}}
   else if(zeb.ph===1){if(!cars.some(onZebra)){zeb.ph=2;zeb.t=0;}}
   else if(zeb.ph===2){if(zeb.t>2.4){zeb.ph=3;zeb.t=0;}}
-  else if(!guests.some(onRoad)){zeb.ph=0;zeb.t=0;}
+  else if(zeb.t>.6&&!guests.some(onRoad)){zeb.ph=0;zeb.t=0;}
 }
+// luč za pešce: 1 zelena, 2 zelena utripa (ne stopi več na cesto, kdor je na njej, konča), 0 rdeča šele, ko je cesta prazna
+const walkLight=()=>zeb.ph===2?1:zeb.ph===3?2:0;
 // razdalja do mesta, kjer mora avto na cesti počakati (prehod ali avto, ki se vključuje)
 function roadStop(c){
   if(isP2(c)&&c.state==='drive'&&Math.abs(c.x-IN2)<.4&&c.y<31&&cars.some(o=>(o.state==='back'&&isP2(o)&&SPOT2[o.p2][0]<7.5)||(o.state==='out'&&isG2(o)&&!o.hide&&o.x<5.6&&o.y>31))){const z=30-c.y-carLen(c)/2;if(z>-.4)return Math.max(0,z);}
@@ -1560,12 +1563,12 @@ function lot2Art(){
 }
 // semafor za pešce ob prehodu
 const crossPix={};
-function crossLight(x,y){const k=x+'|'+(zeb.ph===2);fixed(crossPix[k]||(crossPix[k]={}),1,x,y,-8,-56,8,4,()=>crossArt(x,y));}
-function crossArt(x,y){
-  const b=P(x,y,0),t=P(x,y,1.35),go=zeb.ph===2;line(b,t,'#2b2f38',3);
+function crossLight(x,y){const l=walkLight(),s=l===2?clock*2.5%1<.5?1:2:l,k=x+'|'+s;fixed(crossPix[k]||(crossPix[k]={}),1,x,y,-8,-56,8,4,()=>crossArt(x,y,s));}
+function crossArt(x,y,s){
+  const b=P(x,y,0),t=P(x,y,1.35);line(b,t,'#2b2f38',3);
   ctx.fillStyle='#1a1d25';rr(t[0]-5,t[1]-9,10,18,3);ctx.fill();
-  ctx.fillStyle=go?'#4a1a1a':'#ff4a3a';ctx.beginPath();ctx.arc(t[0],t[1]-4,3,0,6.3);ctx.fill();
-  ctx.fillStyle=go?'#4dff6a':'#1a4a22';ctx.beginPath();ctx.arc(t[0],t[1]+4,3,0,6.3);ctx.fill();
+  ctx.fillStyle=s?'#4a1a1a':'#ff4a3a';ctx.beginPath();ctx.arc(t[0],t[1]-4,3,0,6.3);ctx.fill();
+  ctx.fillStyle=s===1?'#4dff6a':'#1a4a22';ctx.beginPath();ctx.arc(t[0],t[1]+4,3,0,6.3);ctx.fill();
 }
 function drawPondShimmer(){
   const o=P(-4,19);if(!seen(o[0]-300,o[1]-170,o[0]+260,o[1]+130))return;

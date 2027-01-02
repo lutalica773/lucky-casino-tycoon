@@ -531,7 +531,7 @@ const SPIN=[['💵',5],['🪙',3],['⚡',5],['💵',10],['🪙',5],['💵',30],[
 let spinning=0,spinRot=0;
 const giftReady=()=>S.open&&dayNo()>S.gift.day,spinReady=()=>S.open&&!spinning&&Date.now()>=S.spin.at;
 // darila v nizu: izpuščen dan začne znova
-const giftStep=()=>(dayNo()===S.gift.day?S.gift.n-1:dayNo()===S.gift.day+1?S.gift.n:0)%7;
+const giftStep=()=>(dayNo()<=S.gift.day?Math.max(0,S.gift.n-1):dayNo()===S.gift.day+1?S.gift.n:0)%7;
 const prizeTxt=q=>q[0]==='💵'?'💵 '+fmt(cashPack(q[1])):q[0]==='🪙'?'🪙 '+q[1]:q[0]==='⚡'?'⚡ x2 for '+q[1]+' min':'🪙 '+q[1]+' + ⚡ x2 for 10 min';
 function givePrize(q){
   const t=prizeTxt(q);
@@ -596,9 +596,9 @@ function codeBox(){
 }
 function takeGift(){
   if(!giftReady())return;const k=giftStep();
-  S.gift={day:dayNo(),n:k+1};toast('🎁 Day '+(k+1)+': '+givePrize(DAILY[k]));
+  S.gift={day:dayNo(),n:k+1};toast('🎁 Day '+(k+1)+': '+givePrize(DAILY[k])+'. Come back tomorrow for day '+((k+1)%7+1)+'!');
 }
-function endSpin(){const w=S.spin.win;clearTimeout(spinning);spinning=0;if(w<0)return;S.spin.win=-1;const t=givePrize(SPIN[w]);toast('🎡 You won '+t+'!');pkey='';refreshPanel();}
+function endSpin(){const w=S.spin.win;clearTimeout(spinning);spinning=0;if(w<0)return;S.spin.win=-1;const t=givePrize(SPIN[w]);toast('🎉 You won '+t+'!');pkey='';refreshPanel();}
 function startSpin(){
   if(!spinReady())return;
   // nagrada je izbrana in shranjena takoj, zato je ne izgubiš, če igro med vrtenjem zapreš
@@ -607,6 +607,9 @@ function startSpin(){
   const e=$('wheel'),b=document.querySelector('#panel [data-a=spin]');if(e)e.style.transform='rotate('+spinRot+'deg)';if(b){b.textContent='GOOD LUCK!';b.classList.add('off');}
   spinning=setTimeout(endSpin,4300);
 }
+const WHEELIC='<svg class="wi" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="49" fill="#a8641a"/><circle r="45" fill="#f2c14a"/>'+SPINC.map((c,k)=>'<path d="M0 0L-15.3 -37A40 40 0 0 1 15.3 -37Z" fill="'+c+'" transform="rotate('+k*45+')"/>').join('')+'<circle r="10" fill="#fff3c4" stroke="#8a5a0c" stroke-width="3"/></svg>';
+// čas do dogodka, ki teče le med igranjem
+const aboutTxt=s=>s<60?'in less than a minute of play':'in about '+Math.ceil(s/60)+' min of play';
 function wheelPic(){
   let s='';SPIN.forEach((q,k)=>{const a=(k*45-22.5)*Math.PI/180,b=a+Math.PI/4,c=x=>(100+90*Math.sin(x)).toFixed(1)+' '+(100-90*Math.cos(x)).toFixed(1);
     s+='<path d="M100 100L'+c(a)+'A90 90 0 0 1 '+c(b)+'Z" fill="'+SPINC[k]+'" stroke="#fff3c4" stroke-width="1.5"/><g transform="rotate('+k*45+' 100 100)" text-anchor="middle"><text x="100" y="37" font-size="21">'+q[0]+'</text><text x="100" y="54" font-size="'+(q[0]==='💵'?10.5:13)+'" font-weight="900" fill="#fff" stroke="#0007" stroke-width="2.4" paint-order="stroke">'+(q[0]==='💵'?fmt(cashPack(q[1])):q[0]==='⚡'?q[1]+' min':q[1])+'</text></g>';});
@@ -616,16 +619,16 @@ function wheelPic(){
 const waitTxt=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min';};
 function giftPanel(){
   const k=giftStep(),on=giftReady(),sp=spinReady(),n=new Date(),mid=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n;
-  return (nyReady()?'<div class="card"><h2 class="gh">🎆 New Year gift</h2><p class="gp">From the developers, only today, 1 January 2027.</p>'+nyList()+'<button class="btn wide" data-a="ny">COLLECT</button></div>':'')+'<div class="card"><h2 class="gh">🎁 Daily gift</h2><p class="gp">Come back every day. The gifts get better for 7 days in a row.</p><div class="days">'
-    +DAILY.map((q,i)=>'<div class="'+(i<k||(i===k&&!on)?'got':i===k?'now':'')+'"><small>DAY '+(i+1)+'</small><i>'+(i<k||(i===k&&!on)?'✅':q[0])+'</i><b>'+(q[0]==='💵'?fmt(cashPack(q[1])):q[0]==='🎁'?q[1]+' 🪙 + ⚡':q[1]+' chips')+'</b></div>').join('')+'</div>'
-    +'<button class="btn wide'+(on?'':' off')+'" data-a="gift">'+(on?'COLLECT':'NEXT IN '+waitTxt(mid))+'</button></div>'
-    +'<div class="card"><h2 class="gh">🎡 Lucky wheel</h2><p class="gp">One free spin every '+SPINH+' hours. Every field has the same chance.</p>'+wheelPic()
-    +'<button class="btn wide'+(sp?'':' off')+'" data-a="spin">'+(spinning?'GOOD LUCK!':sp?'SPIN':'NEXT IN '+waitTxt(S.spin.at-Date.now()))+'</button></div>'
+  return (nyReady()?'<div class="card"><h2 class="gh">🎆 New Year gift</h2><p class="gp">From the developers, only today, 1 January 2027.</p>'+nyList()+'<button class="btn wide" data-a="ny">COLLECT</button></div>':'')+'<div class="card"><h2 class="gh">🎁 Daily gift</h2><p class="gp">Come back every day. The gifts get better for 7 days in a row. A new day starts at midnight. If you miss a day, you start again from day 1.</p><div class="days">'
+    +DAILY.map((q,i)=>'<div class="'+(i<k||(i===k&&!on)?'got':i===k?'now':'')+'">'+(i===k?'<em>TODAY</em>':i===k+1?'<em class="tm">TOMORROW</em>':'')+'<small>DAY '+(i+1)+'</small><i>'+(i<k||(i===k&&!on)?'✅':q[0])+'</i><b>'+(q[0]==='💵'?fmt(cashPack(q[1])):q[0]==='🎁'?q[1]+' 🪙 + ⚡':q[1]+' chips')+'</b></div>').join('')+'</div>'
+    +'<button class="btn wide'+(on?'':' off')+'" data-a="gift">'+(on?'COLLECT DAY '+(k+1):'DAY '+((k+1)%7+1)+' IN '+waitTxt(mid))+'</button></div>'
+    +'<div class="card"><h2 class="gh">'+WHEELIC+' Lucky wheel</h2><p class="gp">One free spin every '+SPINH+' hours. Every field has the same chance.</p>'+wheelPic()
+    +'<button class="btn wide'+(sp?'':' off')+'" data-a="spin">'+(spinning?'GOOD LUCK!':sp?'SPIN':'FREE SPIN IN '+waitTxt(S.spin.at-Date.now()))+'</button></div>'
     +'<div class="card"><h2 class="gh">🎟️ Redeem a code</h2><p class="gp">Got a gift code from the developers? Use it here.</p>'+HOWTO+'<button class="btn wide" data-a="code">ENTER CODE</button><button class="btn wide dc" data-a="dc">'+DCPIC+'JOIN OUR DISCORD</button></div>';
 }
 function buyShop(k){
   const o=SHOP[k];if(!o)return;
-  if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Complete missions to earn chips.');return;}
+  if(S.chips<o.c){toast('Need 🪙 '+o.c+'. Missions, rewards and events give you chips.');return;}
   S.chips-=o.c;sfx('coin');o.f();save();
 }
 const isFix=x=>/^Fixed: /.test(x),cap1=x=>x[0].toUpperCase()+x.slice(1),fixTxt=x=>isFix(x)?'🐞 Bug fixed: '+x.slice(7):x;
@@ -669,7 +672,7 @@ function refreshPanel(){
   }else if(panel.t==='air'){
     const l=S.air,k=jetOf(Math.max(1,l)),mx=l>=airMax(),nx=JETS[k+1];t='VIP AIRSTRIP';
     h+='<div class="card jet"><h2>'+(l?JETS[k][1]:'Build a VIP airstrip')+'</h2><img src="'+jetPic(k)+'" alt="">'
-     +'<p>'+(l?'VIP guests land every few minutes and bring cash to your lounge. Tap a VIP for an extra tip.':'A VIP guest flies in with a golden plane every few minutes and brings cash.')+'</p>'
+     +'<p>'+(l?'VIP guests land every few minutes and bring cash to your lounge. Tap a VIP for an extra tip.</p><p><b>'+(air||S.vipT<=0?'Your VIP is on the way.':'🕒 Next plane '+aboutTxt(S.vipT)+'.')+'</b>':'A VIP guest flies in with a golden plane every few minutes and brings cash.')+'</p>'
      +'<div class="lb"><i style="width:'+Math.max(6,l/airMax()*100)+'%"></i><span>Level '+l+'</span><span>Level '+airMax()+'</span></div></div>'
      +'<div class="card"><div class="row"><div class="ri">💰</div><div class="rt"><b>Cash per visit</b><span>💵 '+fmt(airPay(l))+(l&&!mx?' now, 💵 '+fmt(airPay(l+1))+' at the next level':'')+'</span></div></div>'
      +'<div class="row"><div class="ri">✈️</div><div class="rt"><b>'+(l?'Upgrade':'Build')+'</b><span>'+(mx?'The best airstrip there is.':nx&&l?nx[1]+' at level '+nx[0]+'.':'More cash and better planes.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(airCost(l),S.money>=airCost(l),'air',l?'UPGRADE':'BUILD'))+'</div></div>'
@@ -685,12 +688,13 @@ function refreshPanel(){
     const L=missions().filter(m=>!S.claimed[m.id]).sort((a,b)=>b.v/b.n-a.v/a.n).slice(0,4);
     t='MISSIONS';
     h+='<div class="card"><div class="top"><div class="ic">📋</div><div><p>Complete missions to get awesome rewards!</p></div></div></div>';
+    {const q=missions().filter(m=>!S.claimed[m.id]&&m.v>=m.n);if(q.length>1)h+='<button class="btn wide" data-a="claimall" style="margin:0 0 10px">COLLECT ALL ('+q.length+')<small>🪙 '+q.reduce((a,m)=>a+m.r,0)+'</small></button>';}
     L.forEach(m=>{const ok=m.v>=m.n;
       h+='<div class="card"><div class="row"><div class="ri" style="color:#f59a1a">❗</div><div class="rt"><b>'+m.t+'</b><span>'+m.d+'</span><b style="color:#c78a10;font-size:16px">Reward: 🪙 '+m.r+'</b></div><button class="btn'+(ok?'':' off')+'" data-a="claim:'+m.id+'">Collect</button></div><div class="prog"><i style="width:'+Math.min(100,m.v/m.n*100)+'%"></i><b>'+Math.min(m.v,m.n)+' / '+m.n+'</b></div></div>';});
     if(!L.length)h+='<div class="card"><b>All missions complete!</b></div>';
   }else if(panel.t==='shop'){
     t='CHIP SHOP';
-    h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Earn chips by completing missions 📋 and spend them here.</p></div></div>'
+    h+='<div class="card"><div class="top"><div class="ic">🪙</div><div><h2>'+S.chips+' chips</h2><p>Spend your chips here. You earn them in missions 📋, rewards 🎁 and events 🚨.</p></div></div>'
      +'</div><div class="card">';
     SHOP.forEach((o,k)=>{h+='<div class="row"><div class="ri">'+o.ic+'</div><div class="rt"><b>'+o.n+'</b><span>'+o.d()+'</span></div><button class="btn'+(S.chips>=o.c?'':' off')+'" data-a="shop'+k+'">BUY<small>🪙 '+o.c+'</small></button></div>';});
     h+='</div>';
@@ -702,8 +706,8 @@ function refreshPanel(){
     t='REWARDS';h+=giftPanel();
   }else if(panel.t==='legs'){
     const n=legCount();t='CAR COLLECTION';
-    h+='<div class="card"><div class="top"><div class="ic">🏎️</div><div><h2>'+n+' / '+LEG.length+' cars</h2><p>A legendary car drives past your casino every few minutes. Tap it before it gets away to add it here and win cash. New cars pay double.</p></div></div>'
-     +'<div class="lb"><i style="width:'+Math.max(4,n/LEG.length*100)+'%"></i><span></span><span></span></div></div><div class="legs">'
+    h+='<div class="card"><div class="top"><div class="ic">🏎️</div><div><h2>'+n+' / '+LEG.length+' cars</h2><p>A legendary car drives past your casino every few minutes. Tap it before it gets away to add it here and win cash. New cars pay double.</p><p><b>'+(leg?'A car is on the road right now!':'🕒 Next car '+aboutTxt(S.legT)+'.')+'</b></p></div></div>'
+     +'<div class="lb" style="margin-top:10px"><i style="width:'+Math.max(4,n/LEG.length*100)+'%"></i><span></span><span></span></div></div><div class="legs">'
      +LEG.map(o=>{const q=S.legs[o.id]|0;return '<div class="'+(q?'':'no')+'"><img src="'+legPic(o)+'" alt=""><b>'+(q?o.n:'???')+'</b><span>'+(q?'Caught '+q+'x':'Not caught yet')+'</span></div>';}).join('')+'</div>';
   }else if(panel.t==='news'){
     t='WHAT\'S NEW';
@@ -721,9 +725,9 @@ function refreshPanel(){
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
     h+='<div class="card"><div class="top"><div class="ic">📣</div><div><p>A campaign lets more guests into your casino while it is active. Campaigns add up.</p></div></div></div>';
-    h+='<div class="card"><b>Marketing campaigns: <span style="color:#3a8ed0">'+m.n+'</span></b><div class="mk">'+MKT.map((x,k)=>'<button class="'+(k===i?'sel':'')+'" data-a="mk'+k+'">'+x.ic+'</button>').join('')+'</div>'
-     +'<div class="row" style="border:0"><div class="rt"><b style="color:#2fa21a">👥 +'+m.gm+' guests</b></div><div class="rt"><b>⌛ '+m.min+' Minutes</b></div></div>'
-     +'<div class="lb"><span>🕒 '+(left>0?Math.floor(left/60)+'m '+(left%60)+'s':'00s')+'</span></div>'
+    h+='<div class="card"><b>Marketing campaigns: <span style="color:#3a8ed0">'+m.n+'</span></b><div class="mk">'+MKT.map((x,k)=>'<button class="'+(k===i?'sel':'')+'" data-a="mk'+k+'" aria-label="'+x.n+'">'+x.ic+((S.mk[k]||0)>Date.now()?'<em>'+waitTxt(S.mk[k]-Date.now())+'</em>':'')+'</button>').join('')+'</div>'
+     +'<div class="row" style="border:0"><div class="rt"><b style="color:#2fa21a">👥 +'+m.gm+' guests</b></div><div class="rt"><b>⌛ '+waitTxt(m.min*60000)+'</b></div></div>'
+     +'<div class="lb"><span>🕒 '+(left>0?'Ends in '+(left>=3600?waitTxt(left*1000):Math.floor(left/60)+' min '+left%60+' s'):'Not active')+'</span></div>'
      +'<div style="text-align:right;margin-top:10px">'+(left>0?'<button class="btn off">ACTIVE</button>':btn(c,S.money>=c,'launch','LAUNCH'))+'</div></div>';
   }else if(panel.t==='lo'){
     t='AVAILABLE LOCATIONS';
@@ -769,6 +773,7 @@ $('panel').addEventListener('click',e=>{
     if(a.indexOf('mk')===0)S.mkSel=+a.slice(2);
     else if(a==='launch'){const i=S.mkSel|0,c=mkCost(i);if(S.money>=c&&(S.mk[i]||0)<Date.now()){S.money-=c;S.mk[i]=Date.now()+MKT[i].min*60000;sfx('build');toast('📣 '+MKT[i].n+' campaign launched!');save();}}
   }else if(panel.t==='mi'){
+    if(a==='claimall'){let n=0;missions().forEach(m=>{if(m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;n+=m.r;}});if(n){S.chips+=n;sfx('level');toast('🪙 +'+n+' chips!');save();}}
     if(a.indexOf('claim:')===0){const m=missions().find(x=>x.id===a.slice(6));if(m&&m.v>=m.n&&!S.claimed[m.id]){S.claimed[m.id]=1;S.chips+=m.r;sfx('coin');toast('🪙 +'+m.r+' chips!');save();}}
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();if(a==='ny')takeNY();if(a==='code'){codeBox();return;}if(a==='dc'){openUrl(DISCORD);return;}}
@@ -1558,6 +1563,6 @@ function boot(k){
     showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   }));
 }
-window.__G={startEv,ev:()=>ev,evNow:k=>{S.evT=0;S.evNext=k;},zeb,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
+window.__G={startEv,ev:()=>ev,evNow:k=>{S.evT=0;S.evNext=k;},zeb,walkLight,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
 preBoot();
 })();
