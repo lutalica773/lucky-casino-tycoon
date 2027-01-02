@@ -3,9 +3,10 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.3.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.3.2',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
+  {v:'3.3.2',m:"Everyone should get a new update at the same time, no matter where in the world you play. The game now looks for updates every few minutes. Have fun!",t:["Better: the game looks for a new update every 3 minutes and tells you right away", "Better: with the game closed, your phone checks day and night. Night messages make no sound", "Better: P1 and P2 parking now have separate windows", "Fixed: the P2 parking could build the garage of P1"]},
   {v:'3.3.1',m:"Thank you for all the bug reports! This small update fixes what you told us about. We also want to let you know when something new is out, so turn on reminders in Settings.",t:["New: your phone tells you when a new update is out, even when the game is closed", "Better: P2 parking has its own window with its own level", "Fixed: the news of an update is shown only once"]},
   {v:'3.3',m:"The casino buses are here! Build a bus station, buy bigger and bigger buses and watch them bring guests to the door. Any car you catch now drives home to your garage by itself.",t:["New: a bus station with 8 casino buses, from a small shuttle van to a double decker", "New: two bus stops, one on each side of the road", "New: a caught car turns around and drives to your garage", "New: you can reset your car collection in Settings", "Better: the sign above the entrance matches the game icon", "Fixed: cars no longer get stuck together after a robbery"]},
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
@@ -342,7 +343,7 @@ function buyGlobal(k){
   S.money-=c;S.g[k]++;sfx('up');addXp(1);toast(G.icon+' '+G.name+' upgraded!');save();return true;
 }
 function buyPark(){if(S.park>=PARKMAX)return false;const c=parkCost(S.park);if(S.money<c)return false;S.money-=c;S.park++;sfx('build');addXp(2);fxBurst(22,16,26);toast(S.park===2?'🏢 Garage is open!':'🅿 Parking expanded!');save();return true;}
-function buyGar2(){if(!S.park2||S.gar2>=g2Max())return false;const c=gar2Cost(S.gar2);if(S.money<c)return false;S.money-=c;S.gar2++;sfx('build');addXp(4);fxBurst(1,32.2,40);toast(S.gar2===1?'🏢 Second garage is open!':'🏢 Second garage expanded!');save();return true;}
+function buyGar2(){if(!S.park2||S.gar2>=g2Max())return false;const c=gar2Cost(S.gar2);if(S.money<c)return false;S.money-=c;S.gar2++;sfx('build');addXp(4);fxBurst(1,32.2,40);toast(S.gar2===1?'🏢 P2 garage is open!':'🏢 P2 garage expanded!');save();return true;}
 // garaža ob prvem parkirišču: prva nadgradnja jo zgradi, naslednje širijo parkirišče
 const hasGar=()=>S.park>1;
 function buyPark2(){if(S.park2>=p2Max())return false;const c=park2Cost(S.park2);if(S.money<c)return false;S.money-=c;S.park2++;sfx('build');addXp(3);fxBurst(10,32,40);toast(S.park2===1?'🅿 Second parking lot is open!':'🅿 Second parking lot expanded!');save();return true;}

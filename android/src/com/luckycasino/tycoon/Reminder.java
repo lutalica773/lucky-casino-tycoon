@@ -43,42 +43,42 @@ public class Reminder extends BroadcastReceiver {
     if (!v.isEmpty() && (was.isEmpty() || Updates.newer(v, was))) p.edit().putString("played", v).apply();
   }
 
-  // Nova razlicica, ki je igralec se ni videl: samo podnevi in enkrat na razlicico.
+  // Nova razlicica, ki je igralec se ni videl: enkrat na razlicico, takoj ko je zunaj (ponoci brez zvoka).
+  static boolean night(long now, TimeZone tz) { return daytime(now, tz) != now; }
   static boolean fresh(Context c, org.json.JSONObject rel, long now, TimeZone tz) {
-    if (!Updates.good(rel) || daytime(now, tz) != now) return false;
+    if (!Updates.good(rel)) return false;
     String v = rel.optString("v"), seen = c.getSharedPreferences("app", Context.MODE_PRIVATE).getString("played", "");
     if (seen.isEmpty() || !Updates.newer(v, seen)) return false;
     org.json.JSONArray t = rel.optJSONArray("t");
     String first = t == null ? "" : t.optString(0);
     if (first.length() > 160) first = first.substring(0, 160);
-    return tell(c, "told", v, "Update " + v + " is here!", "Open the game to update and see what is new." + (first.isEmpty() ? "" : "\n" + first));
+    return tell(c, "told", v, "Update " + v + " is here!", "Open the game to update and see what is new." + (first.isEmpty() ? "" : "\n" + first), NEWS_ID, night(now, tz));
   }
 
-  // Poleg alarma se vsaki 2 uri preveri tudi prek sistemskega opravila, ki pocaka na internet in prezivi varcevanje z baterijo.
+  // Poleg alarma se 15 minut (najmanj, kar dovoli Android) preveri tudi prek sistemskega opravila, ki pocaka na internet in prezivi varcevanje z baterijo.
   static final int JOB = 7;
   static void planJob(Context c, boolean on) {
     try {
       android.app.job.JobScheduler s = (android.app.job.JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
       if (!on) { s.cancel(JOB); return; }
       s.schedule(new android.app.job.JobInfo.Builder(JOB, new ComponentName(c, UpdateJob.class))
-        .setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY).setPeriodic(2 * HOUR).setPersisted(true).build());
+        .setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY).setPeriodic(HOUR / 4).setPersisted(true).build());
     } catch (Exception ignored) {}
   }
 
-  // naslednje preverjanje cez 2 uri, ponoci pocaka do jutra; po 30 dneh odsotnosti se ustavi
+  // naslednje preverjanje cez eno uro, tudi ponoci; po 30 dneh odsotnosti se ustavi
   static void planCheck(Context c, long left) {
     long now = System.currentTimeMillis();
     if (now - left > 30 * 24 * HOUR) return;
     try {
-      ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, daytime(now + 2 * HOUR, TimeZone.getDefault()), intent(c, CHECK));
+      ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now + HOUR, intent(c, CHECK));
     } catch (Exception ignored) {}
   }
 
   // enkratno obvestilo; key loci napoved od izida
-  static boolean tell(Context c, String key, String id, String title, String text) { return tell(c, key, id, title, text, NEWS_ID); }
-  static synchronized boolean tell(Context c, String key, String id, String title, String text, int note) {
+  static synchronized boolean tell(Context c, String key, String id, String title, String text, int note, boolean quiet) {
     SharedPreferences p = c.getSharedPreferences("app", Context.MODE_PRIVATE);
-    if (!enabled(c) || id.equals(p.getString(key, "")) || !post(c, note, title, text)) return false;
+    if (!enabled(c) || id.equals(p.getString(key, "")) || !post(c, note, title, text, quiet)) return false;
     p.edit().putString(key, id).apply();
     return true;
   }
@@ -87,7 +87,7 @@ public class Reminder extends BroadcastReceiver {
     long t = Updates.at(next);
     if (t <= now || have.isEmpty() || !Updates.newer(next.optString("v"), have)) return false;
     String v = next.optString("v"), when = new java.text.SimpleDateFormat("EEEE, d MMMM 'at' HH:mm", java.util.Locale.ENGLISH).format(new java.util.Date(t));
-    return tell(c, "soon", v + "|" + t, "Update " + v + " is coming", "It comes out on " + when + " and installs by itself.");
+    return tell(c, "soon", v + "|" + t, "Update " + v + " is coming", "It comes out on " + when + " and installs by itself.", NEWS_ID, night(now, TimeZone.getDefault()));
   }
 
   // Sporocilo razvijalcev iz release.json: push = {id, title, text, until}; vsak id se pokaze enkrat in samo do casa until (UTC).
@@ -95,7 +95,7 @@ public class Reminder extends BroadcastReceiver {
     if (q == null || now >= Updates.time(q.optString("until"))) return false;
     String id = q.optString("id"), title = q.optString("title"), text = q.optString("text");
     if (id.isEmpty() || title.isEmpty() || text.isEmpty()) return false;
-    return tell(c, "push", id, title.substring(0, Math.min(80, title.length())), text.substring(0, Math.min(300, text.length())), PUSH_ID);
+    return tell(c, "push", id, title.substring(0, Math.min(80, title.length())), text.substring(0, Math.min(300, text.length())), PUSH_ID, night(now, TimeZone.getDefault()));
   }
 
   static class Check extends Thread {
@@ -202,18 +202,19 @@ public class Reminder extends BroadcastReceiver {
   static boolean show(Context c, int i) {
     if (!allowed(c) || i < 0 || i >= TEXT.length) return false;
     String[] t = TEXT[i][(int) (Math.random() * TEXT[i].length)];
-    return post(c, 1, t[0], t[1]);
+    return post(c, 1, t[0], t[1], false);
   }
 
-  static boolean post(Context c, int id, String title, String text) {
+  static boolean post(Context c, int id, String title, String text, boolean quiet) {
     if (!allowed(c)) return false;
     NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     Notification.Builder b;
     if (Build.VERSION.SDK_INT >= 26) {
       m.createNotificationChannel(new NotificationChannel(CHANNEL, "Casino news", NotificationManager.IMPORTANCE_DEFAULT));
       if (m.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
-      b = new Notification.Builder(c, CHANNEL);
-    } else b = new Notification.Builder(c);
+      if (quiet) m.createNotificationChannel(new NotificationChannel("quiet", "Casino news at night", NotificationManager.IMPORTANCE_LOW));
+      b = new Notification.Builder(c, quiet ? "quiet" : CHANNEL);
+    } else b = new Notification.Builder(c).setPriority(quiet ? Notification.PRIORITY_LOW : Notification.PRIORITY_DEFAULT);
     PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
       PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     b.setSmallIcon(c.getResources().getIdentifier("ic_note", "drawable", c.getPackageName()))

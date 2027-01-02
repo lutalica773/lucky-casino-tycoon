@@ -295,12 +295,12 @@ function drawOverlays(){
     cached(lotPix,S.park,lp[0]-47,lp[1]-15,lp[0]+47,lp[1]+15,()=>{
     ctx.fillStyle='rgba(20,30,50,.78)';rr(lp[0]-44,lp[1]-12,88,24,12);ctx.fill();ctx.strokeStyle='#5ad6e8';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#8fe8f4';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('P  Lv '+S.park,lp[0],lp[1]+1);
+    ctx.fillText('P1  Lv '+S.park,lp[0],lp[1]+1);
     });
     if(hasGar()&&S.park<PARKMAX&&S.money>=parkCost(S.park)){const bo=Math.sin(clock*6)*2;ctx.fillStyle='#5ae04a';ctx.strokeStyle='#145a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(lp[0]+50,lp[1]-8+bo);ctx.lineTo(lp[0]+60,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+4+bo);ctx.lineTo(lp[0]+54,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+10+bo);ctx.lineTo(lp[0]+46,lp[1]+4+bo);ctx.lineTo(lp[0]+40,lp[1]+4+bo);ctx.closePath();ctx.fill();ctx.stroke();}
-    if(S.open&&!hasGar()){const g=P(22,10,.1),t='GARAGE  💵 '+fmt(parkCost(1));
-      cached(gar1Pix,t,g[0]-77,g[1]-17,g[0]+77,g[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(g[0]-74,g[1]-13,148,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,g[0],g[1]+1);});
-      if(S.money>=parkCost(1))upArrow(g[0]+88,g[1]);}
+    if(S.open&&!hasGar()){const g=P(22,10,.1),t='P1 GARAGE  💵 '+fmt(parkCost(1));
+      cached(gar1Pix,t,g[0]-91,g[1]-17,g[0]+91,g[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(g[0]-88,g[1]-13,176,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,g[0],g[1]+1);});
+      if(S.money>=parkCost(1))upArrow(g[0]+102,g[1]);}
     if(S.open){const a=S.air?P(-.65,10.7,2.75):P(AIR.x,7,.1),t=S.air?'✈️ Lv '+S.air:'VIP AIRSTRIP  💵 '+fmt(airCost(0)),h=S.air?38:92;
       cached(airPix,t,a[0]-h-3,a[1]-17,a[0]+h+3,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-h,a[1]-13,h*2,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});
       if(S.air<airMax()&&S.money>=airCost(S.air))upArrow(a[0]+h+14,a[1]);}
@@ -317,7 +317,7 @@ function drawOverlays(){
     });
     if(S.park2<p2Max()&&S.money>=park2Cost(S.park2))upArrow(b2[0]+h2+14,b2[1]);
     if(S.park2){ // napis druge garaže, dokler ni zgrajena; stopnja je v oknu parkirišča
-      const g2=S.gar2?P(.2,32.2,2.15):P(.2,32.2,.1),t3='GARAGE  💵 '+fmt(gar2Cost(0)),h3=S.gar2?-14:74;
+      const g2=S.gar2?P(.2,32.2,2.15):P(.2,32.2,.1),t3='P2 GARAGE  💵 '+fmt(gar2Cost(0)),h3=S.gar2?-14:88;
       if(!S.gar2)cached(gar2Pix,t3,g2[0]-h3-3,g2[1]-17,g2[0]+h3+3,g2[1]+17,()=>{
       ctx.fillStyle='rgba(20,30,50,.85)';rr(g2[0]-h3,g2[1]-13,h3*2,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();
       ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t3,g2[0],g2[1]+1);
@@ -495,7 +495,7 @@ function handleTap(px,py){
       if(w[0]>=sl.x&&w[0]<=sl.x+4&&w[1]>=sl.y&&w[1]<=sl.y+4){tapSlot(i);return;}}
     if(S.open&&inColl(w[0],w[1])){openColl();return;}
     if(S.open&&inDep(w[0],w[1])){S.bus?openColl(true):openPanel({t:'bus'});return;}
-    if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=GAR.y0&&w[1]<=LOT.y1)||(S.open&&(inLot2(w[0],w[1])||(S.park2&&w[0]>-2.6&&w[0]<3&&w[1]>28.9&&w[1]<34.4)))){openPanel({t:'park',lot:S.park2&&w[1]>28?2:1});return;}
+    if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=GAR.y0&&w[1]<=LOT.y1)||(S.open&&(inLot2(w[0],w[1])||(S.park2&&w[0]>-2.6&&w[0]<3&&w[1]>28.9&&w[1]<34.4)))){openPanel({t:'park',lot:w[1]>LOT.y1?2:1});return;}
   }
 }
 function tapSlot(i){
@@ -665,21 +665,22 @@ function refreshPanel(){
     h+='<div class="nav"><button data-a="prev">◀</button>CHANGE ROOM<button data-a="next">▶</button></div>';
   }else if(panel.t==='park'){
     const mx=S.park>=PARKMAX,c=parkCost(S.park),ug=guests.filter(g=>g.spot<0&&!isP2(g)&&!g.foot&&g.state!=='wait').length,l2=S.park2,m2=l2>=p2Max();
-    const two=panel.lot===2&&l2>0;t=two?'P2 PARKING':'PARKING';
+    const two=panel.lot===2;t=two?'P2 PARKING':'P1 PARKING';
     const gc=guests.filter(isG2).length,lc=guests.filter(g=>isP2(g)&&!isG2(g)).length;
-    if(two)h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>P2 parking</h2><p>Your second parking lot, in front of the entrance.</p></div></div>'
+    if(two)h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>P2 parking</h2><p>'+(l2?'Your second parking lot, in front of the entrance.':'Build a second parking lot across the street, in front of the entrance.')+'</p></div></div>'
      +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>GUESTS</small><b>+'+(3*l2+4*S.gar2)+'</b></div><div class="ring" style="border-color:#8a4a3a"><small>LOT SPOTS</small><b>'+l2*2+'</b></div>'
      +'<div class="ring" style="border-color:#d8404a"><small>CARS</small><b>'+lc+'</b></div><div class="ring" style="border-color:#3a78b0"><small>GARAGE</small><b>'+gc+'</b></div></div>'
-     +'<div class="lb"><i style="width:'+Math.max(8,l2/p2Max()*100)+'%"></i><span>Level '+l2+'</span><span>Level '+p2Max()+'</span></div></div>';
-    else h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>Parking lot</h2><p>More parking lets more guests visit. Extra cars use the garage.</p></div></div>'
-     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>GUEST CAP</small><b>'+(parkCap()+3*l2+4*S.gar2)+'</b></div>'
-     +'<div class="ring" style="border-color:#8a4a3a"><small>LOT SPOTS</small><b>'+(SPOT.length+l2*2)+'</b></div>'
-     +'<div class="ring" style="border-color:#d8404a"><small>CARS</small><b>'+guests.filter(g=>g.state!=='wait'&&!g.foot).length+'</b></div>'
+     +'<div class="lb"><i style="width:'+Math.max(l2?8:0,l2/p2Max()*100)+'%"></i><span>Level '+l2+'</span><span>Level '+p2Max()+'</span></div></div>';
+    else h+='<div class="card"><div class="top"><div class="ic">🅿️</div><div><h2>P1 parking</h2><p>More parking lets more guests visit. Extra cars use the garage.</p></div></div>'
+     +'<div class="rings"><div class="ring" style="border-color:#e0b01a"><small>GUEST CAP</small><b>'+parkCap()+'</b></div>'
+     +'<div class="ring" style="border-color:#8a4a3a"><small>LOT SPOTS</small><b>'+SPOT.length+'</b></div>'
+     +'<div class="ring" style="border-color:#d8404a"><small>CARS</small><b>'+guests.filter(g=>g.state!=='wait'&&!g.foot&&!isP2(g)).length+'</b></div>'
      +'<div class="ring" style="border-color:#3a78b0"><small>GARAGE</small><b>'+ug+'</b></div></div>'
      +'<div class="lb"><i style="width:'+Math.max(8,S.park/PARKMAX*100)+'%"></i><span>Level '+S.park+'</span><span>Level '+PARKMAX+'</span></div></div>';
-    h+=(two?'':'<div class="card"><div class="row"><div class="ri">'+(hasGar()?'🚗':'🏢')+'</div><div class="rt"><b>'+(hasGar()?'Expand parking':'Build a garage')+'</b><span>'+(!hasGar()?'+8 guests. Cars that find no spot in the lot park here. Then you can expand the parking.':roomCap()<=parkCap()&&!mx?'+8 guests. Your casino is still small, so they come when it has more games.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park',hasGar()?'UPGRADE':'BUILD'))+'</div></div>')
-     +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'P2 parking, level '+l2+' / '+p2Max():'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
-    if(l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'P2 garage, level '+q+' / '+g2Max():'Build a second garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
+    h+=(two?'':'<div class="card"><div class="row"><div class="ri">'+(hasGar()?'🚗':'🏢')+'</div><div class="rt"><b>'+(hasGar()?'Expand P1 parking':'Build the P1 garage')+'</b><span>'+(!hasGar()?'+8 guests. Cars that find no spot in the lot park here. Then you can expand the parking.':roomCap()<=parkCap()&&!mx?'+8 guests. Your casino is still small, so they come when it has more games.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park',hasGar()?'UPGRADE':'BUILD'))+'</div></div>');
+    if(two)h+='<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'P2 parking, level '+l2+' / '+p2Max():'Build P2 parking')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
+    if(two&&l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'P2 garage, level '+q+' / '+g2Max():'Build the P2 garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the P2 parking. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
+    if(S.open)h+='<div class="nav"><button data-a="lot" aria-label="Other parking">◀</button>GO TO '+(two?'P1':'P2')+'<button data-a="lot" aria-label="Other parking">▶</button></div>';
   }else if(panel.t==='bus'){
     const l=S.bus,mx=l>=BUSMAX,k=Math.min(l,BUSMAX-1);t='BUS STATION';
     h+='<div class="card jet"><h2>'+(l?BUSES[l-1].n:'Build a bus station')+'</h2><img src="'+busPic(Math.max(0,l-1))+'" alt=""><p>'+(l?'Your buses take turns. Each one picks up guests in town and drops them at the two bus stops.':'Your own buses bring guests from town to two bus stops, one on each side of the road.')+'</p>'
@@ -738,7 +739,7 @@ function refreshPanel(){
       h+='<div class="card"><div class="row"><div class="ri">🔔</div><div class="rt"><b>Reminders</b><span>'+T[1]+'</span></div><button class="btn'+(q==='off'?' off':'')+'" data-a="note" aria-pressed="'+(q==='on')+'">'+T[0]+'</button></div>'
        +(q==='on'?'<div class="row"><div class="ri">📨</div><div class="rt"><b>Test</b><span>Sends one now. If later ones never arrive, set battery use for this app to Unrestricted in your phone settings.</span></div><button class="btn" data-a="notetest">SEND</button></div>':'')+'</div>';}
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERTXT+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
-     +''+'<div class="row"><div class="ri">🗓️</div><div class="rt"><b>Updates</b><span>'+(upd.ready?'Update '+upd.ready.v+' is ready.':nextUpd().slice(4)||'They install by themselves when the game starts.')+'</span></div>'+(upd.ready?'<button class="btn" data-a="upd">UPDATE</button>':'')+'</div>'+(inApp()?'<div class="row"><div class="ri">📣</div><div class="rt"><b>Tell me right away</b><span>'+(updNow()?'The game tells you as soon as an update is out, and you choose when to install it.':'Off: updates wait until you open the game again.')+'</span></div><button class="btn'+(updNow()?'':' off')+'" data-a="updnow" aria-pressed="'+updNow()+'">'+(updNow()?'ON':'OFF')+'</button></div>':'')+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
+     +''+'<div class="row"><div class="ri">🗓️</div><div class="rt"><b>Updates</b><span>'+(upd.ready?'Update '+upd.ready.v+' is ready.':nextUpd().slice(4)||'The game checks every 3 minutes.')+'</span></div>'+(upd.ready?'<button class="btn" data-a="upd">UPDATE</button>':'')+'</div>'+(inApp()?'<div class="row"><div class="ri">📣</div><div class="rt"><b>Tell me right away</b><span>'+(updNow()?'The game tells you as soon as an update is out, and you choose when to install it.':'Off: updates wait until you open the game again.')+'</span></div><button class="btn'+(updNow()?'':' off')+'" data-a="updnow" aria-pressed="'+updNow()+'">'+(updNow()?'ON':'OFF')+'</button></div>':'')+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
     h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by '+BYDEVS(DEVS.map(x=>'<b>'+x+'</b>'))+'</p>'+(BETA?'<p>This is a beta. Things can still change or break.</p>':'')+'<p>For fun only. The money in the game is not real and cannot be won or paid out.</p><p><a href="https://github.com/lutalica773/lucky-casino-tycoon/blob/main/store/privacy-policy.md" target="_blank" rel="noopener">Privacy policy</a></p></div>';
     h+='<div class="card"><div class="row"><div class="ri">🔄</div><div class="rt"><b>Reset current world</b><span>Starts '+worldName(S.world)+' over. You keep your worlds, level, chips and cars.</span></div><button class="btn red" data-a="resetw">RESET</button></div></div><div class="card"><div class="row"><div class="ri">🏎️</div><div class="rt"><b>Reset car collection</b><span>Empties your garage, so you can catch every car again. Everything else stays.</span></div><button class="btn red" data-a="resetc">RESET</button></div></div><div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
@@ -789,7 +790,7 @@ $('panel').addEventListener('click',e=>{
   else if(panel.t==='legs'){if(a==='garage'){openColl();return;}}
   else if(panel.t==='air'){if(a==='air')buyAir();}
   else if(panel.t==='bus'){if(a==='bus')buyBus();if(a==='depot'){openColl(true);return;}}
-  else if(panel.t==='park'){if(a==='park')buyPark();else if(a==='park2')buyPark2();else if(a==='gar2')buyGar2();}
+  else if(panel.t==='park'){if(a==='lot')panel.lot=panel.lot===2?1:2;else if(a==='park')buyPark();else if(a==='park2')buyPark2();else if(a==='gar2')buyGar2();}
   else if(panel.t==='mk'){
     if(a.indexOf('mk')===0)S.mkSel=+a.slice(2);
     else if(a==='launch'){const i=S.mkSel|0,c=mkCost(i);if(S.money>=c&&(S.mk[i]||0)<Date.now()){S.money-=c;S.mk[i]=Date.now()+MKT[i].min*60000;sfx('build');toast('📣 '+MKT[i].n+' campaign launched!');save();}}
@@ -877,8 +878,8 @@ function worldNeeds(){
   const L=[],n=SLOTS.filter((s,i)=>!(S.slots[i].built&&S.slots[i].level>=maxLvl())).length;
   if(n)L.push('Rooms at level '+maxLvl()+': '+(SLOTS.length-n)+' / '+SLOTS.length);
   if(S.park<PARKMAX)L.push('Parking: level '+S.park+' / '+PARKMAX);
-  if(S.park2<p2Max())L.push('Second lot: level '+S.park2+' / '+p2Max());
-  if(S.gar2<g2Max())L.push('Second garage: level '+S.gar2+' / '+g2Max());
+  if(S.park2<p2Max())L.push('P2 parking: level '+S.park2+' / '+p2Max());
+  if(S.gar2<g2Max())L.push('P2 garage: level '+S.gar2+' / '+g2Max());
   if(S.air<airMax())L.push('VIP airstrip: level '+S.air+' / '+airMax());
   if(S.bus<BUSMAX)L.push('Bus station: level '+S.bus+' / '+BUSMAX);
   return L;
@@ -1463,9 +1464,9 @@ async function selfLoad(rel){
 }
 // starejša aplikacija po prenosu pokliče igro; nova različica se uporabi ob naslednjem zagonu
 window.__update=()=>{};window.__updateFail=()=>{};
-// izbira igralca: takoj povej za novo različico ali počakaj na naslednji zagon
+// vsi preverjajo na 3 minute, da novo različico dobijo hkrati; kdor noče okna med igro, ga lahko izklopi
 const UPKEY='parkTycoon_updnow';
-const updNow=()=>{try{return localStorage.getItem(UPKEY)==='1';}catch(e){return false;}};
+const updNow=()=>{try{return localStorage.getItem(UPKEY)!=='0';}catch(e){return true;}};
 function setUpdNow(on){try{localStorage.setItem(UPKEY,on?'1':'0');}catch(e){}upd.asked='';if(on)upd.t=-1e9;}
 function tellReady(){
   const q=upd.ready;if(!q||!updNow()||upd.asked===q.v||!booted||panel||leg||busy()||!helpSeen())return;upd.asked=q.v;
@@ -1477,7 +1478,7 @@ function updateNow(){
   confirmBox('Updating to '+q.v+'...','The game starts again by itself in a moment.','',()=>{});const e=$('confirm');e.querySelector('.act').remove();
   selfLoad(q).catch(()=>{e.remove();toast('The update could not be downloaded. Check your internet and try again in Settings.');});
 }
-setInterval(()=>{if(!S||document.hidden||!inApp())return;if(mono()-upd.t>(updNow()?18e4:18e5))getRel().catch(()=>{});tellNext();tellReady();},5000);
+setInterval(()=>{if(!S||document.hidden||!inApp())return;if(mono()-upd.t>18e4)getRel().catch(()=>{});tellNext();tellReady();},5000);
 // ---------- HUD in zanka ----------
 function questInfo(){
   if(!S.open)return ['🚪',(waitingCount()>0?'Guests are waiting! ':'')+'Tap the gate to open the casino (cost '+GATE_PRICE+')'];
