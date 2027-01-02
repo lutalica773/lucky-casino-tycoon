@@ -14,7 +14,7 @@ Build slot machines, poker, roulette, blackjack and a jackpot wheel. Guests come
 • Build and upgrade 8 rooms, each with new looks
 • Welcome VIP guests who land beside your casino in golden planes
 • Expand parking lots and garages to let more guests in
-• Catch 22 rare cars and park them in your own guarded garage
+• Catch 21 rare cars and park them in your own guarded garage
 • Collect a daily gift and spin the lucky wheel
 • Travel through 12 worlds, from Snow Land to Golden Empire
 

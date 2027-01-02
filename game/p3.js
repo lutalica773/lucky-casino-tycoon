@@ -1500,7 +1500,7 @@ function hud(){
   setTxt('xptxt',Math.floor(S.xp)+'/'+xpNeed(S.level));
   const w=Math.round(clamp(S.xp/xpNeed(S.level),0,1)*100)+'%';
   if(hv.xpw!==w){$('xpfill').style.width=w;hv.xpw=w;}
-  setTxt('guestbox','👥 '+inCount()+'/'+maxGuests());
+  setTxt('guestbox','👥 '+Math.min(inCount(),maxGuests())+'/'+maxGuests());
   dcHud();
   if(document.body.classList.contains('newbie')){const q=questInfo();if(hv.qi!==q[0]){$('qi').innerHTML=q[0];hv.qi=q[0];}setTxt('qt',q[1]);}
   const n=Date.now();let b;
