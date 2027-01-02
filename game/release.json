@@ -1,16 +1,13 @@
 {
- "n": 16,
+ "n": 17,
  "live": {
-  "v": "3.3",
-  "sha": "7eacd7c9d980dda1789eb4aa56173c84694c4521",
-  "m": "The casino buses are here! Build a bus station, buy bigger and bigger buses and watch them bring guests to the door. Any car you catch now drives home to your garage by itself.",
+  "v": "3.3.1",
+  "sha": "0e0d149613a5256291c031dd4356565bb2ed0002",
+  "m": "Thank you for all the bug reports! This small update fixes what you told us about. We also want to let you know when something new is out, so turn on reminders in Settings.",
   "t": [
-   "New: a bus station with 8 casino buses, from a small shuttle van to a double decker",
-   "New: two bus stops, one on each side of the road",
-   "New: a caught car turns around and drives to your garage",
-   "New: you can reset your car collection in Settings",
-   "Better: the sign above the entrance matches the game icon",
-   "Fixed: cars no longer get stuck together after a robbery"
+   "New: your phone tells you when a new update is out, even when the game is closed",
+   "Better: P2 parking has its own window with its own level",
+   "Fixed: the news of an update is shown only once"
   ]
  },
  "next": null
