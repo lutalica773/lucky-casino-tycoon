@@ -255,13 +255,8 @@ function drawGate(){
     [-44,44].forEach(x=>{ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.arc(x+.8,1.4,10.6,0,6.3);ctx.fill();ctx.fillStyle='#f0c763';ctx.beginPath();ctx.arc(x,0,10.4,0,6.3);ctx.fill();chipLogo(x,0,8.9);});
     for(let k=0;k<26;k++){const top=k<13,x=-54+(k%13)*9,on=(k+T)&1;if(on){ctx.fillStyle='rgba(255,225,130,.35)';ctx.beginPath();ctx.arc(x,top?-14.6:14.6,3,0,6.3);ctx.fill();}ctx.fillStyle=on?'#fffbe0':'#c98a2a';ctx.beginPath();ctx.arc(x,top?-14.6:14.6,1.35,0,6.3);ctx.fill();}
   });
-  // grb nad sredino: krona nad žetonom
-  onWall(10,21.8,3.72,()=>{
-    ctx.fillStyle='#8f5e14';ctx.beginPath();ctx.arc(1,1,13,0,6.3);ctx.fill();
-    const g=ctx.createLinearGradient(0,-13,0,13);g.addColorStop(0,'#fff0b8');g.addColorStop(.5,'#e0ac44');g.addColorStop(1,'#a06a18');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,12.4,0,6.3);ctx.fill();chipLogo(0,0,10.2);
-    ctx.fillStyle=g;ctx.strokeStyle='#7a4c0c';ctx.lineWidth=.8;ctx.beginPath();[[-9,-12],[-11,-22],[-5,-17],[0,-25],[5,-17],[11,-22],[9,-12]].forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fill();ctx.stroke();
-    ['#e0243c','#ffffff','#e0243c'].forEach((c,k)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(-5+k*5,-14.4,1.4,0,6.3);ctx.fill();});
-  });
+  // nad sredino isti logotip kot na ikoni aplikacije
+  onWall(10,21.8,4.42,()=>{ctx.shadowColor='rgba(255,200,90,.95)';ctx.shadowBlur=9*SC;ctx.fillStyle='#f0c763';ctx.beginPath();ctx.arc(0,7,10,0,6.3);ctx.fill();ctx.shadowBlur=0;ctx.shadowColor='transparent';appLogo(0,0,18.5);});
 }
 
 const lblPix=new Map();
@@ -309,6 +304,9 @@ function drawOverlays(){
     if(S.open){const a=S.air?P(-.65,10.7,2.75):P(AIR.x,7,.1),t=S.air?'✈️ Lv '+S.air:'VIP AIRSTRIP  💵 '+fmt(airCost(0)),h=S.air?38:92;
       cached(airPix,t,a[0]-h-3,a[1]-17,a[0]+h+3,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-h,a[1]-13,h*2,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});
       if(S.air<airMax()&&S.money>=airCost(S.air))upArrow(a[0]+h+14,a[1]);}
+    if(S.open&&coll.b>.99){const a=S.bus?P(DEP.cx,DEP.y1+.9,0):P(DEP.cx,15,.1),t=S.bus?'🚌 Lv '+S.bus:'BUS STATION  💵 '+fmt(busCost(0)),h=S.bus?38:92;
+      cached(busLab,t,a[0]-h-3,a[1]-17,a[0]+h+3,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-h,a[1]-13,h*2,26,13);ctx.fill();ctx.strokeStyle='#ffc400';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});
+      if(S.bus<BUSMAX&&S.money>=busCost(S.bus))upArrow(a[0]+h+14,a[1]);}
     if(S.open&&coll.a>.99){const a=P(26.3,CG.y1+.55,0),t='🏎️  '+legCount()+' / '+LEG.length;
       cached(collPix,t,a[0]-50,a[1]-17,a[0]+50,a[1]+17,()=>{ctx.fillStyle='rgba(20,30,50,.85)';rr(a[0]-46,a[1]-13,92,26,13);ctx.fill();ctx.strokeStyle='#e0b040';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe28a';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,a[0],a[1]+1);});}
     // napis drugega parkirišča
@@ -418,10 +416,10 @@ function lampPost(x,y){
   const b=P(x,y,0),t=P(x,y,1.7);ctx.strokeStyle='#2b2f38';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(t[0],t[1]);ctx.lineTo(t[0]+12,t[1]+3);ctx.stroke();
   ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.ellipse(t[0]+13,t[1]+4,6,3,0,0,6.3);ctx.fill();
 }
-const collPix={},pix=[];const pixOf=k=>pix[k]||(pix[k]={});
+const collPix={},busLab={},pix=[];const pixOf=k=>pix[k]||(pix[k]={});
 const LOT2TREES=[[-2.6,31,'round'],[18.6,31.2,'pine'],[1.2,35.4,'pine'],[18.6,34.8,'round']].map(t=>({x:t[0],y:t[1],s:11,ci:0,kind:t[2]}));
-const LAMPS=[[18.2,11.6],[18.2,17],[26.2,13],[25.6,19],[1.2,22.93],[17.5,22.93],[-15,22.93],[-31,22.93],[33.8,22.93],[50,22.93],[-10,28.75],[-26,28.75],[31,28.75],[47,28.75]],BENCHES=[[5,22.16],[13.4,22.16]],
-  STREET_TREES=[-26,-19,-12.5,-7,-1.5,3.6,15.2,19.4,28,34.5,41,48].map(x=>({x:x,y:22.22,s:11,ci:0,kind:'round'}));
+const LAMPS=[[18.2,11.6],[18.2,17],[26.2,13],[25.6,19],[1.2,22.93],[17.5,22.93],[-15,22.93],[-31,22.93],[38.2,22.93],[50,22.93],[-13,28.75],[-26,28.75],[31,28.75],[47,28.75]],BENCHES=[[5,22.16],[13.4,22.16]],
+  STREET_TREES=[-26,-19,-12.5,-7,-1.5,3.6,15.2,19.4,39.4,46,52].map(x=>({x:x,y:22.22,s:11,ci:0,kind:'round'}));
 function render(){
   const now=performance.now();
   WT=wt();view(now);
@@ -439,13 +437,14 @@ function render(){
     else if(!slotOpen(i)){const b=roomBox(sl);add(sl.cx+sl.cy,()=>cached(roomPix[i],'locked',b[0],b[1],b[2],b[3],()=>drawLockedSlot(i)));}
   });
   tasks.forEach(t=>add(t.x+t.y,()=>drawTaskItem(t)));
-  guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(g.x+g.y,()=>drawGuest(g));});
+  guests.forEach(g=>{if(g.state!=='ride'&&g.state!=='drive')add(gKey(g),()=>drawGuest(g));});
+  busItems(add);
   if(leg)add(leg.x+leg.y+.1,drawLeg);
   if(ev)evItems(add);
   if(S.air){const c=pixOf(990);add(10.5,()=>fixed(c,1,LOUNGE.x0,LOUNGE.y1,-60,-90,170,40,drawLounge));add(-1.8,()=>windsock(-8.1,6.3));}
   if(air){const j=air,q=JET[j.k];add(j.x+j.y,()=>jetSprite(j));
     add(j.x+j.y+q.span/2,drawStairs);if(j.vip&&!j.vip.gone)add(Math.max(j.x+j.y+q.span/2,j.vip.x+j.vip.y)+.1,drawAirVip);}
-  cars.forEach(c=>{if(!c.hide&&!c.o)add(c.x+c.y+.1,()=>drawCarC(c));});
+  cars.forEach(c=>{if(c.bus)add(busKey(c),()=>drawBusC(c));else if(!c.hide&&!c.o)add(c.x+c.y+.1,()=>drawCarC(c));});
   // nepremična okolica
   let n=0;const put=(k,ver,x,y,l,t,r,b,f)=>{const c=pixOf(n++);add(k,()=>fixed(c,ver,x,y,l,t,r,b,f));};
   TREES.concat(STREET_TREES).forEach(t=>{if(t.x>=2||t.y>22)put(t.x+t.y,w,t.x,t.y,-24,-58,26,12,()=>drawTree(t));});
@@ -453,7 +452,7 @@ function render(){
   {const c=pixOf(n++);if(hasGar())add(29,()=>fixed(c,1,GAR.x1,GAR.y1,-190,-185,130,50,drawGarage));}
 // levi steber je za gosti, ki gredo skozi vhod, desni steber in napis pa pred njimi
   put(30.1,1,8.3,21.4,-34,-100,40,34,()=>gatePost(8.3));put(33,1,11.2,21.4,-34,-100,40,34,()=>gatePost(11.2));
-  const g2=Math.floor(clock*4)&1;[0,1].forEach(k=>{const c=pixOf(n++);if(k===g2)add(33.05,()=>fixed(c,1,10,21.4,-100,-190,90,50,drawGate));});
+  const g2=Math.floor(clock*4)&1;[0,1].forEach(k=>{const c=pixOf(n++);if(k===g2)add(33.05,()=>fixed(c,1,10,21.4,-100,-200,90,50,drawGate));});
   SLOTS.forEach(s=>{const x=s.side<0?6.82:12.72;put(s.side<0?s.y+6.8:s.y+12.8,1,x,s.y,-16,-66,22,16,()=>{box(x,s.y-.2,.3,.3,.05,1.5,'#8b8e95');box(x-.04,s.y-.24,.38,.38,1.5,1.62,'#a9acb4');});});
   const t2=Math.floor(clock*3)&1;[7.5,12.5].forEach(x=>[0,1].forEach(k=>{const c=pixOf(n++);if(k===t2)add(x+21.2,()=>fixed(c,w,x,21.2,-30,-80,36,20,()=>topiary(x,21.2)));}));
   BENCHES.forEach(b=>put(b[0]+b[1]+.4,1,b[0],b[1],-24,-32,60,40,()=>bench(b[0],b[1])));
@@ -495,6 +494,7 @@ function handleTap(px,py){
     for(let i=0;i<SLOTS.length;i++){const sl=SLOTS[i];
       if(w[0]>=sl.x&&w[0]<=sl.x+4&&w[1]>=sl.y&&w[1]<=sl.y+4){tapSlot(i);return;}}
     if(S.open&&inColl(w[0],w[1])){openColl();return;}
+    if(S.open&&inDep(w[0],w[1])){S.bus?openColl(true):openPanel({t:'bus'});return;}
     if((w[0]>=LOT.x0&&w[0]<=LOT.x1&&w[1]>=GAR.y0&&w[1]<=LOT.y1)||(S.open&&(inLot2(w[0],w[1])||(S.park2&&w[0]>-2.6&&w[0]<3&&w[1]>28.9&&w[1]<34.4)))){openPanel({t:'park'});return;}
   }
 }
@@ -519,6 +519,7 @@ function missions(){
   for(let k=2;k<=PARKMAX;k++)L.push({id:'park'+k,t:'Parking Plus',d:k===2?'Build the garage at the parking lot.':'Expand parking to level '+k+'.',n:k,v:S.park,r:3+k*2});
   [1,3,6,9].forEach((k,q)=>k<=p2Max()&&L.push({id:'lot2'+k,t:'Across the Street',d:k===1?'Build the second parking lot.':'Upgrade the second parking lot to level '+k+'.',n:k,v:S.park2,r:10+q*8}));
   [1,3,5].forEach((k,q)=>k<=g2Max()&&L.push({id:'gar2'+k,t:'Second Garage',d:k===1?'Build the garage at the second parking lot.':'Upgrade the second garage to level '+k+'.',n:k,v:S.gar2,r:15+q*10}));
+  [1,3,6,8].forEach((k,q)=>L.push({id:'bus'+k,t:'Bus Station',d:k===1?'Build the bus station.':'Own '+k+' casino buses.',n:k,v:S.bus,r:12+q*8}));
   [1,3,6,9].forEach((k,q)=>k<=airMax()&&L.push({id:'air'+k,t:'VIP Airstrip',d:k===1?'Build the VIP airstrip.':'Upgrade the VIP airstrip to level '+k+'.',n:k,v:S.air,r:12+q*8}));
   Object.keys(TYPES).forEach(ty=>{const i=SLOTS.findIndex(s=>s.type===ty);if(i<0)return;[4,8,12,20,30,40,50].filter(n=>n<=maxLvl()).forEach((n,k)=>L.push({id:'up'+ty+n,t:TYPES[ty].name+' Boost',d:'Upgrade '+TYPES[ty].name+' to level '+n+'.',n:n,v:S.slots[i].built?S.slots[i].level:0,r:5+k*7}));});
   return L;
@@ -674,6 +675,13 @@ function refreshPanel(){
     h+='<div class="card"><div class="row"><div class="ri">'+(hasGar()?'🚗':'🏢')+'</div><div class="rt"><b>'+(hasGar()?'Expand parking':'Build a garage')+'</b><span>'+(!hasGar()?'+8 guests. Cars that find no spot in the lot park here. Then you can expand the parking.':roomCap()<=parkCap()&&!mx?'+8 guests. Your casino is still small, so they come when it has more games.':'+8 guests. Cars beyond '+SPOT.length+' park in the garage.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(c,S.money>=c,'park',hasGar()?'UPGRADE':'BUILD'))+'</div></div>'
      +'<div class="card"><div class="row"><div class="ri">🅿️</div><div class="rt"><b>'+(l2?'Second lot ('+l2+'/'+p2Max()+')':'Build a second lot')+'</b><span>'+(m2?(l2<P2MAX?'Top level in this world. The next world allows more.':'All '+P2MAX*2+' spots are open.'):(l2?'':'Across the street, in front of the entrance. ')+'+2 spots and +3 guests, on top of all other limits.')+'</span></div>'+(m2?'<button class="btn off">MAX</button>':btn(park2Cost(l2),S.money>=park2Cost(l2),'park2',l2?'UPGRADE':'BUILD'))+'</div></div>';
     if(l2){const q=S.gar2,m3=q>=g2Max();h+='<div class="card"><div class="row"><div class="ri">🏢</div><div class="rt"><b>'+(q?'Second garage ('+q+'/'+g2Max()+')':'Build a second garage')+'</b><span>'+(m3?(q<G2MAX?'Top level in this world. The next world allows more.':'Room for '+G2MAX*4+' cars.'):(q?'':'Next to the second lot. ')+'+4 cars and +4 guests.')+'</span></div>'+(m3?'<button class="btn off">MAX</button>':btn(gar2Cost(q),S.money>=gar2Cost(q),'gar2',q?'UPGRADE':'BUILD'))+'</div></div>';}
+  }else if(panel.t==='bus'){
+    const l=S.bus,mx=l>=BUSMAX,k=Math.min(l,BUSMAX-1);t='BUS STATION';
+    h+='<div class="card jet"><h2>'+(l?BUSES[l-1].n:'Build a bus station')+'</h2><img src="'+busPic(Math.max(0,l-1))+'" alt=""><p>'+(l?'Your buses take turns. Each one picks up guests in town and drops them at the two bus stops.':'Your own buses bring guests from town to two bus stops, one on each side of the road.')+'</p>'
+     +'<div class="lb"><i style="width:'+Math.max(6,l/BUSMAX*100)+'%"></i><span>Level '+l+'</span><span>Level '+BUSMAX+'</span></div></div>'
+     +'<div class="card"><div class="row"><div class="ri">👥</div><div class="rt"><b>Guests</b><span>'+(l?'Up to '+BUSES[l-1].s+' per stop, +'+busBonus()+' guests in the casino.':'+2 guests in the casino with every level.')+'</span></div></div>'
+     +'<div class="row"><div class="ri">🚌</div><div class="rt"><b>'+(l?'New bus':'Build')+'</b><span>'+(mx?'You own every bus.':BUSES[k].n+', up to '+BUSES[k].s+' guests.')+'</span></div>'+(mx?'<button class="btn off">MAX</button>':btn(busCost(l),S.money>=busCost(l),'bus',l?'BUY':'BUILD'))+'</div>'+(l?'<button class="btn wide" data-a="depot">🚌 VISIT THE STATION</button>':'')+'</div>'
+     +'<div class="card"><b>Buses</b><div class="jets">'+BUSES.map((q,i)=>'<div class="'+(l>i?'':'no')+'"><img src="'+busPic(i)+'" alt=""><b>'+q.n+'</b><span>Level '+(i+1)+', '+q.s+' guests</span></div>').join('')+'</div></div>';
   }else if(panel.t==='air'){
     const l=S.air,k=jetOf(Math.max(1,l)),mx=l>=airMax(),nx=JETS[k+1];t='VIP AIRSTRIP';
     h+='<div class="card jet"><h2>'+(l?JETS[k][1]:'Build a VIP airstrip')+'</h2><img src="'+jetPic(k)+'" alt="">'
@@ -727,7 +735,7 @@ function refreshPanel(){
     h+='<div class="card"><div class="row"><div class="ri">🆕</div><div class="rt"><b>What\'s new</b><span>Version '+VERTXT+'</span></div><button class="btn" data-a="news">OPEN</button></div>'
      +''+'<div class="row"><div class="ri">🗓️</div><div class="rt"><b>Updates</b><span>'+(upd.ready?'Update '+upd.ready.v+' is ready.':nextUpd().slice(4)||'They install by themselves when the game starts.')+'</span></div>'+(upd.ready?'<button class="btn" data-a="upd">UPDATE</button>':'')+'</div>'+(inApp()?'<div class="row"><div class="ri">📣</div><div class="rt"><b>Tell me right away</b><span>'+(updNow()?'The game tells you as soon as an update is out, and you choose when to install it.':'Off: updates wait until you open the game again.')+'</span></div><button class="btn'+(updNow()?'':' off')+'" data-a="updnow" aria-pressed="'+updNow()+'">'+(updNow()?'ON':'OFF')+'</button></div>':'')+'<div class="row"><div class="ri">❓</div><div class="rt"><b>How to play</b><span>Short guide to the game.</span></div><button class="btn" data-a="help">OPEN</button></div><div class="row"><div class="ri">🎓</div><div class="rt"><b>Tutorial</b><span>Shows what every button does.</span></div><button class="btn" data-a="tut">START</button></div></div>';
     h+='<div class="card about"><b>Lucky Casino Tycoon</b><span>'+VERTXT+'</span><p>Developed by '+BYDEVS(DEVS.map(x=>'<b>'+x+'</b>'))+'</p>'+(BETA?'<p>This is a beta. Things can still change or break.</p>':'')+'<p>For fun only. The money in the game is not real and cannot be won or paid out.</p><p><a href="https://github.com/lutalica773/lucky-casino-tycoon/blob/main/store/privacy-policy.md" target="_blank" rel="noopener">Privacy policy</a></p></div>';
-    h+='<div class="card"><div class="row"><div class="ri">🔄</div><div class="rt"><b>Reset current world</b><span>Starts '+worldName(S.world)+' over. You keep your worlds, level, chips and cars.</span></div><button class="btn red" data-a="resetw">RESET</button></div></div><div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
+    h+='<div class="card"><div class="row"><div class="ri">🔄</div><div class="rt"><b>Reset current world</b><span>Starts '+worldName(S.world)+' over. You keep your worlds, level, chips and cars.</span></div><button class="btn red" data-a="resetw">RESET</button></div></div><div class="card"><div class="row"><div class="ri">🏎️</div><div class="rt"><b>Reset car collection</b><span>Empties your garage, so you can catch every car again. Everything else stays.</span></div><button class="btn red" data-a="resetc">RESET</button></div></div><div class="card"><div class="row"><div class="ri">🗑️</div><div class="rt"><b>Reset game</b><span>Deletes all progress and starts over.</span></div><button class="btn red" data-a="reset">RESET</button></div></div>';
   }else if(panel.t==='mk'){
     t='MARKETING';const i=S.mkSel|0,m=MKT[i],end=S.mk[i]||0,left=Math.max(0,Math.round((end-Date.now())/1000)),c=mkCost(i);
     h+='<div class="card"><div class="top"><div class="ic">📣</div><div><p>A campaign lets more guests into your casino while it is active. Campaigns add up.</p></div></div></div>';
@@ -775,6 +783,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='caught'){if(a==='legs'){openPanel({t:'legs'});return;}if(a==='garage'){openColl();return;}}
   else if(panel.t==='legs'){if(a==='garage'){openColl();return;}}
   else if(panel.t==='air'){if(a==='air')buyAir();}
+  else if(panel.t==='bus'){if(a==='bus')buyBus();if(a==='depot'){openColl(true);return;}}
   else if(panel.t==='park'){if(a==='park')buyPark();else if(a==='park2')buyPark2();else if(a==='gar2')buyGar2();}
   else if(panel.t==='mk'){
     if(a.indexOf('mk')===0)S.mkSel=+a.slice(2);
@@ -785,7 +794,7 @@ $('panel').addEventListener('click',e=>{
   }else if(panel.t==='lo'){if(a==='buyworld')askNextWorld();}
   else if(panel.t==='gift'){if(a==='spin'){startSpin();return;}if(a==='gift')takeGift();if(a==='ny')takeNY();if(a==='code'){codeBox();return;}if(a==='dc'){openUrl(DISCORD);return;}}
   else if(panel.t==='shop'){if(a.indexOf('shop')===0)buyShop(+a.slice(4));}
-  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='gfx')setGfx({auto:'low',low:'high',high:'auto'}[gfx]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
+  else if(panel.t==='set'){if(a.indexOf('snd:')===0)setSound(a.slice(4),!snd[a.slice(4)]);if(a==='gfx')setGfx({auto:'low',low:'high',high:'auto'}[gfx]);if(a==='upd'){updateNow();return;}if(a==='updnow')setUpdNow(!updNow());if(a==='note')tapNote();if(a==='notetest'){let k=false;try{k=window.App.testNotify();}catch(e){}toast(k?'Sent! Swipe down from the top of the screen to see it.':'Your phone blocks notifications for this game.');}if(a==='news'){openPanel({t:'news'});return;}if(a==='help'){closePanel();openHelp();return;}if(a==='tut'){startTut();return;}if(a==='resetc'){if(!legCount()){toast('Your garage is empty.');return;}confirmBox('Reset car collection?','All '+legCount()+' cars will leave your garage and you start collecting again. Your cash, rooms and worlds stay. This cannot be undone.','Reset',resetCars);}if(a==='resetw')confirmBox('Reset '+worldName(S.world)+'?','All rooms, parking, garages, the airstrip, the bus station and your cash in this world will be deleted. You stay in world '+S.world+' and keep your level, chips, ticket price and car collection. This cannot be undone.','Reset',resetWorld);if(a==='reset')confirmBox('Reset game?','All progress will be deleted: rooms, cash, level, chips and worlds. This cannot be undone.','Delete',resetGame);}
   else if(a.indexOf('g:')===0)buyGlobal(a.slice(2));
   pkey='';refreshPanel();
 });
@@ -866,10 +875,12 @@ function worldNeeds(){
   if(S.park2<p2Max())L.push('Second lot: level '+S.park2+' / '+p2Max());
   if(S.gar2<g2Max())L.push('Second garage: level '+S.gar2+' / '+g2Max());
   if(S.air<airMax())L.push('VIP airstrip: level '+S.air+' / '+airMax());
+  if(S.bus<BUSMAX)L.push('Bus station: level '+S.bus+' / '+BUSMAX);
   return L;
 }
 const worldReady=()=>!worldNeeds().length;
 function clearRuntime(){
+  bus.run=null;bus.t=6;bus.last=-1;
   evClear();
   air=null;airCam=false;$('legb').classList.remove('on');zeb.ph=0;zeb.t=9;if(leg){leg=null;legBanner(false);S.legT=Math.min(S.legT,20);}
   guests=[];parts=[];cars.length=0;hold=null;earnLog=[[0,0]];earnT=0;
@@ -900,9 +911,10 @@ function nextWorld(){
 function startWorld(){
   S.money=Math.round(500*worldPrice());
   S.slots=SLOTS.map(()=>({built:false,level:1,paid:0,upPaid:0,cl:0}));
-  S.piles=new Array(SLOTS.length+1).fill(0);S.park=1;S.park2=0;S.gar2=0;S.air=0; // tudi parkirišči in garaža gredo od začetka
+  S.piles=new Array(SLOTS.length+1).fill(0);S.park=1;S.park2=0;S.gar2=0;S.air=0;S.bus=0; // tudi parkirišči in garaža gredo od začetka
   closeColl(true);legCam=null;clearRuntime();closePanel();centerCam();save();
 }
+function resetCars(){S.legs={};S.legLast='';S.legU=0;save();toast('🏎️ Your garage is empty. Happy hunting!');if(panel)openPanel({t:'set'});}
 function resetWorld(){S.away=null;startWorld();toast('🔄 '+worldName(S.world)+' starts over!');}
 $('nextw').addEventListener('click',askNextWorld);
 function resetGame(){
@@ -986,7 +998,7 @@ function openMenu(){endDrag();if(leg||airCam)freeCam();$('menu').classList.add('
 function closeMenu(){$('menu').classList.remove('on');}
 $('gear').addEventListener('click',openMenu);$('mclose').addEventListener('click',closeMenu);
 $('menu').addEventListener('click',e=>{if(e.target===$('menu')||e.target.closest('.mg button,#nextw'))closeMenu();},true);
-$('bSet').addEventListener('click',()=>openPanel({t:'set'}));$('bAir').addEventListener('click',()=>openPanel({t:'air'}));$('bPark').addEventListener('click',()=>openPanel({t:'park'}));
+$('bSet').addEventListener('click',()=>openPanel({t:'set'}));$('bAir').addEventListener('click',()=>openPanel({t:'air'}));$('bBus').addEventListener('click',()=>openPanel({t:'bus'}));$('collb').addEventListener('click',e=>{if(e.target.dataset.bus){if(!buyBus())toast('Need 💵 '+fmt(busCost(S.bus)));coll.sel=null;collHud();}});$('bPark').addEventListener('click',()=>openPanel({t:'park'}));
 function menuInfo(){const e=$('mnews'),t=nextUpd();e.textContent=t;e.style.display=t?'block':'none';}
 $('coinbar').addEventListener('click',()=>openPanel({t:'shop'}));
 
@@ -1572,6 +1584,6 @@ function boot(k){
     showAway();if(!S.open&&helpSeen())toast('Tap the gate to open the casino!');
   }));
 }
-window.__G={coll,openColl,closeColl,collTap,COLLP,drawCar,startEv,ev:()=>ev,evNow:k=>{S.evT=0;S.evNext=k;},zeb,walkLight,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
+window.__G={coll,bus,BUSES,DEP,BSTOP,buyBus,busCost,legTap,carPen,carLen,moving,maxGuests,inCount,worldNeeds,openColl,closeColl,collTap,COLLP,drawCar,startEv,ev:()=>ev,evNow:k=>{S.evT=0;S.evNext=k;},zeb,walkLight,SPOT2,LEG,leg:()=>leg,S:()=>S,update,render,handleTap,openPanel,getPads,getTasks,builtIdx,guests:()=>guests,cars,rt,cap,incMin,cam,SLOTS,get MAXLVL(){return maxLvl();},upCost,worldCost,buyRoom,fmt,P,questInfo};
 preBoot();
 })();

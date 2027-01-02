@@ -18,6 +18,7 @@ Turn an empty building into the best casino in the world! An idle tycoon game fo
 - ✈️ **VIP airstrip** where guests land in golden planes and bring cash
 - 🅿️ **Parking lots and garages** that let more guests in
 - 🏎️ **21 rare cars** to catch and park in your own guarded garage
+- 🚌 **Casino buses:** a bus station with 8 buses, from a shuttle van to a double decker
 - 🎁 **Daily gifts, a lucky wheel and missions**
 - 🌍 **12 worlds**, each harder than the last
 - 💤 **Earnings while you are away**
