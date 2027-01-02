@@ -345,6 +345,8 @@ window.__splash=(function(){
       z.className='scr';__news(z,news,msg,by);z.appendChild(q);
       btns.forEach(function(k){var x=document.createElement('button');x.type='button';x.textContent=k[0];x.onclick=k[1];u.appendChild(x);});sp.classList.add('hold');__more(z);},
     note:function(t){var e=document.createElement('div');e.className='note';e.textContent=t;$('splS').after(e);},
+    // dolg korak (prenos posodobitve) brez okna
+    wait:function(t,d){if(over)return;clearTimeout(guard);clearInterval(iv);$('splS').textContent=t;$('splT').textContent=d;$('splT').style.visibility='';},
     resume:function(){sp.classList.remove('hold');clearTimeout(guard);guard=setTimeout(fail,15000);},
     done:function(cb){
       if(over)return;over=true;clearTimeout(guard);

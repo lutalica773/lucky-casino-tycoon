@@ -3,9 +3,10 @@
 'use strict';
 // ---------- različica in seznam sprememb ----------
 // ob vsaki izdaji: povečaj VERSION, dodaj vnos na vrh in posodobi android/AndroidManifest.xml
-const VERSION='3.3',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
+const VERSION='3.3.1',BETA=(()=>{try{return !window.App.store();}catch(e){return true;}})(),VERTXT=(BETA?'BETA ':'')+VERSION; // beta do objave v trgovini Play
 const DEVS=['lutalica773','jemburek45','sebastian23'],BYDEVS=l=>l.slice(0,-1).join(', ')+' & '+l[l.length-1];
 const CHANGES=[
+  {v:'3.3.1',m:"Thank you for all the bug reports! This small update fixes what you told us about. We also want to let you know when something new is out, so turn on reminders in Settings.",t:["New: your phone tells you when a new update is out, even when the game is closed", "Better: P2 parking has its own window with its own level", "Fixed: the news of an update is shown only once"]},
   {v:'3.3',m:"The casino buses are here! Build a bus station, buy bigger and bigger buses and watch them bring guests to the door. Any car you catch now drives home to your garage by itself.",t:["New: a bus station with 8 casino buses, from a small shuttle van to a double decker", "New: two bus stops, one on each side of the road", "New: a caught car turns around and drives to your garage", "New: you can reset your car collection in Settings", "Better: the sign above the entrance matches the game icon", "Fixed: cars no longer get stuck together after a robbery"]},
   // m: kratko sporočilo razvijalcev, vedno nad seznamom (tudi v version.json)
   {v:'3.2',m:"Your legendary cars finally have a home! Visit the new car collection across the street, tap it and the roof opens. Nine new cars are on the road too. Can you catch all five ultra legendary ones?",t:["New: a guarded garage for the cars you caught, with a fence, cameras and a roof that opens", "New: five ultra legendary cars, rare and worth about three times more cash", "New: Money Truck, Ice Queen and Galaxy X", "New: Retro King, the first classic car", "Better: the car collection is sorted by class", "Fixed: the guest counter no longer goes above the maximum"]},

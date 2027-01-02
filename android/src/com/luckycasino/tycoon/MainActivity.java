@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
   void loadGame() {
     String game = readGame();
     loaded = Updates.versionOf(game);
+    Reminder.played(this, loaded);
     web.loadDataWithBaseURL(BASE, game, "text/html", "utf-8", null);
   }
 
@@ -67,6 +68,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String notifyState() { return !Reminder.wanted(a) ? "off" : Reminder.allowed(a) ? "on" : "blocked"; }
     // poslje pravo obvestilo takoj, da se vidi, ali jih telefon prikaze
     @JavascriptInterface public boolean testNotify() { return Reminder.show(a, 0); }
+    // igra se lahko posodobi tudi sama; aplikacija mora vedeti, katero razlicico je igralec ze videl
+    @JavascriptInterface public void playing(String v) { if (v != null && v.matches(Updates.VERSION)) Reminder.played(a, v); }
     // namescena iz trgovine Play: brez oznake beta
     @JavascriptInterface public boolean store() { return fromStore(a); }
     @JavascriptInterface public void notifySettings() { a.runOnUiThread(new OpenSettings(a)); }

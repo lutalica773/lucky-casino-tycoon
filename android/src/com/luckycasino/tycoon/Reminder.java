@@ -37,6 +37,34 @@ public class Reminder extends BroadcastReceiver {
     return m.find() ? m.group(1) : "";
   }
 
+  static void played(Context c, String v) {
+    SharedPreferences p = c.getSharedPreferences("app", Context.MODE_PRIVATE);
+    String was = p.getString("played", "");
+    if (!v.isEmpty() && (was.isEmpty() || Updates.newer(v, was))) p.edit().putString("played", v).apply();
+  }
+
+  // Nova razlicica, ki je igralec se ni videl: samo podnevi in enkrat na razlicico.
+  static boolean fresh(Context c, org.json.JSONObject rel, long now, TimeZone tz) {
+    if (!Updates.good(rel) || daytime(now, tz) != now) return false;
+    String v = rel.optString("v"), seen = c.getSharedPreferences("app", Context.MODE_PRIVATE).getString("played", "");
+    if (seen.isEmpty() || !Updates.newer(v, seen)) return false;
+    org.json.JSONArray t = rel.optJSONArray("t");
+    String first = t == null ? "" : t.optString(0);
+    if (first.length() > 160) first = first.substring(0, 160);
+    return tell(c, "told", v, "Update " + v + " is here!", "Open the game to update and see what is new." + (first.isEmpty() ? "" : "\n" + first));
+  }
+
+  // Poleg alarma se vsaki 2 uri preveri tudi prek sistemskega opravila, ki pocaka na internet in prezivi varcevanje z baterijo.
+  static final int JOB = 7;
+  static void planJob(Context c, boolean on) {
+    try {
+      android.app.job.JobScheduler s = (android.app.job.JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+      if (!on) { s.cancel(JOB); return; }
+      s.schedule(new android.app.job.JobInfo.Builder(JOB, new ComponentName(c, UpdateJob.class))
+        .setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY).setPeriodic(2 * HOUR).setPersisted(true).build());
+    } catch (Exception ignored) {}
+  }
+
   // naslednje preverjanje cez 2 uri, ponoci pocaka do jutra; po 30 dneh odsotnosti se ustavi
   static void planCheck(Context c, long left) {
     long now = System.currentTimeMillis();
@@ -48,7 +76,7 @@ public class Reminder extends BroadcastReceiver {
 
   // enkratno obvestilo; key loci napoved od izida
   static boolean tell(Context c, String key, String id, String title, String text) { return tell(c, key, id, title, text, NEWS_ID); }
-  static boolean tell(Context c, String key, String id, String title, String text, int note) {
+  static synchronized boolean tell(Context c, String key, String id, String title, String text, int note) {
     SharedPreferences p = c.getSharedPreferences("app", Context.MODE_PRIVATE);
     if (!enabled(c) || id.equals(p.getString(key, "")) || !post(c, note, title, text)) return false;
     p.edit().putString(key, id).apply();
@@ -71,18 +99,24 @@ public class Reminder extends BroadcastReceiver {
   }
 
   static class Check extends Thread {
-    final Context c; final PendingResult r;
-    Check(Context c, PendingResult r) { this.c = c; this.r = r; }
+    final Context c; final Runnable end;
+    Check(Context c, Runnable end) { this.c = c; this.end = end; }
     public void run() {
       try {
         long now = System.currentTimeMillis();
         org.json.JSONObject all = Updates.fetch();
         if (all != null) message(c, all.optJSONObject("push"), now);
-        String v = Updates.install(c, Updates.due(all, now));
-        if (!v.isEmpty()) tell(c, "told", v, "Update " + v + " is ready!", "It is already installed. Open the game to see what is new.");
-        else if (all != null) announce(c, all.optJSONObject("next"), Updates.versionOf(MainActivity.readGame(c)), now);
-      } catch (Exception ignored) {} finally { if (r != null) r.finish(); }
+        org.json.JSONObject rel = Updates.due(all, now);
+        try { Updates.install(c, rel); } catch (Exception ignored) {} // ce prenos ne uspe, se namesti ob zagonu
+        if (!fresh(c, rel, now, TimeZone.getDefault()) && all != null) announce(c, all.optJSONObject("next"), Updates.versionOf(MainActivity.readGame(c)), now);
+      } catch (Exception ignored) {} finally { if (end != null) end.run(); }
     }
+  }
+
+  static class Done implements Runnable {
+    final PendingResult r;
+    Done(PendingResult r) { this.r = r; }
+    public void run() { if (r != null) r.finish(); }
   }
 
   static boolean allowed(Context c) {
@@ -130,6 +164,7 @@ public class Reminder extends BroadcastReceiver {
   // left = kdaj je igralec odsel; ze minuli casi se ob ponovnem zagonu telefona preskocijo
   static void plan(Context c, long left) {
     planCheck(c, left);
+    planJob(c, true);
     if (!enabled(c)) return;
     long now = System.currentTimeMillis();
     try {
@@ -140,6 +175,7 @@ public class Reminder extends BroadcastReceiver {
   }
 
   static void cancel(Context c) {
+    planJob(c, false);
     c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().remove("left").apply();
     try {
       AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
@@ -160,7 +196,7 @@ public class Reminder extends BroadcastReceiver {
     long left = c.getSharedPreferences("app", Context.MODE_PRIVATE).getLong("left", 0);
     if (left == 0) return; // igra je odprta in preverja sama
     planCheck(c, left);
-    new Check(c.getApplicationContext(), goAsync()).start();
+    new Check(c.getApplicationContext(), new Done(goAsync())).start();
   }
 
   static boolean show(Context c, int i) {
