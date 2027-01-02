@@ -1,12 +1,16 @@
 {
- "n": 13,
+ "n": 14,
  "live": {
-  "v": "3.1.1",
-  "sha": "4d807fbe3d356a361daa406edd648ab82d680af2",
-  "m": "Our Discord is now just one tap away. Come and say hello, share your casino and get new gift codes!",
+  "v": "3.1.2",
+  "sha": "a8efd879c4e27e049ac38121350083245ae804fc",
+  "m": "It is now much easier to see when something is ready: your daily gift, the free spin, campaigns, the VIP plane and the next legendary car. Thank you for telling us what was not clear!",
   "t": [
-   "New: a small Discord button in the corner of the screen",
-   "Fixed: in the power cut, every fuse can now be reached on all screens"
+   "New: today's and tomorrow's gifts are marked, and the button says which day comes next",
+   "New: see when the next VIP plane and the next legendary car arrive",
+   "New: collect all finished missions with one tap",
+   "Better: every campaign shows how long it still runs",
+   "Better: a new lucky wheel icon",
+   "Fixed: the walk light stays green and blinks until everyone has crossed the street"
   ]
  },
  "next": null
